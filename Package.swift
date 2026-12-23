@@ -90,6 +90,7 @@ let package = Package(
     .testTarget(
       name: "OverlayFoundationTests",
       dependencies: ["OverlayFoundation"],
+      resources: [.copy("Data/GeodesicLines.txt")],
       swiftSettings: strict
     ),
     .testTarget(

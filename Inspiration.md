@@ -285,6 +285,7 @@ Apple's MapKit can show picture tiles from other servers, but it does not draw o
 | [harp.gl](https://github.com/heremaps/harp.gl) | Apache-2.0 · **Adapt** | Vector maps on a sphere. No longer developed. |
 | [iTowns](https://github.com/iTowns/itowns) | MIT or CeCILL-B · **Adapt** | Terrain from national map services |
 | [d3-geo](https://github.com/d3/d3-geo) | ISC-style · **Adapt** | Map projections and cutting shapes at the edge of a globe |
+| [GeographicLib](https://github.com/geographiclib/geographiclib-c) | MIT · **Adapt** | Distances and directions on the ellipsoid, correct to a few nanometres anywhere on Earth, with an official test set |
 | [earcut](https://github.com/mapbox/earcut) | ISC · **Adapt** | Fast division of areas into triangles |
 | [msdfgen](https://github.com/Chlumsky/msdfgen) | MIT · **Adapt** | Text that stays sharp when turned or scaled |
 

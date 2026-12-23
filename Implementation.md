@@ -119,7 +119,8 @@ Real video gives larger files. ProRes 4444 is six to ten times faster than trans
 
 ```
 QuickOverlay/
-├── README.md  Contributions.md  LICENSE  Inspiration.md  Implementation.md  Todo.md
+├── README.md  Contributions.md  LICENSE  Notices.md
+├── Inspiration.md  Implementation.md  Todo.md
 ├── Package.swift            all shared code
 ├── QuickOverlay.xcodeproj   the Mac app
 ├── App/                     start-up, menus, Mac-only parts
@@ -156,6 +157,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
 | `Quantity`, `MeasurementUnit` | Values | What can be measured, the units it can be shown in, and exact conversion |
 | `ValueFormatter` | Value | Writes a value as text in one unit, in the way of the user's region |
+| `Coordinate` | Value | A place on Earth. Impossible places cannot be created. |
+| `Geodesic` | Value | The shortest way between two places: its distance and direction |
 | `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
@@ -834,7 +837,7 @@ QuickOverlay uses the Mozilla Public License 2.0. The full text is in [LICENSE](
 ### 23.2 Code and data from others
 
 - GPL projects, and projects without a licence, are used for ideas only.
-- Code under MIT, BSD, ISC and Apache-2.0 can be adapted. It is rewritten in Swift, and its notice is kept in a file named `Notices.md`, which is created when it is first needed.
+- Code under MIT, BSD, ISC and Apache-2.0 can be adapted. It is rewritten in Swift, and its notice is kept in [Notices.md](Notices.md).
 - Map data has its own conditions (13.1).
 
 ### 23.3 The FIT format
@@ -951,6 +954,10 @@ Answered on 23 December 2026. **Only D11 is still open.**
 **Swift:** [Swift 6.4](https://www.swift.org/blog/swift-6.4-released/)
 
 **Telemetry:** [GPMF](https://github.com/gopro/gpmf-parser), [CAMM](https://developers.google.com/streetview/publish/camm-spec), [GPX 1.1](https://www.topografix.com/GPX/1/1/), Bosch's bike app: [export](https://help.bosch-ebike.com/au/help-center/asset-asf-00128) and [news about FIT](https://www.bosch-ebike.com/au/news/update-for-the-ebike-flow-app-05/2023)
+
+**Units:** [NIST Special Publication 811](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8)
+
+**Distances and directions:** [Algorithms for geodesics](https://ar5iv.labs.arxiv.org/html/1109.4448), its [test set](https://zenodo.org/records/32156) and [GeographicLib](https://github.com/geographiclib/geographiclib-c), all by Charles Karney
 
 **Maps:** [OpenFreeMap terms](https://openfreemap.org/tos/), [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/), [OpenStreetMap attribution](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines), [PMTiles](https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md), [Mapterhorn](https://mapterhorn.com/data-access/), [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), [Kartverket](https://www.kartverket.no/api-og-data/vilkar-for-bruk)
 
