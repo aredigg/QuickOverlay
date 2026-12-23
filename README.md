@@ -27,7 +27,7 @@ Everything happens on your Mac. The internet is used only for maps, and only aft
 
 There is no download yet. It will be described here when the first version is released.
 
-Are you a developer? Then see [Contributions.md](Contributions.md).
+Are you a developer? Then see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Use
 

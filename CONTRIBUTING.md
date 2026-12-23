@@ -1,4 +1,4 @@
-# Contributions
+# Contributing
 
 Thank you for wanting to help. Pull requests are welcome, from beginners too.
 

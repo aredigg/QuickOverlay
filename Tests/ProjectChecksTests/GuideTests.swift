@@ -11,7 +11,7 @@ import Testing
   /// `theExamplesPassOurOwnChecks()` fails if somebody could copy an example from the guide and have
   /// it refused.
   @Test func theExamplesPassOurOwnChecks() async throws {
-    let guide = try ProjectFolder.text(of: "Contributions.md")
+    let guide = try ProjectFolder.text(of: "CONTRIBUTING.md")
     let files = guide.matches(of: /```swift\n(?<code>.*?)```/.dotMatchesNewlines())
       .enumerated().map { number, example in
         ProjectFile(path: "Sources/Guide/Example\(number).swift", text: String(example.code))

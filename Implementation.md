@@ -98,7 +98,7 @@ These experiments were run on 23 December 2026 with macOS 27.3, Xcode 27.3 and S
 | Do the chosen Swift features work? | Yes, with strict checking and all warnings as errors | Rule 2 is realistic |
 | Can Apple's tools check our documentation? | Partly. Private items, missing parameter sections and inline comments go unnoticed. | We add a small checking tool (22.3) |
 | Does shared code build for iPhone on this Mac? | Yes | Rule 14 can be checked from day one |
-| Can Metal code be compiled? | Yes, after Xcode's Metal Toolchain was installed. It is a separate download of 839 MB. | It is listed in [Contributions.md](Contributions.md#get-the-code) |
+| Can Metal code be compiled? | Yes, after Xcode's Metal Toolchain was installed. It is a separate download of 839 MB. | It is listed in [CONTRIBUTING.md](CONTRIBUTING.md#get-the-code) |
 | Can Metal code be tested from the command line? | Yes. It compiles in `swift test`, runs on the graphics processor, and a wrong shader makes the test fail. | One command tests all shared code (22.3) |
 | Can the shared code and the Xcode project lie in the same folder? | Yes | The structure in section 4 works as drawn |
 | Does the sandbox work when the app is built without a developer account? | Yes. The app could not write outside of it, and macOS showed no warnings. | Anyone can build and try the app |
@@ -120,7 +120,7 @@ Real video gives larger files. ProRes 4444 is six to ten times faster than trans
 
 ```
 QuickOverlay/
-├── README.md  Contributions.md  LICENSE  Notices.md
+├── README.md  CONTRIBUTING.md  LICENSE  Notices.md
 ├── Inspiration.md  Implementation.md  Todo.md
 ├── Package.swift            all shared code
 ├── QuickOverlay.xcodeproj   the Mac app
@@ -803,7 +803,7 @@ Real cameras, the look and feel, and other programs such as Final Cut Pro and Da
 
 Every declaration is documented, also private ones and tests. The text stands above the declaration, so that it is easy to judge if the code does its job and if it is still needed.
 
-The format, with examples and rules for each part, is in [Contributions.md](Contributions.md#code-format). Everybody who writes code follows it.
+The format, with examples and rules for each part, is in [CONTRIBUTING.md](CONTRIBUTING.md#code-format). Everybody who writes code follows it.
 
 ---
 
@@ -838,7 +838,7 @@ At the end of each phase you get a short report: what works, what was measured, 
 
 ### 22.3 Checks
 
-The commands are in [Contributions.md](Contributions.md#checks). All of them must pass before an item is done.
+The commands are in [CONTRIBUTING.md](CONTRIBUTING.md#checks). All of them must pass before an item is done.
 
 `ProjectChecks` is a small Swift program of our own that covers what Apple's tools miss. [Its page](Sources/ProjectChecks/ProjectChecks.docc/ProjectChecks.md) describes each rule and its limits.
 
@@ -867,7 +867,7 @@ All work goes to the branch `development`, which is for developers only. The bra
 
 ### 23.1 Our own code
 
-QuickOverlay uses the Mozilla Public License 2.0. The full text is in [LICENSE](LICENSE), and every source file starts with the short notice shown in [Contributions.md](Contributions.md#code-format).
+QuickOverlay uses the Mozilla Public License 2.0. The full text is in [LICENSE](LICENSE), and every source file starts with the short notice shown in [CONTRIBUTING.md](CONTRIBUTING.md#code-format).
 
 - Changes to our files must be shared under the same licence when the app is distributed. Other files in a larger work may have other licences.
 - The licence allows distribution through the Mac App Store, as long as the source code is available.
