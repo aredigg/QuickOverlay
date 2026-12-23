@@ -8,7 +8,7 @@ This module answers questions such as how far it is between two places, or what 
 
 | Subject | Start with |
 |---|---|
-| Time | ``TimePoint``, ``VideoTime`` |
-| Units | ``Quantity``, ``MeasurementUnit`` |
+| Time | ``TimePoint``, ``VideoTime``, ``ClockTime`` |
+| Units | ``Quantity``, ``MeasurementUnit``, ``ValueFormatter`` |
 
 **May import:** nothing. It is the bottom of the project.

@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+public import Foundation
+
 /// `Quantity` is a kind of thing that can be measured.
 ///
 /// ## Purpose
@@ -129,5 +131,34 @@ public enum Quantity: Sendable, CaseIterable {
     case .exposureCorrection: [.exposureSteps]
     case .number: [.unitless]
     }
+  }
+
+  /// `preferredUnit(for:)` finds the unit that people in a region expect.
+  ///
+  /// macOS decides, also when the user has chosen other units in System Settings. A pace follows the
+  /// unit for distances, and climbing follows the unit for heights.
+  ///
+  /// - Parameter locale: `Locale`. The language and region.
+  /// - Returns: `MeasurementUnit`. One of `units`. The first one if macOS has no opinion, or prefers
+  ///   a unit that the app does not have.
+  public func preferredUnit(for locale: Locale) -> MeasurementUnit {
+    let preferred: Dimension
+    switch self {
+    case .speed: preferred = UnitSpeed(forLocale: locale)
+    case .windSpeed: preferred = UnitSpeed(forLocale: locale, usage: .wind)
+    case .distance: preferred = UnitLength(forLocale: locale, usage: .road)
+    case .height: preferred = UnitLength(forLocale: locale)
+    case .temperature: preferred = UnitTemperature(forLocale: locale)
+    case .pressure: preferred = UnitPressure(forLocale: locale)
+    case .volume: preferred = UnitVolume(forLocale: locale)
+    case .pace:
+      let isInMiles = Quantity.distance.preferredUnit(for: locale) == .miles
+      return isInMiles ? .minutesPerMile : .minutesPerKilometer
+    case .verticalSpeed:
+      let isInFeet = Quantity.height.preferredUnit(for: locale) == .feet
+      return isInFeet ? .feetPerMinute : .metersPerSecond
+    default: return units[0]
+    }
+    return units.first { $0.appleUnit == preferred } ?? units[0]
   }
 }

@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Foundation
 import OverlayFoundation
 import Testing
 
@@ -113,6 +114,42 @@ import Testing
     for (unit, expected) in example.shown {
       let value = unit.value(fromStandard: example.stored)
       #expect(abs(value - expected) <= abs(expected) * 2e-7, "\(unit)")
+    }
+  }
+
+  /// `unitsFollowTheRegion(region:units:)` fails if people get units that they do not use, or if
+  /// their own choice of units in System Settings is ignored.
+  ///
+  /// - Parameters:
+  ///   - region: `String`. The language and region of the Mac, with the user's own choices.
+  ///   - units: `[Quantity: MeasurementUnit]`. What people there expect.
+  @Test(
+    arguments: [
+      (
+        "en_US",
+        [
+          .speed: .milesPerHour, .pace: .minutesPerMile, .verticalSpeed: .feetPerMinute,
+          .windSpeed: .milesPerHour, .distance: .miles, .height: .feet, .temperature: .fahrenheit,
+          .pressure: .poundsPerSquareInch, .volume: .gallons, .heartRate: .beatsPerMinute,
+        ]
+      ),
+      ("en_GB", [.speed: .milesPerHour, .temperature: .celsius, .volume: .imperialGallons]),
+      (
+        "nb_NO",
+        [
+          .speed: .kilometersPerHour, .pace: .minutesPerKilometer, .verticalSpeed: .metersPerSecond,
+          .windSpeed: .metersPerSecond, .distance: .kilometers, .height: .meters,
+          .temperature: .celsius, .pressure: .bars, .volume: .liters,
+        ]
+      ),
+      ("de_DE", [.windSpeed: .kilometersPerHour]),
+      ("sv_SE", [.distance: .kilometers]),
+      ("en_US-u-ms-metric", [.speed: .kilometersPerHour, .pace: .minutesPerKilometer]),
+      ("nb_NO-u-mu-fahrenhe", [.speed: .kilometersPerHour, .temperature: .fahrenheit]),
+    ] as [(String, [Quantity: MeasurementUnit])])
+  func unitsFollowTheRegion(region: String, units: [Quantity: MeasurementUnit]) {
+    for (quantity, unit) in units {
+      #expect(quantity.preferredUnit(for: Locale(identifier: region)) == unit, "\(quantity)")
     }
   }
 

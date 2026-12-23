@@ -155,6 +155,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
 | `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
 | `Quantity`, `MeasurementUnit` | Values | What can be measured, the units it can be shown in, and exact conversion |
+| `ValueFormatter` | Value | Writes a value as text in one unit, in the way of the user's region |
 | `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |

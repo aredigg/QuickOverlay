@@ -1,0 +1,60 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%" : {
+      "comment" : "Unit: percent. Shown next to a number."
+    },
+    "°" : {
+      "comment" : "Unit: degrees of an angle. Shown next to a number."
+    },
+    "°/s" : {
+      "comment" : "Unit: degrees per second. Shown next to a number."
+    },
+    "bpm" : {
+      "comment" : "Unit: heartbeats per minute. Shown next to a number."
+    },
+    "br/min" : {
+      "comment" : "Unit: breaths per minute. Shown next to a number."
+    },
+    "dB" : {
+      "comment" : "Unit: decibels. Shown next to a number."
+    },
+    "EV" : {
+      "comment" : "Unit: steps of exposure in a camera. Shown next to a number."
+    },
+    "ft/min" : {
+      "comment" : "Unit: feet per minute, for climbing. Shown next to a number."
+    },
+    "hp" : {
+      "comment" : "Unit: mechanical horsepower, 745.7 watts. Must differ from the text for metric horsepower."
+    },
+    "m/h" : {
+      "comment" : "Unit: meters per hour, for climbing. Shown next to a number."
+    },
+    "min/km" : {
+      "comment" : "Unit: minutes per kilometer. Shown next to a time such as 4:10."
+    },
+    "min/mi" : {
+      "comment" : "Unit: minutes per mile. Shown next to a time such as 6:42."
+    },
+    "PS" : {
+      "comment" : "Unit: metric horsepower, 735.5 watts. Must differ from the text for mechanical horsepower."
+    },
+    "rpm" : {
+      "comment" : "Unit: turns per minute, for engines and pedals. Shown next to a number."
+    },
+    "s" : {
+      "comment" : "Unit: seconds. Shown next to an exposure time such as 1/250."
+    },
+    "spm" : {
+      "comment" : "Unit: steps per minute. Shown next to a number."
+    },
+    "W/kg" : {
+      "comment" : "Unit: watts per kilogram of body weight. Shown next to a number."
+    },
+    "µT" : {
+      "comment" : "Unit: microteslas, for magnetic fields. Shown next to a number."
+    }
+  },
+  "version" : "1.0"
+}

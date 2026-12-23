@@ -54,6 +54,11 @@ public struct TimePoint<Timeline>: InstantProtocol {
     Duration(attoseconds: (Int128(other.nanoseconds) - Int128(nanoseconds)) * Self.attoseconds)
   }
 
+  /// `nanosecondsPerSecond` is the number of parts that this type divides a second into.
+  ///
+  /// `Int64`. One billion.
+  static var nanosecondsPerSecond: Int64 { 1_000_000_000 }
+
   /// `attoseconds` is the length of a nanosecond in the parts that `Duration` counts.
   ///
   /// `Int128`. One billion.

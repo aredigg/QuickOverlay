@@ -44,11 +44,6 @@ extension VideoTime {
       .map { CMTime(value: $0, timescale: timescale) }
   }
 
-  /// `nanosecondsPerSecond` is the number of parts that this type divides a second into.
-  ///
-  /// `Int64`. One billion.
-  private static var nanosecondsPerSecond: Int64 { 1_000_000_000 }
-
   /// `convert(_:from:to:)` counts the same time in parts of another size.
   ///
   /// Whole seconds and the rest are converted separately. This is exact, and faster than

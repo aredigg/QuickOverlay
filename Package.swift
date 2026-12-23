@@ -32,7 +32,11 @@ let package = Package(
     .library(name: "OverlayInterface", targets: ["OverlayInterface"])
   ],
   targets: [
-    .target(name: "OverlayFoundation", swiftSettings: strict),
+    .target(
+      name: "OverlayFoundation",
+      resources: [.process("Localizable.xcstrings")],
+      swiftSettings: strict
+    ),
     .target(
       name: "MovieContainer",
       dependencies: ["OverlayFoundation"],
