@@ -834,7 +834,7 @@ Each finished item gets its own commit. Work that is not in the list gets an ite
 4. Measure, if there is a goal.
 5. Document, run all checks, review the change.
 
-At the end of each phase you get a short report: what works, what was measured, and what is unsure. The next phase starts when you have agreed.
+At the end of each phase, `production` is brought up to date, and you get a short report: what works, what was measured, and what is unsure. The next phase starts when you have agreed.
 
 ### 22.3 Checks
 
@@ -844,7 +844,12 @@ The commands are in [CONTRIBUTING.md](CONTRIBUTING.md#checks). All of them must 
 
 ### 22.4 Branches
 
-All work goes to the branch `development`, which is for developers only. The branch `production` is changed only when you ask for it. It is what people see first on GitHub.
+| Branch | Holds | Updated |
+|---|---|---|
+| `development` | All work. For developers only. | With each finished item |
+| `production` | The state after the last finished phase. It is what people see first on GitHub. From version 1.0.0, it holds the latest release. | At the end of each phase, when all checks pass |
+
+[README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md#get-the-code) explain the difference to visitors.
 
 ### 22.5 Version numbers
 

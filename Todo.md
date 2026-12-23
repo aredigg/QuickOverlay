@@ -55,7 +55,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **0.17** Give the app a version number that follows the phases and says "Pre-release" until 1.0.0.
 - ☑ ☑ ☑ **0.18** Write a guide for developers, and take the build guide out of `README.md`.
 - ☑ ☑ ☑ **0.19** Rename the guide for developers to `CONTRIBUTING.md`, the name that GitHub looks for.
-- ☑ ☐ ☐ **0.20** Show the state after each finished phase on `production`, and explain how it differs from `development`.
+- ☑ ☑ ☑ **0.20** Show the state after each finished phase on `production`, and explain how it differs from `development`.
 - ☑ ☑ ☑ **0.21** Let `ProjectChecks` accept the version while something in an earlier phase is improved.
 
 ## Phase 1: Foundation

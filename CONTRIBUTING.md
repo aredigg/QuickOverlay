@@ -21,9 +21,14 @@ The [plan](Implementation.md) explains how the app is built.
 
 ## Get the code
 
-The branch `development` is for developers only. It can be incomplete or faulty at any time.
+There are two branches. Neither of them holds an app that can be used yet.
 
-You need a Mac with macOS 27 and Xcode 27, or newer. You do not need a developer account, other programs or packages.
+| Branch | Holds | Updated |
+|---|---|---|
+| `production` | The state after the last finished phase. All checks pass. GitHub shows this branch first. From version 1.0.0, it holds the latest release. | When a phase is finished |
+| `development` | The daily work, for developers only. It can be incomplete or faulty at any time. | When an item in the [work list](Todo.md) is finished |
+
+All changes start from `development`. You need a Mac with macOS 27 and Xcode 27, or newer. You do not need a developer account, other programs or packages.
 
 1. Install Apple's Metal Toolchain. You only need to do this once:
 
