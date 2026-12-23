@@ -4,6 +4,7 @@
 
 import Foundation
 import OverlayFoundation
+import TestSupport
 import Testing
 
 /// `DistributionTests` guards the numbers that decide what is normal in a recording.

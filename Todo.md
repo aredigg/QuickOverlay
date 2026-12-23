@@ -66,7 +66,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **1.7** Report long gaps as missing. (C1)
 - ☑ ☑ ☑ **1.8** Store lowest and highest values in coarser steps for fast charts.
 - ☑ ☑ ☑ **1.9** Build statistics that tolerate outliers.
-- ☐ ☐ ☐ **1.10** Put clock, files and network behind protocols, so that tests can replace them.
+- ☑ ☑ ☑ **1.10** Put clock, reading of files and network behind protocols, so that tests can replace them.
 - ☐ ☐ ☐ **1.11** Give each module clear errors with understandable text.
 - ☐ ☐ ☐ **1.12** Measure lookup in one million readings.
 
@@ -178,7 +178,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **6.15** Try `AVAssetWritingPlanner` in a small experiment before relying on it.
 - ☐ ☐ ☐ **6.16** Continue an interrupted export. (E9)
 - ☐ ☐ ☐ **6.17** Build the export queue. (E8)
-- ☐ ☐ ☐ **6.18** Check missing data, disk space and overwriting before an export starts.
+- ☐ ☐ ☐ **6.18** Check missing data, disk space and overwriting before an export starts, with a disk that tests can fill.
 - ☐ ☐ ☐ **6.19** Check every finished file by opening it again.
 - ☐ ☐ ☐ **6.20** Remove temporary files after cancelling.
 - ☐ ☐ ☐ **6.21** Confirm that exported frames equal the preview.

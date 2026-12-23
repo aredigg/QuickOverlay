@@ -233,6 +233,8 @@ struct UnusedDeclarationRule: ProjectRule {
       return true
     case .function where declaration.name == "main":
       return type?.attributes.contains("main") == true
+    case .property where declaration.name == "unownedExecutor":
+      return type?.kind == .actor
     default:
       return !Self.systemAttributes.isDisjoint(with: declaration.attributes)
         || declaration.modifiers.contains("override")

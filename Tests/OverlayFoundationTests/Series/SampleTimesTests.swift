@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import OverlayFoundation
+import TestSupport
 import Testing
 
 /// `SampleTimesTests` guards the search that every shown value starts with.

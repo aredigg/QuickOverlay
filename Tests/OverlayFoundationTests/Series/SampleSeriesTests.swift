@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import OverlayFoundation
+import TestSupport
 import Testing
 
 /// `SampleSeriesTests` guards that times and values belong together.

@@ -19,6 +19,7 @@ It writes one line for each fault, in the same form as the compiler. The exit co
 | ``DocumentationRule`` | Declarations without complete documentation, also private ones and tests |
 | ``ConstructRule`` | Code for older systems, silenced warnings, forced unwraps, and other programs being started |
 | ``DependencyRule`` | Packages, scripts and libraries from others, and frameworks in the wrong module |
+| ``SystemAccessRule`` | Code that reaches files, the internet or the time without the protocols that tests can replace |
 | ``UnusedDeclarationRule`` | Declarations that nothing uses, or that only tests use |
 | ``WorkListRule`` | Marks in `Todo.md` that are missing or in the wrong order |
 | ``VersionRule`` | A version that does not follow the phase in `Todo.md` |
@@ -32,6 +33,7 @@ Create a type that follows ``ProjectRule``, write its tests, and add it to the l
 - Swift code is read by a small parser of our own, because Apple's parser is a separate package. Code that it does not understand is reported, not skipped.
 - Unused code is found by name only. If two declarations share a name, use of one also protects the other.
 - Errors thrown when a property is read are not checked.
+- Direct access to files, the internet and the time is found by the names of the usual types. Apple's own frameworks, such as AVFoundation, open files themselves.
 - Metal files are checked for the license notice, but not for documentation.
 
 **May import:** only Foundation.

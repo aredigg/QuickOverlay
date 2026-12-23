@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import OverlayFoundation
+import TestSupport
 import Testing
 
 /// `TimePointTests` guards the arithmetic that all matching in time depends on.

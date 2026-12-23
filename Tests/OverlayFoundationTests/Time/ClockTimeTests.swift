@@ -4,6 +4,7 @@
 
 import Foundation
 import OverlayFoundation
+import TestSupport
 import Testing
 
 /// `ClockTimeTests` guards that date and time are right, also on the other side of midnight.

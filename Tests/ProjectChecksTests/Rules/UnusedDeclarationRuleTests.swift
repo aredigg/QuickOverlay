@@ -109,6 +109,7 @@ import Testing
       @Suite struct Checks { @Test func works() { } }
       enum Choice: CaseIterable { case yes, no }
       @Suite struct Menus: Commands { var body: some Commands { 1 } }
+      @Suite actor Lane { var unownedExecutor: UnownedSerialExecutor { queue } }
       let all = [Window.Code(rawValue: ""), Choice.allCases, all]
       """
     #expect(unusedNames(in: ["Sources/A/A.swift": code]) == ["all"])
@@ -127,10 +128,11 @@ import Testing
   /// `aNameAloneProtectsNothing()` fails if dead code can hide behind a name that Apple uses.
   @Test func aNameAloneProtectsNothing() {
     let code = """
-      @main struct Start { let body = 1; static func main() { Other() } }
+      @main struct Start { let body = 1; static func main() { Other() }
+        let unownedExecutor = 1 }
       struct Other { static func main() { } }
       """
-    #expect(unusedNames(in: ["Sources/A/A.swift": code]) == ["body", "main"])
+    #expect(unusedNames(in: ["Sources/A/A.swift": code]) == ["body", "main", "unownedExecutor"])
   }
 
   /// `manifestIsLeftAlone()` fails if the package description is called unused.

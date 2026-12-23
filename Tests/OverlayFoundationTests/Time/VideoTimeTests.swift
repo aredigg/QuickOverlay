@@ -4,6 +4,7 @@
 
 import CoreMedia
 import OverlayFoundation
+import TestSupport
 import Testing
 
 /// `VideoTimeTests` guards that values are shown on the right frame.

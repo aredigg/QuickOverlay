@@ -126,7 +126,7 @@ QuickOverlay/
 ├── QuickOverlay.xcodeproj   the Mac app
 ├── App/                     start-up, menus, Mac-only parts
 ├── Sources/                 one folder for each module below
-└── Tests/                   one test folder for each module
+└── Tests/                   one test folder for each module, and helpers that they share
 ```
 
 | Module | Job | May use |
@@ -166,6 +166,9 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `Interpolatable` | Protocol | A kind of value that can be calculated between two readings |
 | `Envelope` | Value | The lowest and highest value in any period, for charts and the timeline |
 | `Distribution` | Value | What is normal among many values: median, quantiles and spread, not disturbed by faults |
+| `ReadableFile`, `DiskFile` | Protocol and class | A file of which any part can be read, and the one on a real disk |
+| `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
+| `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
@@ -182,7 +185,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 - Things that have identity and change over time are classes or actors.
 - Data that travels between threads is an immutable value.
 - Variants share a protocol, not a deep family tree. A new gauge or file format is a new type; existing types stay unchanged.
-- Objects receive what they depend on when they are created. There are no global shared objects, so tests can supply their own clock, files and network.
+- Objects receive what they depend on when they are created. There are no global shared objects, so tests can supply their own clock, files and network. `ProjectChecks` stops code that goes around these protocols. Writing files gets its protocol in phase 6, where the first code needs it.
 
 **One principle carries the whole design: the picture at a given time depends only on the project and that time.** No item remembers the previous frame. This makes jumping around exact, preview and export identical, and interrupted exports safe to continue. Smooth movements, such as a map camera, are therefore calculated for the whole recording in advance.
 
@@ -206,7 +209,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 
 `MovieContainer` reads the box structure defined for MPEG-4 and QuickTime files: tracks, sample tables, timing, edit lists, timecode, user data and file-level metadata. It supports files larger than 4 GB, both ways of storing offsets, and fragmented files.
 
-It reads only the parts it needs from chosen places in the file. The file is not mapped into memory, because pulling out a memory card would then crash the app.
+It reads only the parts it needs from chosen places in the file, up to eight at the same time. Measured on the internal disk, that is four to six times faster than one after the other. The file is not mapped into memory, because pulling out a memory card would then crash the app. Tried with a disk that was removed by force while a file was open: the app gets an ordinary error.
 
 AVFoundation is still used for what it does well: decoding, playing and encoding.
 
@@ -536,7 +539,7 @@ Example: a straight 50 km route at 60° north, three tiles wide at the most deta
 
 ### 13.8 Privacy
 
-A map request shows the map server roughly where the video was recorded. The app explains this before the first request and works without maps if the answer is no.
+A map request shows the map server roughly where the video was recorded. It holds only the address of the map tile and the name of the app. macOS would add the user's language to every request, so the app replaces it. Nothing is kept that lets a server recognise the user. The app explains this before the first request and works without maps if the answer is no.
 
 ---
 
@@ -695,13 +698,15 @@ A message says what happened, why, and what can be done. For example: "This vide
 | Preview thread | Drawing in step with the screen |
 | Actors | Files, telemetry, map tiles and exports, each protecting its own data |
 | Parallel tasks | Several files, streams and tiles at once |
+| Threads of their own | Work that waits for a disk |
 
 - Only immutable values cross between them, and the compiler checks this.
 - **Limited queues everywhere.** A fast step waits for a slow one, so memory never runs full.
 - **Everything can be cancelled.** Closing a project stops its work. Cleaning up after a cancelled job cannot itself be cancelled.
 - **Newest first.** While the user drags a slider or the playhead, outdated work is dropped.
 - Progress is reported as a stream where only the latest value counts.
-- Work is limited to the number of fast processor cores, and exports have lower priority than the interface.
+- Work is limited to the number of fast processor cores, and exports have lower priority than the interface. This also leaves some of Swift's shared threads free.
+- **Work that must start at once does not depend on Swift's shared threads.** When all of them are busy, a concurrent queue does not start new work either, and a continuation does not return to the main thread. Both waited 300 ms in our test, until the threads were free. An actor on a serial queue of its own started and returned within 0.15 ms.
 
 ---
 
@@ -873,7 +878,7 @@ The app never writes FIT files.
 ## 24. Safety and privacy
 
 - The app runs in macOS's sandbox and reaches only files the user has chosen.
-- Internet access is used for maps only. There is no account, tracking or advertising.
+- Internet access is used for maps only, and always through one object. `ProjectChecks` stops code that connects in another way. There is no account, tracking or advertising.
 - Logs never contain positions, file names or personal details.
 - Readers treat every file as possibly harmful (7.6).
 - Before the first export with a map or coordinates, the app reminds the user that the video can show where they live, and offers a privacy zone.

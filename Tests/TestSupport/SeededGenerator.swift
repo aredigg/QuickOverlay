@@ -8,7 +8,7 @@
 ///
 /// Tests with random data must fail in the same way each time, so that the fault can be found. It
 /// uses the published method SplitMix64.
-struct SeededGenerator: RandomNumberGenerator {
+public struct SeededGenerator: RandomNumberGenerator {
   /// `state` decides the next number.
   ///
   /// `UInt64`. Starts as the seed.
@@ -17,14 +17,14 @@ struct SeededGenerator: RandomNumberGenerator {
   /// `init(seed:)` starts a new row.
   ///
   /// - Parameter seed: `UInt64`. The same seed always gives the same row.
-  init(seed: UInt64) {
+  public init(seed: UInt64) {
     state = seed
   }
 
   /// `next()` moves on to the next number.
   ///
   /// - Returns: `UInt64`. Evenly spread over all values.
-  mutating func next() -> UInt64 {
+  public mutating func next() -> UInt64 {
     state &+= 0x9E37_79B9_7F4A_7C15
     var mixed = state
     mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9

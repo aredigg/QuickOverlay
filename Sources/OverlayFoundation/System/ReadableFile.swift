@@ -1,0 +1,28 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// `ReadableFile` is a file of which any part can be read.
+///
+/// ## Purpose
+///
+/// Lets the readers of file formats work without knowing where the bytes come from. Tests give them
+/// files that exist only in memory, and files that fail on purpose.
+public protocol ReadableFile: Sendable {
+  /// `size` is the length of the file.
+  ///
+  /// `Int`. In bytes.
+  var size: Int { get }
+
+  /// `bytes(in:)` reads one part of the file.
+  ///
+  /// Several parts can be read at the same time. Read a few at once, not all of them, because each
+  /// needs memory and a thread.
+  ///
+  /// - Parameter range: `Range<Int>`. The part to read, counted in bytes from the start of the
+  ///   file. A reader must first check that a length from the file itself is sensible, because the
+  ///   whole part is held in memory.
+  /// - Returns: `[UInt8]`. All bytes of the part, never fewer.
+  /// - Throws: `FileError`. `incomplete` if the part is not completely inside the file.
+  func bytes(in range: Range<Int>) async throws(FileError) -> [UInt8]
+}

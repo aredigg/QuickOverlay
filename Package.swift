@@ -87,15 +87,16 @@ let package = Package(
       swiftSettings: strict
     ),
     .executableTarget(name: "ProjectChecks", swiftSettings: strict),
+    .target(name: "TestSupport", path: "Tests/TestSupport", swiftSettings: strict),
     .testTarget(
       name: "OverlayFoundationTests",
-      dependencies: ["OverlayFoundation"],
+      dependencies: ["OverlayFoundation", "TestSupport"],
       resources: [.copy("Data/GeodesicLines.txt")],
       swiftSettings: strict
     ),
     .testTarget(
       name: "ProjectChecksTests",
-      dependencies: ["ProjectChecks"],
+      dependencies: ["ProjectChecks", "TestSupport"],
       swiftSettings: strict
     ),
   ],
