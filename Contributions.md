@@ -154,6 +154,7 @@ swift run ProjectChecks
 swift test --explicit-target-dependency-import-check error
 xcodebuild -scheme QuickOverlay -destination 'platform=macOS' test
 swift build --target OverlayInterface --triple arm64-apple-ios27.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
+swift test -c release --filter SpeedTests
 ```
 
 | Command | Checks |
@@ -163,6 +164,7 @@ swift build --target OverlayInterface --triple arm64-apple-ios27.0 --sdk "$(xcru
 | 3 | All shared code. The extra option stops modules that use one they may not use. |
 | 4 | The finished app, including the sandbox |
 | 5 | That the shared code builds for iPhone |
+| 6 | The speed of everything that must be fast. Close other programs first. The goals are meant for an Apple M4, so say so if your Mac is slower. |
 
 ## Pull requests
 

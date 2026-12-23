@@ -99,6 +99,11 @@ let package = Package(
       dependencies: ["ProjectChecks", "TestSupport"],
       swiftSettings: strict
     ),
+    .testTarget(
+      name: "SpeedTests",
+      dependencies: ["OverlayFoundation", "TestSupport"],
+      swiftSettings: strict
+    ),
   ],
   swiftLanguageModes: [.v6]
 )

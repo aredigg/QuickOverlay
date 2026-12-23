@@ -68,7 +68,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **1.9** Build statistics that tolerate outliers.
 - ☑ ☑ ☑ **1.10** Put clock, reading of files and network behind protocols, so that tests can replace them.
 - ☑ ☑ ☑ **1.11** Give each module clear errors with understandable text.
-- ☐ ☐ ☐ **1.12** Measure lookup in one million readings.
+- ☑ ☑ ☑ **1.12** Measure lookup in one million readings, and the other basic functions that must be fast.
 
 ## Phase 2: GoPro telemetry
 

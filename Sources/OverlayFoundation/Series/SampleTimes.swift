@@ -12,7 +12,7 @@
 ///
 /// The recording is divided into parts of equal length. A table tells which readings are in each
 /// part, so only a few of them must be compared. This takes 5 to 20 nanoseconds with one million
-/// readings, against 70 without the table. It is also faster in recordings with pauses.
+/// readings, against 50 without the table. It is also faster in recordings with pauses.
 public struct SampleTimes: Sendable {
   /// `moments` holds the time of each reading.
   ///

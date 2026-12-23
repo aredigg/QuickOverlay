@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 23 December 2026. Phase 0 is done, and phase 1 has started. One question is still open: D11 in [section 28](#28-decisions).
+**Status:** 24 December 2026. Phases 0 and 1 are done. Phase 2 starts when it is agreed. One question is still open: D11 in [section 28](#28-decisions).
 
 **Contents**
 
@@ -126,7 +126,7 @@ QuickOverlay/
 ├── QuickOverlay.xcodeproj   the Mac app
 ├── App/                     start-up, menus, Mac-only parts
 ├── Sources/                 one folder for each module below
-└── Tests/                   one test folder for each module, and helpers that they share
+└── Tests/                   one test folder for each module, speed tests, and shared helpers
 ```
 
 | Module | Job | May use |
@@ -715,7 +715,11 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 
 ## 19. Speed goals
 
-These are goals. Only the numbers in section 3 have been measured. They apply to the Mac described there, and are measured in the phase where the function is built.
+All goals apply to the Mac described in section 3. A goal that cannot be reached is reported with the measurement and the reason. It is not removed quietly.
+
+### 19.1 The app
+
+These are measured in the phase where the function is built. Until then, only the numbers in section 3 are known.
 
 | What | Goal |
 |---|---|
@@ -730,7 +734,26 @@ These are goals. Only the numbers in section 3 have been measured. They apply to
 | Burned-in HEVC, 3840×2160 | At least 35 frames/s, or 55 with speed first (encoder alone: 41 and 66) |
 | Memory while editing one 3840×2160 video | Under 1.5 GB |
 
-A goal that cannot be reached is reported with the measurement and the reason. It is not removed quietly.
+### 19.2 Basic functions
+
+The speed tests check these in an optimised build. Each number is the best of seven runs, and varies a little from time to time. The goals leave room for slower Macs.
+
+| What | Goal | Measured on 24 December 2026 |
+|---|---|---|
+| Finding a reading among one million, in any order | Under 100 ns | 9 to 22 ns, and up to 45 ns in an extremely uneven recording |
+| Calculating a number between two readings | Under 100 ns | 27 to 37 ns |
+| Calculating a position between two readings | Under 200 ns | 94 to 115 ns |
+| Preparing the times of one million readings | Under 20 ms | 4.4 ms |
+| Distance of one GPS step | Under 50 ns | 10 ns |
+| Writing a number as text | Under 3 µs | 0.5 µs |
+
+Three methods are more difficult than the obvious one. They stay only as long as they are much faster.
+
+| Method | Compared with | Goal | Measured |
+|---|---|---|---|
+| Table for finding a reading | Binary search | 4 times faster | 10 to 12 times |
+| Stored lowest and highest values for charts | Reading all values | 2 times faster | 4 times |
+| Median by counting | Sorting | 4 times faster | 20 times |
 
 ---
 
@@ -767,7 +790,7 @@ A goal that cannot be reached is reported with the measurement and the reason. I
 
 ### 20.4 Speed of testing
 
-The quick tests take less than a minute and run all the time. Export, picture and speed tests are separate and run before an item is marked as done. Tests never use the internet.
+The quick tests take less than a minute and run all the time. Export, picture and speed tests are separate and run before an item is marked as done. Speed tests are skipped unless the build is optimised, and run one after the other. Tests never use the internet.
 
 ### 20.5 Not automated
 
