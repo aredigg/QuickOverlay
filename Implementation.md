@@ -154,6 +154,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
 | `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
+| `Quantity`, `MeasurementUnit` | Values | What can be measured, the units it can be shown in, and exact conversion |
 | `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
@@ -180,7 +181,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 ## 6. Telemetry model
 
 - **Time** is stored as whole nanoseconds. The exact time of a frame can always be found again from them, and exports keep the video's own fractions.
-- **Values** are stored in standard units (metres, metres per second, radians, kelvin and so on), except latitude and longitude, which stay in degrees. They are converted only for display.
+- **Values** are stored in standard units (metres, metres per second, radians, kelvin and so on), except latitude and longitude, which stay in degrees. They are converted only for display and for files. The app has its own exact factors, because those in Apple's units are rounded.
 - **Each measurement** states what it is, its unit, its measured rate, and whether it was recorded, calculated or merged.
 - **Each source** also keeps the camera model, settings, highlight marks and all fields it did not understand.
 - **Between two readings** the value is calculated according to its kind: along a line for speed, the shortest way round for directions, properly for orientations, and unchanged for gears and settings.
