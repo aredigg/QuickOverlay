@@ -21,6 +21,7 @@ It writes one line for each fault, in the same form as the compiler. The exit co
 | ``DependencyRule`` | Packages, scripts and libraries from others, and frameworks in the wrong module |
 | ``UnusedDeclarationRule`` | Declarations that nothing uses, or that only tests use |
 | ``WorkListRule`` | Marks in `Todo.md` that are missing or in the wrong order |
+| ``VersionRule`` | A version that does not follow the phase in `Todo.md` |
 
 ### Add a rule
 

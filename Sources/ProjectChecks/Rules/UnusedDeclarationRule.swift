@@ -63,7 +63,7 @@ struct UnusedDeclarationRule: ProjectRule {
   ///
   /// `[String: Set<String>]`. The key is the protocol. Protocols are added when they are needed.
   private static let requiredNames: [String: Set<String>] = [
-    "App": ["body"], "CustomStringConvertible": ["description"],
+    "App": ["body"], "Commands": ["body"], "CustomStringConvertible": ["description"],
     "CustomTestStringConvertible": ["testDescription"], "View": ["body"],
   ]
 

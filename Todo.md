@@ -9,7 +9,7 @@ The work list for QuickOverlay. The plan behind it is in [Implementation.md](Imp
 Change ☐ to ☑ as the work moves on. What each mark requires is described in [Implementation.md, 22.1](Implementation.md#221-the-three-tick-marks).
 
 - Codes such as T1 or E5 point to the catalogue in [Inspiration.md](Inspiration.md#6-catalogue-everything-worth-adding).
-- Codes D1 to D10 point to the [decisions](Implementation.md#28-decisions).
+- Codes D1 to D11 point to the [decisions](Implementation.md#28-decisions).
 - A phase starts when the one before it is agreed.
 
 **Phases:**
@@ -52,6 +52,8 @@ Change ☐ to ☑ as the work moves on. What each mark requires is described in 
 - ☑ ☑ ☑ **0.14** Find out if Metal code compiles in command line tests, and choose the test command.
 - ☑ ☑ ☑ **0.15** Confirm that all shared modules build for iPhone.
 - ☑ ☑ ☑ **0.16** Run every check on the empty project.
+- ☑ ☑ ☑ **0.17** Give the app a version number that follows the phases and says "Pre-release" until 1.0.0.
+- ☐ ☐ ☐ **0.18** Write `Contributions.md` for developers, and take the build guide out of `README.md`.
 
 ## Phase 1: Foundation
 
@@ -401,7 +403,8 @@ Change ☐ to ☑ as the work moves on. What each mark requires is described in 
 - ☐ ☐ ☐ **16.9** Sign the app and have it checked by Apple, for download from GitHub. (D4)
 - ☐ ☐ ☐ **16.10** Install and try the app on another Mac.
 - ☐ ☐ ☐ **16.11** List what remains for iPhone and iPad.
-- ☐ ☐ ☐ **16.12** Publish version 1.0 when you approve.
+- ☐ ☐ ☐ **16.12** Show the letters of alpha, beta and release candidate in the version. (D11)
+- ☐ ☐ ☐ **16.13** Publish 1.0.0a, 1.0.0b, 1.0.0rc and 1.0.0, each when you approve.
 
 ## Later
 

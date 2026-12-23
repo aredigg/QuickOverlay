@@ -13,23 +13,17 @@ struct WorkListRule: ProjectRule {
   /// `Set<String>`. Started comes before tested, and tested comes before completed.
   private static let validMarks: Set<String> = ["☐ ☐ ☐", "☑ ☐ ☐", "☑ ☑ ☐", "☑ ☑ ☑"]
 
-  /// `findings(in:)` looks for items in `Todo.md` with missing or misplaced marks.
+  /// `findings(in:)` looks for items with missing or misplaced marks.
   ///
   /// - Parameter project: `Project`. Everything that is checked.
-  /// - Returns: `[Finding]`. One for each item. Lines without an item number are ignored.
+  /// - Returns: `[Finding]`. One for each item.
   func findings(in project: Project) -> [Finding] {
-    project.files.filter { $0.path == "Todo.md" }.flatMap { file in
-      let lines = file.text.split(separator: "\n", omittingEmptySubsequences: false)
-      return lines.indices.compactMap { index -> Finding? in
-        guard let item = lines[index].prefixMatch(of: /- (?<marks>.*?) ?\*\*\d+\.\d+\*\*/),
-          !Self.validMarks.contains(String(item.marks))
-        else { return nil }
-        return Finding(
-          path: file.path,
-          position: SourcePosition(line: index + 1, column: 3),
-          message: "Three marks are needed, set in the order started, tested, completed."
-        )
-      }
+    WorkItem.items(in: project).filter { !Self.validMarks.contains($0.marks) }.map { item in
+      Finding(
+        path: WorkItem.path,
+        position: SourcePosition(line: item.line, column: 3),
+        message: "Three marks are needed, set in the order started, tested, completed."
+      )
     }
   }
 }

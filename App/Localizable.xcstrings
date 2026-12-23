@@ -1,0 +1,12 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "About QuickOverlay" : {
+      "comment" : "The first item in the app menu. Opens a window with the version."
+    },
+    "Pre-release" : {
+      "comment" : "Shown behind the version number as long as the app is not finished."
+    }
+  },
+  "version" : "1.0"
+}

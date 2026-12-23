@@ -888,6 +888,21 @@ Code that is not needed is removed, not kept "just in case".
 
 All work goes to the branch `development`. The branch `production` is changed only when you ask for it.
 
+### 22.5 Version numbers
+
+| Version | Called | When |
+|---|---|---|
+| 0.1.1, 0.1.2, 0.2.1 … | Pre-release | While the app is being built. The second number is the phase. The third starts at 1 and goes up each time something in the phase has to be done again. |
+| 1.0.0a, then 1.0.0a1, 1.0.0a2 … | Alpha | When all phases are done |
+| 1.0.0b | Beta | When nothing important is missing |
+| 1.0.0rc | Release candidate | When no known faults remain |
+| 1.0.0 | — | The first finished version |
+| 1.1.0a and so on | Alpha | The next version. There are no pre-releases after 1.0.0. |
+
+- The version is changed when the first item of a phase is started. `ProjectChecks` finds it if this is forgotten.
+- The About window shows "Pre-release" behind the number until version 1.0.0.
+- Apple allows only digits and full stops in an app's version. How the letters are stored is question [D11](#28-decisions).
+
 ---
 
 ## 23. Licences
@@ -991,7 +1006,7 @@ Each phase ends with something that can be tried. The order puts the riskiest pa
 
 ## 28. Decisions
 
-Answered on 23 December 2026. **Only D1 is still open.**
+Answered on 23 December 2026. **Only D11 is still open.**
 
 | No. | Question | Decision |
 |---|---|---|
@@ -1005,6 +1020,7 @@ Answered on 23 December 2026. **Only D1 is still open.**
 | **D8** | Which languages does the app have? | English first, more later |
 | **D9** | Which branch does the work go to? | `development`. See [22.4](#224-branches). |
 | **D10** | Are Norwegian maps from Kartverket offered? | Not now, perhaps later. The app is for the whole world, so the standard map sources must cover the whole world. |
+| **D11** | Where are the letters in versions such as 1.0.0a stored? Apple allows only digits and full stops in its version field, and the App Store refuses anything else. | **Open.** A: Apple's field says 1.0.0, and a field of our own holds the letters. Users see 1.0.0a everywhere (recommended). B: write 1.0.0a in Apple's field, which rules out the App Store. The answer is needed before 1.0.0a. |
 
 ---
 

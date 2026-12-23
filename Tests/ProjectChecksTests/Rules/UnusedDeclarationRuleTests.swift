@@ -108,6 +108,7 @@ import Testing
       }
       @Suite struct Checks { @Test func works() { } }
       enum Choice: CaseIterable { case yes, no }
+      @Suite struct Menus: Commands { var body: some Commands { 1 } }
       let all = [Window.Code(rawValue: ""), Choice.allCases, all]
       """
     #expect(unusedNames(in: ["Sources/A/A.swift": code]) == ["all"])

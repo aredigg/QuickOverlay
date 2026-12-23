@@ -39,9 +39,8 @@ struct LicenseRule: ProjectRule {
     project.files
       .filter { Self.sourceExtensions.contains($0.fileExtension) }
       .filter { file in
-        file.text.split(separator: "\n", omittingEmptySubsequences: false)
-          .dropFirst(Self.linesAbove(in: file)).prefix(Self.notice.count).map(String.init)
-          != Self.notice
+        file.lines.dropFirst(Self.linesAbove(in: file)).prefix(Self.notice.count)
+          .map(String.init) != Self.notice
       }
       .map { file in
         Finding(

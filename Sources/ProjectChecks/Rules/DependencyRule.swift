@@ -69,10 +69,9 @@ struct DependencyRule: ProjectRule {
       return [SourcePosition(line: 1, column: 1)]
     }
     if file.fileExtension == "pbxproj" {
-      let lines = file.text.split(separator: "\n", omittingEmptySubsequences: false)
-      return lines.indices
-        .filter { index in Self.projectMarks.contains { lines[index].contains($0) } }
-        .map { SourcePosition(line: $0 + 1, column: 1) }
+      return file.lines.enumerated()
+        .filter { line in Self.projectMarks.contains { line.element.contains($0) } }
+        .map { SourcePosition(line: $0.offset + 1, column: 1) }
     }
     guard file.path == "Package.swift", let code = file.swift?.code else { return [] }
     return code.indices.dropLast()

@@ -42,6 +42,13 @@ struct ProjectFile: Sendable {
     return name.contains(".") ? String(name.split(separator: ".").last ?? "") : ""
   }
 
+  /// `lines` holds the content line by line.
+  ///
+  /// `[Substring]`. Includes empty lines, so that the first line has the number 1.
+  var lines: [Substring] {
+    text.split(separator: "\n", omittingEmptySubsequences: false)
+  }
+
   /// `isTest` tells if the file belongs to the tests.
   ///
   /// `Bool`. `true` for everything in the folder `Tests`.
