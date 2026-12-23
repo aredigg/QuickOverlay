@@ -29,6 +29,7 @@ QuickOverlay uses the Mozilla Public License 2.0. That decides how each project 
 |---|---|---|
 | **Ideas** | GPL-3.0, or no licence | Look at what the program does, then solve the same need our own way. Never copy code, layouts, icons, images or test files. |
 | **Adapt** | MIT, BSD, ISC or Apache-2.0 | Code may be studied and rewritten in Swift. Its copyright notice and licence text must then be kept in the project. |
+| **Not used** | Any | Not opened at all. The reason is given next to the project. |
 
 A file format is a fact, not code. When a GPL program is the only place a format is described, the format is confirmed against real files instead of translating that program's code.
 
@@ -259,7 +260,7 @@ Studied from their public pages only.
 | [gopro-utils](https://github.com/KonradIT/gopro-utils) | BSD-2 · **Adapt** | GoPro, in Go | Another independent reading of the format |
 | [gopro-video-sync](https://github.com/evoth/gopro-video-sync) | MIT · **Adapt** | Two cameras mounted together | Offset from gyroscope and accelerometer, confirmed by sound, and an honest "could not determine" |
 | [CoreGPX](https://github.com/vincentneo/CoreGPX) | MIT · **Adapt** | GPX in Swift | How GPX extensions vary in practice |
-| [FitFileParser](https://github.com/roznet/FitFileParser), [FitDataProtocol](https://github.com/FitnessKit/FitDataProtocol) | MIT · see note | Garmin FIT in Swift | Only if FIT is included. See [Implementation.md, 23.3](Implementation.md#233-the-fit-format). |
+| [FitFileParser](https://github.com/roznet/FitFileParser), [FitDataProtocol](https://github.com/FitnessKit/FitDataProtocol) | MIT · **Not used** | Garmin FIT in Swift | Must not be opened, because our reader is made in a clean room. See [Implementation.md, 23.3](Implementation.md#233-the-fit-format). |
 | [gpx.studio](https://github.com/gpxstudio/gpx.studio) | MIT · **Adapt** | Online GPX editor | Clean-up tools for tracks |
 
 ---
@@ -351,7 +352,7 @@ The **Plan** column shows the phase in [Todo.md](Todo.md) where the item is buil
 | S8 | VBO from track loggers | CamHUD, OVRLEY, OpenLap | 7 |
 | S9 | DJI `.SRT` files, all known forms | GPStitch, dji-drone-metadata-embedder | 7 |
 | S10 | Any supported video used only for its data | — | 7 |
-| S11 | FIT from sports watches and bike computers | Most | [Decision D1](Implementation.md#28-decisions) |
+| S11 | FIT from sports watches and bike computers | Most | 7 |
 | S12 | Dive logs: UDDF and Subsurface | OVRLEY | 14 |
 | S13 | Autel subtitle files | dji-drone-metadata-embedder | 14 |
 | S14 | Apple Health export | Ride Studio | Later |

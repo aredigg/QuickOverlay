@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 23 December 2026. Phase 0 has started. One question is still open: D1 in [section 28](#28-decisions).
+**Status:** 23 December 2026. Phase 0 is done. One question is still open: D11 in [section 28](#28-decisions).
 
 **Contents**
 
@@ -230,7 +230,7 @@ Phase 14, in this order: CAMM, Insta360, phones, Sony and Canon, dashcams, Autel
 | DJI `.SRT` | 7 | — | |
 | Subtitles with live values | — | 7 | For viewers who want to switch the values on and off |
 | UDDF, Subsurface | 14 | — | Dive logs |
-| FIT | D1 | No | [23.3](#233-the-fit-format) |
+| FIT | 7 | — | Our own reader, made in a clean room ([23.3](#233-the-fit-format)) |
 
 The numbers are phases. The type of a file is decided by its content, not by its name.
 
@@ -834,15 +834,18 @@ QuickOverlay uses the Mozilla Public License 2.0. The full text is in [LICENSE](
 
 ### 23.3 The FIT format
 
-FIT is Garmin's format and the most common one from sports watches and bike computers. **It conflicts with this project's licence.** Garmin's licence for its developer kit, which also covers the documentation, forbids passing on the material on terms that require source code to be shared. The MPL requires exactly that.
+FIT is Garmin's format and the most common one from sports watches and bike computers. Garmin's licence for its developer kit, which also covers the documentation, forbids passing on the material on terms that require source code to be shared. The MPL requires exactly that.
 
-| Solution | Advantage | Disadvantage |
-|---|---|---|
-| **A. Leave FIT out.** Use GPX, TCX or CSV instead. | No legal doubt | Users must export another format first. Some values can be lost. |
-| **B. Write our own reader from independent sources**, without ever using Garmin's kit or documentation (recommended) | Users can open their files directly. Other open projects do this. | A small doubt remains, because Garmin's licence calls its material confidential. Field meanings must be confirmed with real files. |
-| **C. Ask Garmin for permission** | Certainty, if the answer is yes | Takes time, and the answer may be no |
+**We therefore write our own reader in a clean room, and use nothing from Garmin's kit.** This is decision [D1](#28-decisions).
 
-A separate module under another licence does not solve it, because Garmin's own terms remain. The app never writes FIT files. This is question [D1](#28-decisions), and nothing is built before it is answered.
+1. **One session describes the format.** It uses real files, compared with GPX files of the same rides, and descriptions that do not build on Garmin's kit. It never opens the kit, its documentation, or code that was generated from them.
+2. **The description says where each fact comes from.** A log lists everything that was read. Both are kept in this repository.
+3. **Another session writes the reader.** It gets the description and nothing else.
+4. **Each value is confirmed** with a FIT file and a GPX file of the same ride. A value that cannot be confirmed is shown as unknown, with its number.
+
+**The limit of this method:** it lowers the legal doubt, but does not remove it. Garmin's licence calls its material confidential, and Claude, which writes the code, may have met descriptions of FIT in its training. Only Garmin or a lawyer can give certainty.
+
+The app never writes FIT files.
 
 ### 23.4 Fonts, symbols and names
 
@@ -922,11 +925,11 @@ Answered on 23 December 2026. **Only D11 is still open.**
 
 | No. | Question | Decision |
 |---|---|---|
-| **D1** | How do we handle the FIT format, which conflicts with the licence? | **Open.** A: leave it out. B: own reader from independent sources (recommended). C: ask Garmin. The answer is needed before phase 7. |
+| **D1** | How do we handle the FIT format, which conflicts with the licence? | We write our own reader from independent sources, in a clean room. The method is in [23.3](#233-the-fit-format). |
 | **D2** | May Apple Maps be shown only on screen, while exports use open map data? | Yes |
 | **D3** | What does "separate" mean when embedding in the video? | A separate transparent file, or a second track in the same file. What players do with it is described in [15.2](#152-what-separate-means). |
 | **D4** | How will the app be given to others? | Download from GitHub, checked by Apple (notarised). The Mac App Store comes later. The Apple Developer membership is in place. |
-| **D5** | What is used for testing? | A GoPro HERO9 Black, and telemetry files from an iPhone app. Which app and which format is not known yet. |
+| **D5** | What is used for testing? | A GoPro HERO9 Black, and rides from Bosch's bike app on an iPhone. Some of its values come from the bike and some from the phone. The app exports GPX, and Bosch has also mentioned FIT. Which values the files hold is found out with real files. All recordings come later. |
 | **D6** | May the Metal Toolchain be installed? | Yes. Installed. |
 | **D7** | Which identifier does the app have? | `com.jackalworks.quickoverlay` |
 | **D8** | Which languages does the app have? | English first, more later |
@@ -942,7 +945,7 @@ Answered on 23 December 2026. **Only D11 is still open.**
 
 **Swift:** [Swift 6.4](https://www.swift.org/blog/swift-6.4-released/)
 
-**Telemetry:** [GPMF](https://github.com/gopro/gpmf-parser), [CAMM](https://developers.google.com/streetview/publish/camm-spec), [GPX 1.1](https://www.topografix.com/GPX/1/1/)
+**Telemetry:** [GPMF](https://github.com/gopro/gpmf-parser), [CAMM](https://developers.google.com/streetview/publish/camm-spec), [GPX 1.1](https://www.topografix.com/GPX/1/1/), Bosch's bike app: [export](https://help.bosch-ebike.com/au/help-center/asset-asf-00128) and [news about FIT](https://www.bosch-ebike.com/au/news/update-for-the-ebike-flow-app-05/2023)
 
 **Maps:** [OpenFreeMap terms](https://openfreemap.org/tos/), [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/), [OpenStreetMap attribution](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines), [PMTiles](https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md), [Mapterhorn](https://mapterhorn.com/data-access/), [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), [Kartverket](https://www.kartverket.no/api-og-data/vilkar-for-bruk)
 

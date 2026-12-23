@@ -187,7 +187,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 
 ## Phase 7: More data files
 
-- ☐ ☐ ☐ **7.1** Get an answer to D1.
+- ☑ ☑ ☑ **7.1** Get an answer to D1.
 - ☐ ☐ ☐ **7.2** Recognise file types by content.
 - ☐ ☐ ☐ **7.3** Read GPX with its common extensions. (S1)
 - ☐ ☐ ☐ **7.4** Read TCX. (S2)
@@ -201,15 +201,17 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **7.12** Read all known forms of DJI `.SRT` files. (S9)
 - ☐ ☐ ☐ **7.13** Read DJI subtitles stored inside the video. (T4)
 - ☐ ☐ ☐ **7.14** Use another video only for its data. (S10)
-- ☐ ☐ ☐ **7.15** Handle FIT as decided in D1. (S11)
-- ☐ ☐ ☐ **7.16** Write GPX with extensions, fix and DOP. (E13)
-- ☐ ☐ ☐ **7.17** Write TCX, KML, KMZ, GeoJSON and CSV. (E13)
-- ☐ ☐ ☐ **7.18** Write values as subtitles. (E14)
-- ☐ ☐ ☐ **7.19** Choose how many points a second are exported. (E15)
-- ☐ ☐ ☐ **7.20** Ignore external references in XML files.
-- ☐ ☐ ☐ **7.21** Test each format there and back.
-- ☐ ☐ ☐ **7.22** Test each reader with damaged files.
-- ☐ ☐ ☐ **7.23** Read a real file from the iPhone app you use. (D5)
+- ☐ ☐ ☐ **7.15** Describe FIT from independent sources, with the source of each fact and a log of what was read. (S11)
+- ☐ ☐ ☐ **7.16** Write the FIT reader in a session that sees only this description. (S11)
+- ☐ ☐ ☐ **7.17** Confirm each FIT value with a GPX file of the same ride. (S11, D5)
+- ☐ ☐ ☐ **7.18** Write GPX with extensions, fix and DOP. (E13)
+- ☐ ☐ ☐ **7.19** Write TCX, KML, KMZ, GeoJSON and CSV. (E13)
+- ☐ ☐ ☐ **7.20** Write values as subtitles. (E14)
+- ☐ ☐ ☐ **7.21** Choose how many points a second are exported. (E15)
+- ☐ ☐ ☐ **7.22** Ignore external references in XML files.
+- ☐ ☐ ☐ **7.23** Test each format there and back.
+- ☐ ☐ ☐ **7.24** Test each reader with damaged files.
+- ☐ ☐ ☐ **7.25** Read real files from Bosch's bike app. (D5)
 
 ## Phase 8: Time and timecode
 
