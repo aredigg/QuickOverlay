@@ -4,9 +4,9 @@ The work list for QuickOverlay. The plan behind it is in [Implementation.md](Imp
 
 **Each item has three marks:**
 
-> ☐ ☐ ☐ = **started**, **tested**, **completed**, in that order
+> ☐ ☐ ☐ = **started**, **tests started**, **done**, in that order
 
-Change ☐ to ☑ as the work moves on. What each mark requires is described in [Implementation.md, 22.1](Implementation.md#221-the-three-tick-marks).
+Change ☐ to ☑ as the work moves on. When each mark is set is described in [Implementation.md, 22.1](Implementation.md#221-the-three-tick-marks).
 
 - Codes such as T1 or E5 point to the catalogue in [Inspiration.md](Inspiration.md#6-catalogue-everything-worth-adding).
 - Codes D1 to D11 point to the [decisions](Implementation.md#28-decisions).
@@ -53,7 +53,7 @@ Change ☐ to ☑ as the work moves on. What each mark requires is described in 
 - ☑ ☑ ☑ **0.15** Confirm that all shared modules build for iPhone.
 - ☑ ☑ ☑ **0.16** Run every check on the empty project.
 - ☑ ☑ ☑ **0.17** Give the app a version number that follows the phases and says "Pre-release" until 1.0.0.
-- ☐ ☐ ☐ **0.18** Write `Contributions.md` for developers, and take the build guide out of `README.md`.
+- ☑ ☑ ☑ **0.18** Write `Contributions.md` for developers, and take the build guide out of `README.md`.
 
 ## Phase 1: Foundation
 

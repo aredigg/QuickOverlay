@@ -6,11 +6,11 @@
 ///
 /// ## Purpose
 ///
-/// An item that is completed but not tested would give a false picture of the project.
+/// An item that is done but not tested would give a false picture of the project.
 struct WorkListRule: ProjectRule {
   /// `validMarks` holds every allowed state of an item.
   ///
-  /// `Set<String>`. Started comes before tested, and tested comes before completed.
+  /// `Set<String>`. The marks mean started, tests started, and done.
   private static let validMarks: Set<String> = ["☐ ☐ ☐", "☑ ☐ ☐", "☑ ☑ ☐", "☑ ☑ ☑"]
 
   /// `findings(in:)` looks for items with missing or misplaced marks.
@@ -22,7 +22,7 @@ struct WorkListRule: ProjectRule {
       Finding(
         path: WorkItem.path,
         position: SourcePosition(line: item.line, column: 3),
-        message: "Three marks are needed, set in the order started, tested, completed."
+        message: "Three marks are needed, set in the order started, tests started, done."
       )
     }
   }

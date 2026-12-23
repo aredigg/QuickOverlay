@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import Foundation
 import Testing
 
 @testable import ProjectChecks
@@ -16,8 +15,7 @@ import Testing
 
   /// `noticeIsTheOneFromTheLicense()` fails if our notice differs from the text in the license.
   @Test func noticeIsTheOneFromTheLicense() throws {
-    let root = URL(filePath: #filePath).appending(path: "../../../../").standardizedFileURL
-    let license = try String(contentsOf: root.appending(path: "LICENSE"), encoding: .utf8)
+    let license = try ProjectFolder.text(of: "LICENSE")
     #expect(LicenseRule.notice.count == 3)
     #expect(
       license.contains(LicenseRule.notice.map { "  " + $0.dropFirst(3) }.joined(separator: "\n")))

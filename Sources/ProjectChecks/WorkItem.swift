@@ -30,7 +30,7 @@ struct WorkItem {
 
   /// `isInProgress` tells if somebody works on the item now.
   ///
-  /// `Bool`. `true` if it is started but not completed.
+  /// `Bool`. `true` if it is started but not done.
   var isInProgress: Bool {
     marks.contains("☑") && marks.contains("☐")
   }

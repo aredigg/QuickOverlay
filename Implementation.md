@@ -97,7 +97,7 @@ These experiments were run on 23 December 2026 with macOS 27.3, Xcode 27.3 and S
 | Do the chosen Swift features work? | Yes, with strict checking and all warnings as errors | Rule 2 is realistic |
 | Can Apple's tools check our documentation? | Partly. Private items, missing parameter sections and inline comments go unnoticed. | We add a small checking tool (22.3) |
 | Does shared code build for iPhone on this Mac? | Yes | Rule 14 can be checked from day one |
-| Can Metal code be compiled? | Yes, after Xcode's Metal Toolchain was installed. It is a separate download of 839 MB. | It is listed in [README.md](README.md#build-it-yourself) |
+| Can Metal code be compiled? | Yes, after Xcode's Metal Toolchain was installed. It is a separate download of 839 MB. | It is listed in [Contributions.md](Contributions.md#get-the-code) |
 | Can Metal code be tested from the command line? | Yes. It compiles in `swift test`, runs on the graphics processor, and a wrong shader makes the test fail. | One command tests all shared code (22.3) |
 | Can the shared code and the Xcode project lie in the same folder? | Yes | The structure in section 4 works as drawn |
 | Does the sandbox work when the app is built without a developer account? | Yes. The app could not write outside of it, and macOS showed no warnings. | Anyone can build and try the app |
@@ -119,7 +119,7 @@ Real video gives larger files. ProRes 4444 is six to ten times faster than trans
 
 ```
 QuickOverlay/
-├── README.md  LICENSE  Inspiration.md  Implementation.md  Todo.md
+├── README.md  Contributions.md  LICENSE  Inspiration.md  Implementation.md  Todo.md
 ├── Package.swift            all shared code
 ├── QuickOverlay.xcodeproj   the Mac app
 ├── App/                     start-up, menus, Mac-only parts
@@ -745,7 +745,7 @@ A goal that cannot be reached is reported with the measurement and the reason. I
 
 ### 20.4 Speed of testing
 
-The quick tests take less than a minute and run all the time. Export, picture and speed tests are separate and run before an item is marked as completed. Tests never use the internet.
+The quick tests take less than a minute and run all the time. Export, picture and speed tests are separate and run before an item is marked as done. Tests never use the internet.
 
 ### 20.5 Not automated
 
@@ -755,80 +755,9 @@ Real cameras, the look and feel, and other programs such as Final Cut Pro and Da
 
 ## 21. Documentation
 
-Every class, actor, struct, enum, protocol, method, property, enum case and type alias is documented, also private ones and tests. The text stands above the declaration.
+Every declaration is documented, also private ones and tests. The text stands above the declaration, so that it is easy to judge if the code does its job and if it is still needed.
 
-### 21.1 Format
-
-This example was checked with Apple's formatter in strict mode, compiled, and tested.
-
-```swift
-// This Source Code Form is subject to the terms of the Mozilla Public
-// License, v. 2.0. If a copy of the MPL was not distributed with this
-// file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
-/// `SpeedUnit` is a unit that a speed can be shown in.
-///
-/// ## Purpose
-///
-/// Keeps every conversion factor for speed in one place, so that all items show the same number.
-public enum SpeedUnit: String, Sendable, CaseIterable {
-  /// `kilometersPerHour` shows speed in km/h.
-  case kilometersPerHour
-
-  /// `knots` shows speed in nautical miles per hour.
-  case knots
-
-  /// `factor` is the number that turns meters per second into this unit.
-  ///
-  /// `Double`. Always greater than zero.
-  public var factor: Double {
-    switch self {
-    case .kilometersPerHour: 3.6
-    case .knots: 3600.0 / 1852.0
-    }
-  }
-
-  /// `convert(_:limit:)` turns a measured speed into this unit and caps it.
-  ///
-  /// - Parameters:
-  ///   - speed: `Double`. The measured speed in meters per second.
-  ///   - limit: `Double`. The highest value to return, in this unit.
-  /// - Returns: `Double`. The speed in this unit, never above `limit`.
-  public func convert(_ speed: Double, limit: Double) -> Double {
-    min(speed * factor, limit)
-  }
-}
-```
-
-A test states the fault it catches:
-
-```swift
-/// `SpeedUnitTests` guards the conversion that every speed item depends on.
-@Suite struct SpeedUnitTests {
-  /// `knotsUseTheNauticalMile()` fails if knots are calculated from the land mile.
-  @Test func knotsUseTheNauticalMile() {
-    #expect(abs(SpeedUnit.knots.convert(10, limit: 100) - 19.438) < 0.001)
-  }
-}
-```
-
-### 21.2 Rules
-
-| Part | Rule |
-|---|---|
-| First sentence | Starts with the name of the item, then says what it is or does |
-| Purpose | Required for every type: why it exists, so that it is easy to judge if it is still needed. Test suites say what they guard instead. |
-| Parameters | Each one on its own line with type, meaning, unit and allowed values |
-| Returns | Type, meaning, unit, and special results such as `nil` |
-| Throws | Each error and when it happens. Not needed for tests, because every error makes them fail. |
-| Values in an enum case | With names: as parameters. A single value without a name: like a property. |
-| Properties | Type, meaning and unit |
-| Methods that take time or change something | Say so |
-| Spelling | American in names and documentation, as in Apple's frameworks: `color`, `center`, `meters` |
-
-### 21.3 What is not allowed
-
-Comments inside code, commented-out code, notes about later work, and documentation that only repeats the name. The licence notice and the tools version line in `Package.swift` are the only exceptions.
+The format, with examples and rules for each part, is in [Contributions.md](Contributions.md#code-format). Everybody who writes code follows it.
 
 ---
 
@@ -836,11 +765,20 @@ Comments inside code, commented-out code, notes about later work, and documentat
 
 ### 22.1 The three tick marks
 
-| Mark | Means |
+| Mark | When it is set |
 |---|---|
-| 1. **Started** | A failing test, or for visual work a written check, describes what is wanted |
-| 2. **Tested** | All tests pass, the tests have been seen to fail on broken code, and goals have been measured |
-| 3. **Completed** | Documented, all checks pass, reviewed, and these documents are up to date |
+| 1. **Started** | Before anything else, when work on the item begins |
+| 2. **Tests started** | When the first test is written. For visual work, this is a written check. |
+| 3. **Done** | When everything is finished, just before the commit |
+
+An item is finished when all of this is true:
+
+- All tests pass, and they have been seen to fail on broken code.
+- Goals have been measured.
+- The code is documented and reviewed, and all checks pass.
+- These documents are up to date.
+
+Each finished item gets its own commit. Work that is not in the list gets an item first.
 
 ### 22.2 Order of work
 
@@ -854,39 +792,13 @@ At the end of each phase you get a short report: what works, what was measured, 
 
 ### 22.3 Checks
 
-```sh
-xcrun swift-format lint --strict --recursive App Sources Tests Package.swift
-swift run ProjectChecks
-swift test --explicit-target-dependency-import-check error
-xcodebuild -scheme QuickOverlay -destination 'platform=macOS' test
-swift build --target OverlayInterface --triple arm64-apple-ios27.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
-```
+The commands are in [Contributions.md](Contributions.md#checks). All of them must pass before an item is done.
 
-| Command | Checks |
-|---|---|
-| 1 | Format, naming and documentation, with Apple's formatter |
-| 2 | Our own rules, with a small Swift program of our own |
-| 3 | All shared code. The extra option stops modules that use one they may not use. |
-| 4 | The finished app, including the sandbox |
-| 5 | That the shared code builds for iPhone |
-
-`ProjectChecks` covers what Apple's tools miss:
-
-- licence notice in every source file
-- documentation for private items, with parameters and return values
-- no inline comments
-- none of the constructions forbidden in section 2
-- no packages, scripts or libraries from others, and each framework only where it belongs
-- declarations that nothing uses
-- marks in the work list that are set in the wrong order
-
-Its rules and limits are described in [its own page](Sources/ProjectChecks/ProjectChecks.docc/ProjectChecks.md).
-
-Code that is not needed is removed, not kept "just in case".
+`ProjectChecks` is a small Swift program of our own that covers what Apple's tools miss. [Its page](Sources/ProjectChecks/ProjectChecks.docc/ProjectChecks.md) describes each rule and its limits.
 
 ### 22.4 Branches
 
-All work goes to the branch `development`. The branch `production` is changed only when you ask for it.
+All work goes to the branch `development`, which is for developers only. The branch `production` is changed only when you ask for it. It is what people see first on GitHub.
 
 ### 22.5 Version numbers
 
@@ -909,7 +821,7 @@ All work goes to the branch `development`. The branch `production` is changed on
 
 ### 23.1 Our own code
 
-QuickOverlay uses the Mozilla Public License 2.0. The full text is in [LICENSE](LICENSE), and every source file starts with the short notice shown in 21.1.
+QuickOverlay uses the Mozilla Public License 2.0. The full text is in [LICENSE](LICENSE), and every source file starts with the short notice shown in [Contributions.md](Contributions.md#code-format).
 
 - Changes to our files must be shared under the same licence when the app is distributed. Other files in a larger work may have other licences.
 - The licence allows distribution through the Mac App Store, as long as the source code is available.
