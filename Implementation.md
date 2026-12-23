@@ -710,6 +710,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - Progress is reported as a stream where only the latest value counts.
 - Work is limited to the number of fast processor cores, and exports have lower priority than the interface. This also leaves some of Swift's shared threads free.
 - **Work that must start at once does not depend on Swift's shared threads.** When all of them are busy, a concurrent queue does not start new work either, and a continuation does not return to the main thread. Both waited 300 ms in our test, until the threads were free. An actor on a serial queue of its own started and returned within 0.15 ms.
+- **A Mac app may normally keep only 256 files open.** The app raises this limit when it starts, because one folder can hold more videos than that. In a small test program, more than 10,000 files could then be open.
 
 ---
 
@@ -907,6 +908,7 @@ The app never writes FIT files.
 - Internet access is used for maps only, and always through one object. `ProjectChecks` stops code that connects in another way. There is no account, tracking or advertising.
 - Logs never contain positions, file names or personal details.
 - Readers treat every file as possibly harmful (7.6).
+- Downloads are stopped if they are larger than any piece of a map should be. A faulty server could otherwise fill the memory.
 - Before the first export with a map or coordinates, the app reminds the user that the video can show where they live, and offers a privacy zone.
 
 ---

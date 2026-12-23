@@ -129,6 +129,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **4.14** Confirm with numbered frames that none is wrong or missing in 4K at 60 frames/s with the overlay on.
 - ☐ ☐ ☐ **4.15** Measure start-up time, opening time and memory.
 - ☐ ☐ ☐ **4.16** Try large real recordings.
+- ☐ ☐ ☐ **4.17** Allow thousands of open files, because a Mac app may normally keep only 256 open.
 
 ## Phase 5: Fields, library and picture
 
@@ -332,6 +333,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **11.23** Confirm that privacy zones apply to every map.
 - ☐ ☐ ☐ **11.24** Export with maps while offline.
 - ☐ ☐ ☐ **11.25** Measure drawing time for maps.
+- ☐ ☐ ☐ **11.26** Stop downloads that are larger than any piece of a map should be.
 
 ## Phase 12: Maps in 3D and globe
 
