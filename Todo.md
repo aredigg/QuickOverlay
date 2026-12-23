@@ -410,7 +410,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **16.9** Sign the app and have it checked by Apple, for download from GitHub. (D4)
 - ☐ ☐ ☐ **16.10** Install and try the app on another Mac.
 - ☐ ☐ ☐ **16.11** List what remains for iPhone and iPad.
-- ☐ ☐ ☐ **16.12** Show the letters of alpha, beta and release candidate in the version. (D11)
+- ☐ ☐ ☐ **16.12** Show alpha, beta, release candidate or release behind the version number. (D11)
 - ☐ ☐ ☐ **16.13** Publish 1.0.0a, 1.0.0b, 1.0.0rc and 1.0.0, each when you approve.
 
 ## Later

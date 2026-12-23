@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 24 December 2026. Phases 0 and 1 are done. Phase 2 starts when it is agreed. One question is still open: D11 in [section 28](#28-decisions).
+**Status:** 24 December 2026. Phases 0 and 1 are done, and phase 2 has begun. No question is open.
 
 **Contents**
 
@@ -854,12 +854,12 @@ All work goes to the branch `development`, which is for developers only. The bra
 | 1.0.0a, then 1.0.0a1, 1.0.0a2 … | Alpha | When all phases are done |
 | 1.0.0b | Beta | When nothing important is missing |
 | 1.0.0rc | Release candidate | When no known faults remain |
-| 1.0.0 | — | The first finished version |
+| 1.0.0 | Release | The first finished version |
 | 1.1.0a and so on | Alpha | The next version. There are no pre-releases after 1.0.0. |
 
 - The version is changed when the first item of a phase is started. `ProjectChecks` finds it if this is forgotten.
-- The About window shows "Pre-release" behind the number until version 1.0.0.
-- Apple allows only digits and full stops in an app's version. How the letters are stored is question [D11](#28-decisions).
+- The app shows the word in the second column behind the number, for example "0.1.1 Pre-release" and "1.0.0 Alpha".
+- Apple allows only digits and full stops in an app's version. The number is therefore stored in Apple's field, and the word in a field of our own ([D11](#28-decisions)).
 
 ---
 
@@ -968,7 +968,7 @@ Each phase ends with something that can be tried. The order puts the riskiest pa
 
 ## 28. Decisions
 
-Answered on 23 December 2026. **Only D11 is still open.**
+Answered on 23 and 24 December 2026.
 
 | No. | Question | Decision |
 |---|---|---|
@@ -976,13 +976,13 @@ Answered on 23 December 2026. **Only D11 is still open.**
 | **D2** | May Apple Maps be shown only on screen, while exports use open map data? | Yes |
 | **D3** | What does "separate" mean when embedding in the video? | A separate transparent file, or a second track in the same file. What players do with it is described in [15.2](#152-what-separate-means). |
 | **D4** | How will the app be given to others? | Download from GitHub, checked by Apple (notarised). The Mac App Store comes later. The Apple Developer membership is in place. |
-| **D5** | What is used for testing? | A GoPro HERO9 Black, and rides from Bosch's bike app on an iPhone. Some of its values come from the bike and some from the phone. The app exports GPX, and Bosch has also mentioned FIT. Which values the files hold is found out with real files. All recordings come later. |
+| **D5** | What is used for testing? | Recordings from a GoPro HERO9 Black, and rides from the older of Bosch's bike apps on an iPhone. Some of its values come from the bike and some from the phone. Which files that app exports, and which values they hold, is found out with real files before phase 7. No recording goes into the repository. |
 | **D6** | May the Metal Toolchain be installed? | Yes. Installed. |
 | **D7** | Which identifier does the app have? | `com.jackalworks.quickoverlay` |
 | **D8** | Which languages does the app have? | English first, more later |
 | **D9** | Which branch does the work go to? | `development`. See [22.4](#224-branches). |
 | **D10** | Are Norwegian maps from Kartverket offered? | Not now, perhaps later. The app is for the whole world, so the standard map sources must cover the whole world. |
-| **D11** | Where are the letters in versions such as 1.0.0a stored? Apple allows only digits and full stops in its version field, and the App Store refuses anything else. | **Open.** A: Apple's field says 1.0.0, and a field of our own holds the letters. Users see 1.0.0a everywhere (recommended). B: write 1.0.0a in Apple's field, which rules out the App Store. The answer is needed before 1.0.0a. |
+| **D11** | Where are the letters in versions such as 1.0.0a stored? Apple allows only digits and full stops in its version field, and the App Store refuses anything else. | Apple's field holds the number, such as 1.0.0. A field of our own holds the word that is shown behind it: `alpha`, `beta`, `release candidate` or `release`. |
 
 ---
 
@@ -992,7 +992,7 @@ Answered on 23 December 2026. **Only D11 is still open.**
 
 **Swift:** [Swift 6.4](https://www.swift.org/blog/swift-6.4-released/)
 
-**Telemetry:** [GPMF](https://github.com/gopro/gpmf-parser), [CAMM](https://developers.google.com/streetview/publish/camm-spec), [GPX 1.1](https://www.topografix.com/GPX/1/1/), Bosch's bike app: [export](https://help.bosch-ebike.com/au/help-center/asset-asf-00128) and [news about FIT](https://www.bosch-ebike.com/au/news/update-for-the-ebike-flow-app-05/2023)
+**Telemetry:** [GPMF](https://github.com/gopro/gpmf-parser), [CAMM](https://developers.google.com/streetview/publish/camm-spec), [GPX 1.1](https://www.topografix.com/GPX/1/1/), Bosch's newer bike app: [export](https://help.bosch-ebike.com/au/help-center/asset-asf-00128) and [news about FIT](https://www.bosch-ebike.com/au/news/update-for-the-ebike-flow-app-05/2023)
 
 **Units:** [NIST Special Publication 811](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8)
 
