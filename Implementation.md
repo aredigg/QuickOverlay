@@ -737,13 +737,13 @@ These are measured in the phase where the function is built. Until then, only th
 
 ### 19.2 Basic functions
 
-The speed tests check these in an optimised build. Each number is the best of seven runs, and varies a little from time to time. The goals leave room for slower Macs.
+The speed tests check these in an optimised build. Each number is the best of seven runs, rounded because it varies a little. The goals leave room for slower Macs.
 
 | What | Goal | Measured on 24 December 2026 |
 |---|---|---|
-| Finding a reading among one million, in any order | Under 100 ns | 9 to 22 ns, and up to 45 ns in an extremely uneven recording |
-| Calculating a number between two readings | Under 100 ns | 27 to 37 ns |
-| Calculating a position between two readings | Under 200 ns | 94 to 115 ns |
+| Finding a reading among one million, in any order | Under 100 ns | 10 to 20 ns, and 40 to 50 ns in an extremely uneven recording |
+| Calculating a number between two readings | Under 100 ns | About 30 ns |
+| Calculating a position between two readings | Under 200 ns | About 100 ns |
 | Preparing the times of one million readings | Under 20 ms | 4.4 ms |
 | Distance of one GPS step | Under 50 ns | 10 ns |
 | Writing a number as text | Under 3 µs | 0.5 µs |
@@ -752,7 +752,7 @@ Three methods are more difficult than the obvious one. They stay only as long as
 
 | Method | Compared with | Goal | Measured |
 |---|---|---|---|
-| Table for finding a reading | Binary search | 4 times faster | 10 to 12 times |
+| Table for finding a reading | Binary search | 4 times faster | 11 times |
 | Stored lowest and highest values for charts | Reading all values | 2 times faster | 4 times |
 | Median by counting | Sorting | 4 times faster | 20 times |
 
