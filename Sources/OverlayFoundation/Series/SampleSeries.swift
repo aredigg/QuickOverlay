@@ -51,7 +51,8 @@ extension SampleSeries where Value: Interpolatable {
   ///
   /// - Parameter moment: `SourceTime`. The moment to look for.
   /// - Returns: `Value?`. The exact reading if there is one, and otherwise a value between the last
-  ///   and the next reading. `nil` before the first and after the last reading.
+  ///   and the next reading. `nil` before the first reading, after the last one, and if the two
+  ///   are much further apart than usual.
   @inlinable
   public func value(at moment: SourceTime) -> Value? {
     guard let position = times.position(at: moment) else { return nil }

@@ -56,6 +56,51 @@ import Testing
     #expect(series.reading(at: SourceTime(nanoseconds: moment)) == value)
   }
 
+  /// `longPausesHaveNoValue(pause:isMissing:)` fails if a value is invented for a time without
+  /// readings, or if a few lost readings already leave a hole.
+  ///
+  /// There is one reading every second, except for one pause.
+  ///
+  /// - Parameters:
+  ///   - pause: `Double`. The length of the pause in seconds.
+  ///   - isMissing: `Bool`. `true` if there is no value during the pause.
+  /// - Throws: An error if the series is refused.
+  @Test(arguments: [(2, false), (5, false), (5.001, true), (3600, true)])
+  func longPausesHaveNoValue(pause: Double, isMissing: Bool) throws {
+    let intervals = Array(repeating: 1, count: 20) + [pause] + Array(repeating: 1, count: 20)
+    let series = try #require(speeds(intervals: intervals.map { Int64($0 * 1e9) }))
+    let before = series.times.moments[20]
+    let during = before.advanced(by: .seconds(pause / 2))
+    #expect((series.value(at: during) == nil) == isMissing)
+    #expect(series.value(at: before) == 20)
+    #expect(series.value(at: series.times.moments[21]) == 21)
+    #expect(series.reading(at: during) == 20)
+  }
+
+  /// `everyRecordingHasItsOwnLimit(seed:)` fails if a watch that records irregularly seems to lose
+  /// its signal, or if the limit is calculated wrongly for any other recording.
+  ///
+  /// A gap is more than five times as long as nine of ten intervals. The test finds that interval
+  /// by putting all of them in order.
+  ///
+  /// - Parameter seed: `UInt64`. Decides the number of readings and how irregular they are.
+  /// - Throws: An error if the series is refused.
+  @Test(arguments: 1...60)
+  func everyRecordingHasItsOwnLimit(seed: UInt64) throws {
+    var generator = SeededGenerator(seed: seed)
+    let longest = Int64(1) << Int64.random(in: 1...50, using: &generator)
+    let intervals = (0..<Int.random(in: 1...300, using: &generator)).map { index in
+      Int64.random(in: 2...(index.isMultiple(of: 11) ? longest * 20 : longest), using: &generator)
+    }
+    let usual = intervals.sorted()[Int((Double(intervals.count) * 0.9).rounded(.up)) - 1]
+    let series = try #require(speeds(intervals: intervals))
+    let wrong = zip(series.times.moments, intervals).filter { moment, interval in
+      let middle = moment.advanced(by: .nanoseconds(interval / 2))
+      return (series.value(at: middle) == nil) != (interval > usual * 5)
+    }
+    #expect(wrong.map(\.1).isEmpty)
+  }
+
   /// `readingsAreNeverChanged()` fails if a recorded value comes back with a rounding error.
   ///
   /// - Throws: An error if the series is refused.
@@ -64,6 +109,19 @@ import Testing
       .compactMap { Coordinate(latitude: $0.0, longitude: $0.1) }
     let series = try #require(series(places))
     #expect(series.times.moments.map { series.value(at: $0) } == places)
+  }
+
+  /// `speeds(intervals:)` makes a series that counts 0, 1, 2 and so on.
+  ///
+  /// - Parameter intervals: `[Int64]`. The time between the readings in nanoseconds.
+  /// - Returns: `SampleSeries<Double>?`. `nil` if an interval is not positive.
+  private func speeds(intervals: [Int64]) -> SampleSeries<Double>? {
+    let moments = intervals.reduce(into: [SourceTime(nanoseconds: 0)]) { moments, interval in
+      moments.append(SourceTime(nanoseconds: moments[moments.count - 1].nanoseconds + interval))
+    }
+    return SampleTimes(moments).flatMap {
+      SampleSeries(times: $0, values: moments.indices.map(Double.init))
+    }
   }
 
   /// `series(_:)` joins values with readings after 0, 10 and 30 nanoseconds.

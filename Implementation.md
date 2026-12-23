@@ -193,7 +193,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 - **Each measurement** states what it is, its unit, its measured rate, and whether it was recorded, calculated or merged.
 - **Each source** also keeps the camera model, settings, highlight marks and all fields it did not understand.
 - **Between two readings** the value is calculated according to its kind: along a line for speed, the shortest way round for directions, properly for orientations, and unchanged for gears and settings.
-- **Gaps are not filled.** If the distance between two readings is much longer than normal, the value is "missing". Each item decides how to show that.
+- **Gaps are not filled.** If the time between two readings is more than five times as long as nine of ten intervals in the recording, the value is "missing". This suits both even sensors and watches that record irregularly. Five is a starting value until it is tested with real recordings. Each item decides how to show that a value is missing.
 - **Long recordings** also store lowest and highest values for coarser steps, so charts and the timeline draw quickly even with millions of readings.
 
 ---
