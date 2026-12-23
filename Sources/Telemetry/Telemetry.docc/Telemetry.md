@@ -1,0 +1,9 @@
+# ``Telemetry``
+
+What cameras, watches and phones have recorded, and how it is read and written.
+
+## Overview
+
+This module holds the common telemetry model, one reader for each file format, and the writers for GPX and similar formats. It keeps values as they were recorded. Cleaning and calculation belong in TelemetryAnalysis.
+
+**May import:** OverlayFoundation and MovieContainer.

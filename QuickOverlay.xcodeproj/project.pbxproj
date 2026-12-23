@@ -1,0 +1,352 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		856D6BE31F0D980064248F74 /* OverlayInterface in Frameworks */ = {isa = PBXBuildFile; productRef = A19C004101008A6094D32DDB /* OverlayInterface */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		32B069DC87FB5A3CD75C7FF2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EAEF75FEA80048C37613D467 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5AAC2A9014090AE9BF4BDE81;
+			remoteInfo = QuickOverlay;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		74B7BB6332DA552820E406C6 /* QuickOverlay.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuickOverlay.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F6097E6293781F9A273AA03F /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		8FF1C6FD8E64D5184EABABA2 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		155CBE219D31C491FF345C5F /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = AppTests;
+			path = Tests/AppTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0160A9CB69CD923664E23781 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				856D6BE31F0D980064248F74 /* OverlayInterface in Frameworks */,
+			);
+		};
+		36F15027F77457FECFDD2DDA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		201110C57DCDAB7DA471E1DD = {
+			isa = PBXGroup;
+			children = (
+				8FF1C6FD8E64D5184EABABA2 /* App */,
+				155CBE219D31C491FF345C5F /* AppTests */,
+				3A9C2A43A9F4FAC6C0594472 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		3A9C2A43A9F4FAC6C0594472 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				74B7BB6332DA552820E406C6 /* QuickOverlay.app */,
+				F6097E6293781F9A273AA03F /* AppTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5AAC2A9014090AE9BF4BDE81 /* QuickOverlay */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8BC007AF758C4E740D350859 /* Build configuration list for PBXNativeTarget "QuickOverlay" */;
+			buildPhases = (
+				0062B9A54001E7576DF5366F /* Sources */,
+				0160A9CB69CD923664E23781 /* Frameworks */,
+				72E5269C36F7E5FA7CA2A29A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				8FF1C6FD8E64D5184EABABA2 /* App */,
+			);
+			name = QuickOverlay;
+			packageProductDependencies = (
+				A19C004101008A6094D32DDB /* OverlayInterface */,
+			);
+			productName = QuickOverlay;
+			productReference = 74B7BB6332DA552820E406C6 /* QuickOverlay.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F11B4A0FDCE972D5CB28C1BD /* AppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 52EC43A867844FBE985B5EF8 /* Build configuration list for PBXNativeTarget "AppTests" */;
+			buildPhases = (
+				CD06551B263779B0571AA35A /* Sources */,
+				36F15027F77457FECFDD2DDA /* Frameworks */,
+				BEE9017C4A7F7487C67D6EC6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8FDB5F0534BC1F4825B630F6 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				155CBE219D31C491FF345C5F /* AppTests */,
+			);
+			name = AppTests;
+			productName = AppTests;
+			productReference = F6097E6293781F9A273AA03F /* AppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EAEF75FEA80048C37613D467 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					5AAC2A9014090AE9BF4BDE81 = {
+						CreatedOnToolsVersion = 27.3;
+					};
+					F11B4A0FDCE972D5CB28C1BD = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 5AAC2A9014090AE9BF4BDE81;
+					};
+				};
+			};
+			buildConfigurationList = 036F0F7A57C87D11DCA7901C /* Build configuration list for PBXProject "QuickOverlay" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 201110C57DCDAB7DA471E1DD;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				86C019F0DE0F272AC12E0C4B /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 110;
+			productRefGroup = 3A9C2A43A9F4FAC6C0594472 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5AAC2A9014090AE9BF4BDE81 /* QuickOverlay */,
+				F11B4A0FDCE972D5CB28C1BD /* AppTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		72E5269C36F7E5FA7CA2A29A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		BEE9017C4A7F7487C67D6EC6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0062B9A54001E7576DF5366F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		CD06551B263779B0571AA35A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8FDB5F0534BC1F4825B630F6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5AAC2A9014090AE9BF4BDE81 /* QuickOverlay */;
+			targetProxy = 32B069DC87FB5A3CD75C7FF2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		BC4E960DF76EE11EAF91D65F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_SWIFT_FLAGS = "-enable-upcoming-feature ImmutableWeakCaptures";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_MEMORY_SAFETY = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				SWIFT_UPCOMING_FEATURE_INFER_ISOLATED_CONFORMANCES = YES;
+				SWIFT_UPCOMING_FEATURE_INTERNAL_IMPORTS_BY_DEFAULT = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		2D0B1A28C9F6C5C1E943835B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1;
+				OTHER_SWIFT_FLAGS = "-enable-upcoming-feature ImmutableWeakCaptures";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_MEMORY_SAFETY = YES;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				SWIFT_UPCOMING_FEATURE_INFER_ISOLATED_CONFORMANCES = YES;
+				SWIFT_UPCOMING_FEATURE_INTERNAL_IMPORTS_BY_DEFAULT = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AFFC95C79BB157F89DD7AE95 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jackalworks.quickoverlay;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		8221D3683AAB275E366993E5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jackalworks.quickoverlay;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		8959395E8C9ED09F23770FBF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jackalworks.quickoverlay.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/QuickOverlay.app/Contents/MacOS/QuickOverlay";
+			};
+			name = Debug;
+		};
+		7D6A4B8042AF0FEFFF17B923 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jackalworks.quickoverlay.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/QuickOverlay.app/Contents/MacOS/QuickOverlay";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		036F0F7A57C87D11DCA7901C /* Build configuration list for PBXProject "QuickOverlay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC4E960DF76EE11EAF91D65F /* Debug */,
+				2D0B1A28C9F6C5C1E943835B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8BC007AF758C4E740D350859 /* Build configuration list for PBXNativeTarget "QuickOverlay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AFFC95C79BB157F89DD7AE95 /* Debug */,
+				8221D3683AAB275E366993E5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		52EC43A867844FBE985B5EF8 /* Build configuration list for PBXNativeTarget "AppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8959395E8C9ED09F23770FBF /* Debug */,
+				7D6A4B8042AF0FEFFF17B923 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		86C019F0DE0F272AC12E0C4B /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A19C004101008A6094D32DDB /* OverlayInterface */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OverlayInterface;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = EAEF75FEA80048C37613D467 /* Project object */;
+}

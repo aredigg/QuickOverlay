@@ -1,0 +1,9 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "No Video" : {
+      "comment" : "Shown in the middle of the window while no video is open."
+    }
+  },
+  "version" : "1.0"
+}

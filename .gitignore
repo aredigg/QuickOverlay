@@ -1,0 +1,15 @@
+# Your own Git settings may ignore all files that start with a dot. These two belong to the project.
+!.gitignore
+!.swift-format
+
+# Build output
+.build/
+DerivedData/
+*.xcresult
+
+# Personal Xcode files
+xcuserdata/
+.swiftpm/
+
+# macOS
+.DS_Store
