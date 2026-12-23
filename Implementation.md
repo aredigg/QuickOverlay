@@ -1,0 +1,1009 @@
+# Implementation
+
+This is the plan for QuickOverlay, a Mac app that makes telemetry and map overlays for video from GoPro and similar cameras. It describes how the app is built, the limits that apply, and the guidelines for the code.
+
+- Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
+- The work list: [Todo.md](Todo.md)
+
+**Status:** 23 December 2026. Phase 0 has started. One question is still open: D1 in [section 28](#28-decisions).
+
+**Contents**
+
+| | | |
+|---|---|---|
+| [1. What the app does](#1-what-the-app-does) | [11. Overlay items](#11-overlay-items) | [21. Documentation](#21-documentation) |
+| [2. Rules that always apply](#2-rules-that-always-apply) | [12. Drawing](#12-drawing) | [22. Working method](#22-working-method) |
+| [3. What was tested first](#3-what-was-tested-first) | [13. Maps](#13-maps) | [23. Licences](#23-licences) |
+| [4. Structure](#4-structure) | [14. Preview and playback](#14-preview-and-playback) | [24. Safety and privacy](#24-safety-and-privacy) |
+| [5. Main objects](#5-main-objects) | [15. Export](#15-export) | [25. iPhone and iPad](#25-iphone-and-ipad) |
+| [6. Telemetry model](#6-telemetry-model) | [16. The window](#16-the-window) | [26. Phases](#26-phases) |
+| [7. Reading files](#7-reading-files) | [17. Project files](#17-project-files) | [27. Risks](#27-risks) |
+| [8. Time and timecode](#8-time-and-timecode) | [18. Concurrency](#18-concurrency) | [28. Decisions](#28-decisions) |
+| [9. Cleaning and calculated values](#9-cleaning-and-calculated-values) | [19. Speed goals](#19-speed-goals) | [29. Sources](#29-sources) |
+| [10. Several sources](#10-several-sources) | [20. Tests](#20-tests) | |
+
+---
+
+## 1. What the app does
+
+1. Opens one or more MPEG-4 videos.
+2. Reads the telemetry stored inside them: GPS, motion, camera settings and everything else that can be found.
+3. Reads GPX and similar files, and other videos used only for their data.
+4. Matches telemetry to the video in time, and adjusts or recreates the video's timecode.
+5. Shows gauges, text, charts, 2D maps, 3D maps and a globe on top of the video.
+6. Shows several data sources separately, together in one item, or merged into one better source.
+7. Plays the result without creating a file.
+8. Exports a transparent overlay, a finished video with the overlay burned in, or the two kept separate.
+9. Exports GPX and similar data files.
+
+**Not part of version 1.0:** an iPhone or iPad version, stitching of 360° video, video editing beyond choosing a part to export, and direct download from sports services.
+
+---
+
+## 2. Rules that always apply
+
+| No. | Rule | In practice |
+|---|---|---|
+| 1 | macOS 27 or newer only | No `#available`, no code for older systems, no deprecated functions |
+| 2 | Swift 6.4 or newer | Language mode 6, every upcoming feature that the compiler offers, strict memory safety, warnings treated as errors |
+| 3 | Only frameworks that Apple ships | No packages, copied binaries, ffmpeg or Python. This also covers build tools. |
+| 4 | Object-oriented | Each type has one job, hides its data, and is reached through a protocol when there are several kinds of it |
+| 5 | Tests first | The failing test is written before the code |
+| 6 | Every test has a purpose | Its documentation says which fault it catches. A test that cannot name one is not written. |
+| 7 | Everything is documented | Above the declaration, in the format of [section 21](#21-documentation) |
+| 8 | No inline comments | Unclear code is rewritten, or explained in the documentation above |
+| 9 | Licence notice in every source file | The short form of the MPL 2.0 at the top |
+| 10 | Performance over convenience | If a harder design is measurably faster, it is chosen. Measure before and after. |
+| 11 | No shortcuts | No temporary solutions, silenced warnings, forced unwraps, `try!` or `@unchecked Sendable` |
+| 12 | Ask when unsure | Open questions go to section 28. They are not settled by guessing. |
+| 13 | Apple's Human Interface Guidelines | For layout, menus, keyboard, dragging, accessibility and wording |
+| 14 | Ready for iPhone and iPad | All shared code must build for iOS at the end of every phase |
+| 15 | Original videos are never changed | Changes are written to a copy |
+| 16 | Private by default | Nothing leaves the Mac except map requests that the user has allowed |
+
+**Use new Swift features where they help.** They must make code clearer, safer or faster.
+
+| Feature | Where it is used |
+|---|---|
+| `RawSpan` with checked loads, `Span`, `InlineArray` | Reading binary formats without unsafe pointers |
+| `UniqueArray`, `UniqueBox` | Large sample buffers without hidden copies |
+| Actors, `@concurrent`, task groups | Reading, analysis, map loading and export in parallel |
+| `async` in `defer`, cancellation shields | Closing files and removing half-finished exports, also after cancelling |
+| Typed errors | Each module states exactly how it can fail |
+| `Mutex`, `Atomic` | Small shared values where an actor would be too slow |
+| `@Observable` and observation sequences | The interface follows the project without manual updates |
+| SwiftUI `Document` (macOS 27) | Projects opened and saved in the background |
+| `AVPlayerVideoOutput` samples (macOS 27) | Each video frame delivered with its exact time |
+| `AVAssetWritingPlanner` (macOS 27) | Exports that can continue after an interruption |
+| Metal 4 | All drawing |
+| Swift Testing | All tests except interface tests |
+
+---
+
+## 3. What was tested first
+
+These experiments were run on 23 December 2026 with macOS 27.3, Xcode 27.3 and Swift 6.4.4 on an Apple M4 with 16 GB of memory. The test clips were small or artificial unless something else is stated.
+
+| Question | Result | What it means |
+|---|---|---|
+| Does Apple's AVFoundation show GoPro telemetry? | **No.** The telemetry track was missing in all 11 GoPro files tried. | The app reads the file structure itself (7.1) |
+| Can we read it ourselves? | Yes, in 8 of 8 GoPro files | The design works |
+| Does AVFoundation show DJI's data track? | Yes, in an Osmo Action 5 file. Drone, dashcam and phone files showed video only. | Our own reader is used for every camera |
+| Can timecode be changed without re-encoding? | Yes. Four bytes changed in a copy, and other software read the new time. | Lossless timecode repair (8.3) |
+| Can we write timecode, including drop-frame? | Yes, at 25 and 29.97 frames/s | Written in every export |
+| Does the preview get the right frame? | Yes. No wrong or missing frames in 640×360 and in 3840×2160 at 60 frames/s, also across two joined clips. Exact jumps took 7 to 29 ms. | Values can match the shown frame exactly (14) |
+| Does a second transparent video track show in an ordinary player? | **No.** Apple's player view, which Mac apps use to play video, showed only the first track. Editing programs were not tried. | "Separate" means a separate file by default (15.2) |
+| Does merging two GPS receivers help? | Yes in simulation, with the right method. A plain average did not help. | Method chosen from the result (10.3) |
+| Do the chosen Swift features work? | Yes, with strict checking and all warnings as errors | Rule 2 is realistic |
+| Can Apple's tools check our documentation? | Partly. Private items, missing parameter sections and inline comments go unnoticed. | We add a small checking tool (22.3) |
+| Does shared code build for iPhone on this Mac? | Yes | Rule 14 can be checked from day one |
+| Can Metal code be compiled? | Yes, after Xcode's Metal Toolchain was installed. It is a separate download of 839 MB. | It is listed in [README.md](README.md#build-it-yourself) |
+
+**Encoding speed** for 3840×2160 at 29.97 frames/s, 300 frames, one run each, simple artificial picture:
+
+| Format | Normal setting | Speed-first setting | Size of 10 s, normal setting |
+|---|---|---|---|
+| ProRes 4444, transparent | 200 frames/s | — | 180 MB |
+| HEVC, transparent | 21 frames/s | 34 frames/s | 4 MB |
+| HEVC | 41 frames/s | 66 frames/s | 3 MB |
+| H.264 | 40 frames/s | — | 3 MB |
+
+Real video gives larger files. ProRes 4444 is six to ten times faster than transparent HEVC, so it is the standard choice for transparent export.
+
+---
+
+## 4. Structure
+
+```
+QuickOverlay/
+├── README.md  LICENSE  Inspiration.md  Implementation.md  Todo.md
+├── Package.swift            all shared code
+├── QuickOverlay.xcodeproj   the Mac app
+├── App/                     start-up, menus, Mac-only parts
+├── Sources/                 one folder for each module below
+└── Tests/                   one test folder for each module
+```
+
+| Module | Job | May use |
+|---|---|---|
+| `OverlayFoundation` | Time, units, positions, statistics | — |
+| `MovieContainer` | Reads the structure of MP4 and MOV files and changes timecode in copies | `OverlayFoundation` |
+| `Telemetry` | Telemetry model, readers and writers for every format | The two above |
+| `TelemetryAnalysis` | Cleaning, calculated values, matching in time, laps, merging | `Telemetry` and below |
+| `Cartography` | Map data, projections, terrain | `OverlayFoundation` |
+| `OverlayModel` | Project, items, placement, templates, and what each item wants drawn | `Telemetry` and below |
+| `OverlayRendering` | Turns that into pixels with Metal | `OverlayModel`, `Cartography` and below |
+| `MediaPipeline` | Playback and export | All above |
+| `OverlayInterface` | SwiftUI views shared by Mac, iPhone and iPad | All above |
+| `ProjectChecks` | Tool that checks our own rules. Not part of the app. | — |
+
+Dependencies only point downwards, and the compiler enforces it. Modules below `OverlayRendering` never touch Metal, and modules below `OverlayInterface` never touch SwiftUI, so they can be tested without a window.
+
+---
+
+## 5. Main objects
+
+| Object | Kind | Job |
+|---|---|---|
+| `OverlayProject` | Observable class on the main actor | The open document: clips, sources, items and settings, with undo |
+| `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
+| `MovieFile` | Actor | One video file: its tracks and the bytes of each sample |
+| `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
+| `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
+| `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
+| `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
+| `ClockMapping` | Value | Converts between a source's time and the video's time |
+| `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
+| `ItemCatalog` | Value | All item classes and items; fills the library |
+| `DisplayList` | Value | The shapes, text, pictures and maps for one frame |
+| `FrameRenderer` | Actor | Draws a display list over a video frame |
+| `TileStore` | Actor | Map tiles from memory, disk or network |
+| `PreviewPlayer` | Class on the main actor | Play, pause, jump, and the time of the shown frame |
+| `ExportSession` | Actor | One export from start to finish |
+| `ExportQueue` | Observable class on the main actor | Waiting, running and finished exports |
+
+**What "object-oriented" means here**
+
+- Things that have identity and change over time are classes or actors.
+- Data that travels between threads is an immutable value.
+- Variants share a protocol, not a deep family tree. A new gauge or file format is a new type; existing types stay unchanged.
+- Objects receive what they depend on when they are created. There are no global shared objects, so tests can supply their own clock, files and network.
+
+**One principle carries the whole design: the picture at a given time depends only on the project and that time.** No item remembers the previous frame. This makes jumping around exact, preview and export identical, and interrupted exports safe to continue. Smooth movements, such as a map camera, are therefore calculated for the whole recording in advance.
+
+---
+
+## 6. Telemetry model
+
+- **Time** is stored as whole nanoseconds. Frame times in exports keep the video's own exact fractions.
+- **Values** are stored in standard units (metres, metres per second, radians, kelvin and so on), except latitude and longitude, which stay in degrees. They are converted only for display.
+- **Each measurement** states what it is, its unit, its measured rate, and whether it was recorded, calculated or merged.
+- **Each source** also keeps the camera model, settings, highlight marks and all fields it did not understand.
+- **Between two readings** the value is calculated according to its kind: along a line for speed, the shortest way round for directions, properly for orientations, and unchanged for gears and settings.
+- **Gaps are not filled.** If the distance between two readings is much longer than normal, the value is "missing". Each item decides how to show that.
+- **Long recordings** also store lowest and highest values for coarser steps, so charts and the timeline draw quickly even with millions of readings.
+
+---
+
+## 7. Reading files
+
+### 7.1 Video structure
+
+`MovieContainer` reads the box structure defined for MPEG-4 and QuickTime files: tracks, sample tables, timing, edit lists, timecode, user data and file-level metadata. It supports files larger than 4 GB, both ways of storing offsets, and fragmented files.
+
+It reads only the parts it needs from chosen places in the file. The file is not mapped into memory, because pulling out a memory card would then crash the app.
+
+AVFoundation is still used for what it does well: decoding, playing and encoding.
+
+### 7.2 GoPro
+
+- Complete reading of GPMF: every value type, nested structures, custom structures and compressed streams.
+- Scale factors, units, axis order and time stamps that apply to later samples are handled as GoPro describes them.
+- The rate of every stream is measured from its total sample count. It is never assumed.
+- Both `GPS5` and `GPS9` are read. If a file has both, `GPS9` is used, because each point has its own time and quality.
+- Unknown streams are kept and can be used through the "Custom" class.
+- Settings and highlight marks come from the file header.
+
+### 7.3 DJI
+
+- Subtitle telemetry in all forms listed in [Inspiration.md, 7.2](Inspiration.md#72-dji), from separate files and from inside the video.
+- The binary `djmd` track (phase 14). Its field numbers differ by model, so each model has its own table and needs a real file as proof.
+
+### 7.4 Other cameras
+
+Phase 14, in this order: CAMM, Insta360, phones, Sony and Canon, dashcams, Autel. **A camera is called supported only when a real file from it has been read correctly.** Until then it is marked "not confirmed" in the app and in the documentation.
+
+### 7.5 Separate data files
+
+| Format | Read | Write | Notes |
+|---|---|---|---|
+| GPX 1.0 and 1.1 | 7 | 7 | With heart rate, cadence, power and temperature extensions |
+| TCX | 7 | 7 | |
+| KML and KMZ | 7 | 7 | Timed tracks. Lines without time can be used as a route only. |
+| GeoJSON | 7 | 7 | |
+| CSV and TSV | 7 | 7 | Columns and units recognised, and correctable by hand |
+| NMEA 0183 | 7 | — | |
+| IGC, VBO | 7 | — | |
+| DJI `.SRT` | 7 | — | |
+| Subtitles with live values | — | 7 | For viewers who want to switch the values on and off |
+| UDDF, Subsurface | 14 | — | Dive logs |
+| FIT | D1 | No | [23.3](#233-the-fit-format) |
+
+The numbers are phases. The type of a file is decided by its content, not by its name.
+
+### 7.6 Damaged and hostile files
+
+A file from the internet can be damaged or made to cause harm. Every reader therefore checks each length before using it, limits nesting and memory use, ignores external references in XML, and stops when cancelled. The result is either the usable part of the data with a clear note, or an understandable message. It is never a crash.
+
+---
+
+## 8. Time and timecode
+
+### 8.1 Three kinds of time
+
+| Time | Meaning |
+|---|---|
+| Video time | Seconds from the start of the video in the project |
+| Source time | Seconds from the start of one telemetry source |
+| Clock time | Real date and time in UTC |
+
+A `ClockMapping` connects source time to video time with a shift and a speed. The speed handles clocks that drift and videos recorded in another tempo. Several matched moments can be used when the tempo changes.
+
+### 8.2 Matching a source to the video
+
+Data stored in the video is already matched. A separate file is matched like this:
+
+1. **By clock.** GPS time is compared with the video's GPS time, or with its date if there is no GPS. If the times do not overlap, all time zone offsets are tried. This gives a first answer.
+2. **By signal.** The same quantity in both sources is compared at every possible shift: speed first, then turning, altitude or G-force. Two cameras can also be compared by motion sensors and sound. This refines and confirms the first answer.
+3. **By hand.** Drag the curve, match a moment, line up start or end, or move one frame at a time. Two matched moments also correct the speed.
+
+Every automatic result shows its method and its confidence. If two shifts fit almost equally well, the app says so and asks. It does not choose silently.
+
+### 8.3 Timecode
+
+"Adjust or recreate timecode" is understood as two things, and both are covered: matching the telemetry to the video (8.2), and changing the timecode stored in the video.
+
+- **Read** existing timecode, including drop-frame, for all common rates from 23.976 to 240 frames per second.
+- **Create** it from a typed value, GPS time, the file's date, or another clip.
+- **Shift** it by time or frames, or continue it across chapter files.
+- **Save** it in three ways:
+  1. Change only the start value in a copy. The video itself stays untouched.
+  2. Add a timecode track to a copy that has none, still without re-encoding.
+  3. Write it into an export.
+
+If the original and the copy are on the same APFS disk, the copy is made instantly and takes almost no extra space.
+
+### 8.4 Chapters, time-lapse and slow motion
+
+- Chapter files are recognised by GoPro's naming and by the recording identifier in the file. The user can always join and split by hand.
+- For time-lapse, TimeWarp and slow motion, the camera's stated tempo is the starting point, and GPS time is used to check it.
+
+---
+
+## 9. Cleaning and calculated values
+
+Limits in this section are starting values. Tests with real recordings decide the final ones.
+
+### 9.1 GPS quality
+
+Each GPS point gets an expected error in metres:
+
+1. From the accuracy the device reports, if it does.
+2. Otherwise from its DOP (how well the satellites are spread) multiplied by a typical range error.
+3. Otherwise from how much the points jump around compared with their neighbours.
+
+The summary shows the share of points with a fix, DOP and expected error, and a grade:
+
+| Grade | DOP |
+|---|---|
+| Excellent | below 2 |
+| Good | 2 to 5. GoPro calls values below 5 good. |
+| Usable | 5 to 10 |
+| Poor | above 10, or no fix |
+
+### 9.2 Cleaning
+
+- Points without a fix, with impossible speed, or outside a chosen area are left out.
+- Smoothing looks both backwards and forwards, so the result is not delayed.
+- Original data is always kept. Cleaning can be adjusted or switched off at any time.
+- GoPro cameras before HERO8 store altitude above a mathematical ellipsoid, not above the sea. It is corrected with a geoid model, once the licence of a suitable grid is confirmed.
+
+### 9.3 Calculated values
+
+| Value | Method |
+|---|---|
+| Distance | Sum of the steps between accepted points on the WGS 84 ellipsoid. Jitter while standing still is not counted. |
+| Speed | Measured speed if there is one, otherwise from positions over a short time |
+| Course | Direction of movement. Held when almost standing still. |
+| Slope | Height difference over at least 20 metres of distance |
+| Gain and loss | Height changes that exceed the noise |
+| G-force forwards and sideways | Change in speed, and speed multiplied by rate of turn |
+| Lean angle on two wheels | From speed and rate of turn, assuming a balanced turn. Shown as "calculated". |
+| Averages, highest, moving time | From cleaned values |
+| Zones | From the user's own limits |
+
+### 9.4 Laps
+
+A finish line is found where the route first crosses itself in the same direction, or it is placed by hand. Crossing times are calculated between GPS points. Sectors, best lap and live time difference follow from this.
+
+### 9.5 Privacy zones
+
+The user can hide chosen places, and the start and end of a route within a radius. Hidden parts are removed before anything is drawn or exported, so no item can show them by mistake. This covers maps, coordinates, charts and exported data files. If a video file with its telemetry is copied, the app warns that the copy still contains every position.
+
+---
+
+## 10. Several sources
+
+### 10.1 Separately
+
+Every item chooses its own source. New items use the project's main source.
+
+### 10.2 Together
+
+An item can show several sources at once: dots and routes in different colours on one map, several lines in one chart, or two values side by side. The distance and the time gap between two sources are available as measurements.
+
+### 10.3 Merged into one
+
+| Choice | What happens |
+|---|---|
+| **Prefer** | For each measurement, one source is used and the others are ignored |
+| **Fill gaps** | The best source is used, and the others only where it has nothing |
+| **Merge** | Positions are combined statistically, weighted by quality |
+
+Merging works in six steps:
+
+1. Match all sources in time (8.2).
+2. Compare the routes. If they are further apart than their errors can explain, warn that they are probably different trips and suggest showing them separately.
+3. Give every point an expected error (9.1).
+4. Run a Kalman filter forwards and backwards through the recording. It estimates position, speed and acceleration, and **for each receiver a slowly changing error of its own**. GPS errors drift over minutes, and a method that ignores this trusts bad data too much.
+5. Leave out points that do not fit what the filter expects.
+6. Store the result as a new source with an expected error for every point. The user can see which receiver contributed where.
+
+Heart rate and similar values are not averaged by default. The best source is used, and gaps are filled from the next.
+
+### 10.4 Why this method
+
+The methods were compared on 48 simulated rides of ten minutes with two receivers, a camera and a watch. Each had a period of poor signal, the watch also lost its signal for 30 seconds, and only the camera measured speed directly. The error is the root mean square distance to the true position in each ride, averaged over all rides.
+
+| Method | Error | Better than both receivers alone |
+|---|---|---|
+| The better receiver alone (camera) | 5.8 m | — |
+| Plain average | 5.6 m | 26 of 48 rides |
+| Average weighted by quality | 3.6 m | 46 of 48 |
+| Kalman filter with simple errors | 2.8 m | 48 of 48 |
+| **Kalman filter with slow errors for each receiver** | **1.7 m** | **48 of 48** |
+
+With all quality figures wrong by a factor of two, the chosen method still gave 1.8 to 1.9 metres. This is a simulation. Real receivers share some errors, which no merging can remove, so the gain will be smaller. Phase 13 must repeat the test with real recordings.
+
+---
+
+## 11. Overlay items
+
+### 11.1 Classes
+
+Items are sorted into 17 classes: Speed, Distance, Height, Position, Direction, Motion, Maps, Time, Body, Vehicle, Aircraft and drone, Water and wind, Camera, Laps, Charts, Text and pictures, and Custom. The full list of items is in [Inspiration.md, 6.8](Inspiration.md#68-overlay-items-by-class).
+
+### 11.2 Measurement, style and look
+
+An item has three independent parts:
+
+- **Measurement:** what it shows and from which source.
+- **Style:** how it shows it, such as digits, dial, bar, arc, tape or chart.
+- **Look:** colours, font, panel, shadow and size of details.
+
+Any single measurement works with any suitable style, so every new style benefits all measurements. A few items, such as the G-meter and the artificial horizon, have a design of their own.
+
+Looks are collected in design families. One choice changes the whole overlay, and single items can differ.
+
+### 11.3 Placement
+
+Sizes are given in units of 1/1080 of the picture's shorter side. The same layout therefore looks the same in 1080p and 4K.
+
+| Mode | How it works |
+|---|---|
+| **Free** | Anywhere. Snaps to the middle, margins and other items. Holding Command switches snapping off. |
+| **Grid** | Fills whole cells. Starts with 16 × 9 cells for wide pictures and can be changed. |
+| **Set positions** | Top left, top middle, top right, middle left, centre, middle right, bottom left, bottom middle, bottom right. Items in the same position are stacked with even spacing. |
+
+- Changing mode does not move the item.
+- When the picture changes from wide to vertical, items keep their set position, grid items find new cells, and free items keep their distance to the nearest edge.
+- A safe margin of 5 % is on from the start and can be changed.
+
+### 11.4 Missing data
+
+Each item can disappear, show a dash, or keep its last value for a chosen time. The library shows which items the loaded data can fill.
+
+### 11.5 Timing
+
+Items can appear and disappear at chosen times with a fade. Movement follows the video's own frame rate. Numbers can be updated more slowly, so that they are readable.
+
+---
+
+## 12. Drawing
+
+### 12.1 One drawing engine
+
+Preview, playback and export use the same code. The only differences are the picture size and the colour space of the destination. A test compares a preview frame with the exported frame.
+
+### 12.2 Display lists
+
+An item does not draw. It returns a display list: "a ring here, a needle at 132 degrees, the text 47 there". This has two advantages. Item logic is tested by reading the list, without comparing pictures. And the engine can sort and combine everything into a few efficient steps.
+
+### 12.3 Shapes
+
+Rings, bars, needles, panels and lines are calculated for each pixel on the graphics processor. Edges are therefore smooth at every size, and there is nothing to prepare when a value changes. Map areas are divided into triangles and smoothed with four samples per pixel.
+
+### 12.4 Text
+
+- Core Text chooses and places the letters, so all languages work.
+- Each letter is drawn once at its exact final size and reused, with positions finer than a pixel.
+- Text that turns or changes size uses a form that stays sharp at any angle.
+- Digits have equal width, so numbers do not shift sideways.
+
+### 12.5 Colour
+
+- All drawing happens in linear light with 16-bit precision and a wide colour range.
+- Standard and HDR video (HLG and PQ) are supported. In HDR, white graphics are placed at the recommended 203 nits, so they do not glare.
+- Transparent files can be written with either kind of transparency, premultiplied or straight, and the file states which.
+
+Editing programs do not all blend half-transparent pixels the same way. Soft shadows can therefore look slightly different there than in our preview. This is checked with the programs you use.
+
+### 12.6 Effects
+
+Shadow, glow, outline, gradient, and a panel that blurs the video behind it. Blur is not possible in a transparent export, because the video is not there. The app then uses a plain panel and says so.
+
+---
+
+## 13. Maps
+
+### 13.1 What each map source allows
+
+This is our reading of the published terms, not legal advice.
+
+| Source | On screen | In exported video | Without internet | Conditions |
+|---|---|---|---|---|
+| **Apple Maps** | Yes | **No permission found** | No | Apple's developer agreement limits copying, storing and public display. The macOS licence forbids reproducing map images as separate files. Logo and legal link must stay visible. |
+| **OpenFreeMap** | Yes | Yes, with credit | Small areas started by the user, up to 3,000 tiles and 50 MB each | At most four requests at once, and a program name in each request |
+| **OpenStreetMap's own server** | Normal viewing only | No | No | Forbids loading in advance, offline use and automatic rendering, so we do not use it |
+| **Map file imported by the user** (PMTiles) | Yes | Depends on the data. OpenStreetMap data: yes, with credit | Yes | |
+| **Map server chosen by the user** | User's responsibility | User's responsibility | — | The app shows this clearly |
+| **Natural Earth** | Yes | Yes | Yes, ships with the app | Public domain |
+| **Mapterhorn** terrain | Yes | Yes, with credit for each source | Stored after first use | No usage limits stated |
+| **AWS terrain** | Yes | Yes, with credit for each source | Stored after first use | |
+| **Kartverket** | Yes | Zoom levels 12 to 20 contain data that needs separate permission | — | "© Kartverket". The service changes on 7 January 2027. Not used for now ([D10](#28-decisions)). |
+
+### 13.2 Choice of sources
+
+The app is for the whole world, so every standard source covers the whole world. Map services for single countries can come later.
+
+- **Exports and overlay items:** OpenFreeMap or an imported file for the map, Mapterhorn for terrain with AWS as second choice, Natural Earth for the globe.
+- **The GPS summary field:** Apple Maps, only on screen and only after permission. It gives a good map early, and it is the one place with satellite pictures.
+
+### 13.3 Map in 2D
+
+Our own map engine reads vector tiles and draws them with Metal. Compared with ready-made picture tiles, this gives sharp maps at any size, our own colours, upright labels when the map turns, and one download for all styles.
+
+Order of work: route without map, land and water, roads, buildings and areas, labels, styles.
+
+- Follow the position, show the whole route, or show both.
+- North up, or direction of travel up.
+- Zoom chosen by hand or by speed.
+- Route coloured by any measurement.
+- Rectangular, rounded or round, with faded edges and opacity.
+
+### 13.4 Map in 3D
+
+- Terrain from open height data, with the map laid over it, adjustable height and light from the sun's true position.
+- Buildings in 3D where the data has them.
+- The route on the ground, or as a ribbon at its real height for flights.
+- A camera that follows, circles or stands still. Its path is calculated in advance for the whole recording and kept above the terrain.
+
+### 13.5 Globe
+
+- Land, borders, day and night, and a thin atmosphere, from data that ships with the app.
+- The route or several positions on the globe.
+- A flight from the globe down to the start of the route.
+- Positions are calculated with full precision near the camera, so nothing trembles when zoomed in.
+
+### 13.6 Storage
+
+Tiles are kept in memory and on disk with a size limit the user can change. Before an export, all tiles for the route are fetched and checked. If something is missing, the export says so before it starts.
+
+Example: a straight 50 km route at 60° north, three tiles wide at the most detailed level, needs about 125 tiles. That is far below the limit.
+
+### 13.7 Credits
+
+- Credit is drawn on every map automatically and cannot be hidden by accident. The export repeats it as text that can be copied into a video description.
+- OpenFreeMap asks for "OpenFreeMap © OpenMapTiles Data from OpenStreetMap".
+- Terrain credits are collected from the sources actually used.
+
+### 13.8 Privacy
+
+A map request shows the map server roughly where the video was recorded. The app explains this before the first request and works without maps if the answer is no.
+
+---
+
+## 14. Preview and playback
+
+1. The screen asks for a new picture.
+2. `AVPlayerVideoOutput` delivers the video frame for that moment, with its exact time.
+3. Every item is asked what it wants drawn at that exact time.
+4. Metal draws video and overlay together in one step.
+
+Video and overlay can therefore never be out of step, and the "current values" field shows the values of the frame that is visible. The experiment in section 3 confirmed step 2. The rest is confirmed in phase 4.
+
+- Play, pause, one frame at a time, faster and slower, in both directions, and a loop between two points.
+- Full screen, and a second window for another display.
+- The overlay alone on a checked background.
+- When paused, a new picture is drawn only when something changes.
+- Drawing runs on its own thread, so a busy interface does not disturb playback.
+
+---
+
+## 15. Export
+
+### 15.1 Video
+
+| Purpose | Format | Notes |
+|---|---|---|
+| **Transparent overlay** (standard) | ProRes 4444 in `.mov` | Fast. Large files. |
+| Transparent, small | HEVC with transparency in `.mov` | Slower. Mainly for Apple's own programs. |
+| Without transparency | HEVC on green, blue or black | For programs that cannot read transparency |
+| Picture sequence | PNG with transparency | |
+| **Burned in** (standard) | HEVC, 8 or 10 bit, `.mp4` or `.mov` | |
+| Burned in, for older devices | H.264 | |
+| Burned in, for editing | ProRes 422 family or 4444 | |
+
+Size, frame rate, quality or speed, and the part to export can be chosen. Sound is copied unchanged. Date, place and camera details are kept, unless a privacy zone hides them. Timecode is always written to `.mov` files.
+
+### 15.2 What "separate" means
+
+| Choice | Result |
+|---|---|
+| **A separate file** (standard) | The original video stays as it is. A transparent overlay file with the same length, frame rate and timecode lies next to it. |
+| **A second track in the same file** | One `.mov` with both. Ordinary players show only the original. |
+| **Subtitles** | Values as text that viewers can switch on and off |
+
+**Can a player show both tracks together?** Not by itself, as far as we know. mpv can do it with this setting:
+
+```sh
+mpv --lavfi-complex='[vid1] [vid2] overlay [vo]' video.mov
+```
+
+mpv itself has not been tried. The same filter was tried in FFmpeg, and the colours were right only when the overlay was stored with straight transparency. The second track is therefore always stored that way.
+
+### 15.3 How an export runs
+
+1. The project is frozen as a snapshot. Editing can continue.
+2. Before the start, the app checks missing data, map tiles, free disk space and possible overwriting.
+3. Frames are read, decoded, drawn and encoded at the same time. At most three frames are in progress, so memory use stays level.
+4. Long exports are written in parts. After an interruption, finished parts are reused. The parts are then joined without re-encoding.
+5. The finished file is checked (15.4) and moved to its place. Until then it has a temporary name.
+
+A cancelled export removes its own temporary files. The Mac is kept awake while exports run.
+
+### 15.4 Checks after export
+
+The app opens the finished file and checks length, number of frames, tracks, timecode and the first and last picture. A file that fails is reported and never presented as finished.
+
+### 15.5 Data
+
+GPX, TCX, KML, KMZ, GeoJSON and CSV, with a choice of source, part, rate and content. Original, cleaned or merged data can be exported, and the file states which. Fix type and DOP are included in GPX.
+
+---
+
+## 16. The window
+
+### 16.1 Layout
+
+```
+┌────────────────────────────── toolbar ───────────────────────────────┐
+│ LIBRARY      │                                        │ SETTINGS     │
+│ ▾ Speed      │                                        │              │
+│   [dial]     │                                        │ for the      │
+│   [digits]   │          VIDEO WITH THE OVERLAY        │ selected     │
+│ ▾ Maps       │                                        │ item, or for │
+│   [2D map]   │                                        │ the project  │
+│   [3D map]   │                                        │ when nothing │
+│   [globe]    ├────────────┬────────────┬──────────────┤ is selected  │
+│ ▾ Body       │ METADATA   │ GPS        │ CURRENT      │              │
+│   [heart]    │            │ SUMMARY    │ VALUES       │              │
+├──────────────┴────────────┴────────────┴──────────────┴──────────────┤
+│ TIMELINE   video clips · each data source · export range · timecode  │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+Every part except the video can be hidden and resized, and the window remembers it.
+
+### 16.2 Fields
+
+| Field | Content |
+|---|---|
+| **Metadata** | Camera, lens, resolution, frame rate, codec, length, date, timecode, settings, and every stream found with its rate |
+| **GPS summary** | Quality grade, share with fix, DOP, distance, time, highest and average speed, height gain, start and end, and a small map |
+| **Current values** | All values for the shown frame, updated during playback. Click a value to add it as an item. |
+
+### 16.3 Library and dragging
+
+- Each class is a field that opens and closes. Each item is a subfield with a small live picture.
+- Items the data cannot fill are dimmed, with the reason in the help text. They can still be used.
+- Drag an item to the picture. While dragging, the nine positions, the grid or the guides light up according to the placement mode.
+- **Dragging is never the only way.** Double-click, Return or the add button places the item in the first free position.
+- A new item is selected at once, so that it can be adjusted.
+
+### 16.4 Picture
+
+Select, move, resize, turn, align, distribute, group, lock, hide, order, copy and duplicate. Arrow keys move an item by one unit, or by ten with Shift. Every change can be undone, and the menu names it, for example "Undo Move Speed Dial".
+
+### 16.5 Settings
+
+Only settings that affect the selected item are shown. The most used are first, and the rest are in groups that can be opened. With several items selected, shared settings are changed together.
+
+### 16.6 Timeline
+
+Clips and each source have their own row with a curve. Drag a source to match it by eye. Mark the part to export. Zoom from the whole recording to single frames.
+
+### 16.7 Menus and keys
+
+Every command is in the menu bar. The standard keys are used: Space for play, J K L for speed and direction, I and O for the export range, left and right arrow for one frame when no item is selected.
+
+### 16.8 Accessibility and language
+
+- VoiceOver can read, select, move and resize every item on the picture.
+- Everything works by keyboard alone.
+- Reduced motion, increased contrast and light and dark appearance are respected.
+- All text is prepared for translation from the start. English comes first, and more languages later. Numbers, dates and units follow the Mac's region.
+
+### 16.9 Messages
+
+A message says what happened, why, and what can be done. For example: "This video has no GPS data. HERO12 has no GPS receiver. Add a GPX file from a watch or phone to show speed and maps."
+
+---
+
+## 17. Project files
+
+- A project is a document with the ending `.quickoverlay`. It holds the layout, settings and imported pictures. It does not hold the videos.
+- Videos are found again by saved permission, by relative location, and by size, date and recording identifier. If a file is missing, the user can point to it.
+- The project is saved automatically in the background, and earlier versions can be restored through macOS.
+- The file states its format version. A file with an unknown version gives a clear message.
+- **Templates** contain items, placement and look, but no data, positions or file names, so they are safe to share. Font names are stored, not the fonts.
+
+---
+
+## 18. Concurrency
+
+| Where | What runs there |
+|---|---|
+| Main actor | The interface and the project. Never file reading, analysis or drawing of frames. |
+| Preview thread | Drawing in step with the screen |
+| Actors | Files, telemetry, map tiles and exports, each protecting its own data |
+| Parallel tasks | Several files, streams and tiles at once |
+
+- Only immutable values cross between them, and the compiler checks this.
+- **Limited queues everywhere.** A fast step waits for a slow one, so memory never runs full.
+- **Everything can be cancelled.** Closing a project stops its work. Cleaning up after a cancelled job cannot itself be cancelled.
+- **Newest first.** While the user drags a slider or the playhead, outdated work is dropped.
+- Progress is reported as a stream where only the latest value counts.
+- Work is limited to the number of fast processor cores, and exports have lower priority than the interface.
+
+---
+
+## 19. Speed goals
+
+These are goals. Only the numbers in section 3 have been measured. They apply to the Mac described there, and are measured in the phase where the function is built.
+
+| What | Goal |
+|---|---|
+| Preview of 3840×2160 at 60 frames/s with 12 items | No dropped frames |
+| Drawing the overlay for one such frame | Under 4 ms |
+| Opening the app until the window can be used | Under 1 s |
+| Opening a 10-minute GoPro video with all telemetry | Under 1 s from the internal disk |
+| Reading a CSV file with one million rows | Under 2 s |
+| Moving an item | Follows the screen's own rate |
+| Longest stop in the interface | Under 50 ms |
+| Transparent ProRes 4444, 3840×2160 | At least 150 frames/s (encoder alone: 200) |
+| Burned-in HEVC, 3840×2160 | At least 35 frames/s, or 55 with speed first (encoder alone: 41 and 66) |
+| Memory while editing one 3840×2160 video | Under 1.5 GB |
+
+A goal that cannot be reached is reported with the measurement and the reason. It is not removed quietly.
+
+---
+
+## 20. Tests
+
+### 20.1 Kinds
+
+| Kind | Proves | Example of a fault it catches |
+|---|---|---|
+| Known answer | Correct results against published or hand-calculated values | Knots calculated from the land mile |
+| There and back | What is written can be read again unchanged | GPX that loses fractions of a second |
+| Rules for random data | Something always holds, for example that distance never decreases | A step backwards after a GPS jump |
+| Damaged files | Thousands of broken variants give no crash and no endless loop | A length that points outside the file |
+| Item logic | The right display list for given data | A needle that goes the wrong way below zero |
+| Pictures | Shapes, text and colours look right within a small tolerance | Blurred digits, wrong transparency |
+| Export | The finished file has the right frames, sound and timecode | An overlay one frame late |
+| Simulation | Merging and matching find a known truth | Merging that is worse than the best receiver |
+| Interface | The main tasks work from start to finish | Dropping an item that has no effect |
+| Speed | The goals in section 19 hold | A change that makes drawing twice as slow |
+
+### 20.2 What makes a test worth having
+
+- It fails when the code is wrong. This is checked once for each important test, by breaking the code on purpose.
+- It tests behaviour, not how the code is written inside.
+- It has one reason to fail, and its name says which.
+- No tests for simple storage, for Apple's own code, or to raise a coverage number.
+
+### 20.3 Test data
+
+- Small sample files from GoPro's open project, used under its MIT or Apache licence with notice.
+- Files made by the tests themselves, with known values.
+- Examples from published format descriptions.
+- **Never real recordings with real places in the repository.** They are kept outside it and used for manual checks.
+
+### 20.4 Speed of testing
+
+The quick tests take less than a minute and run all the time. Export, picture and speed tests are separate and run before an item is marked as completed. Tests never use the internet.
+
+### 20.5 Not automated
+
+Real cameras, the look and feel, and other programs such as Final Cut Pro and DaVinci Resolve are checked by hand with a written list.
+
+---
+
+## 21. Documentation
+
+Every class, actor, struct, enum, protocol, method, property, enum case and type alias is documented, also private ones and tests. The text stands above the declaration.
+
+### 21.1 Format
+
+This example was checked with Apple's formatter in strict mode, compiled, and tested.
+
+```swift
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/// `SpeedUnit` is a unit that a speed can be shown in.
+///
+/// ## Purpose
+///
+/// Keeps every conversion factor for speed in one place, so that all items show the same number.
+public enum SpeedUnit: String, Sendable, CaseIterable {
+  /// `kilometersPerHour` shows speed in km/h.
+  case kilometersPerHour
+
+  /// `knots` shows speed in nautical miles per hour.
+  case knots
+
+  /// `factor` is the number that turns meters per second into this unit.
+  ///
+  /// `Double`. Always greater than zero.
+  public var factor: Double {
+    switch self {
+    case .kilometersPerHour: 3.6
+    case .knots: 3600.0 / 1852.0
+    }
+  }
+
+  /// `convert(_:limit:)` turns a measured speed into this unit and caps it.
+  ///
+  /// - Parameters:
+  ///   - speed: `Double`. The measured speed in meters per second.
+  ///   - limit: `Double`. The highest value to return, in this unit.
+  /// - Returns: `Double`. The speed in this unit, never above `limit`.
+  public func convert(_ speed: Double, limit: Double) -> Double {
+    min(speed * factor, limit)
+  }
+}
+```
+
+A test states the fault it catches:
+
+```swift
+/// `SpeedUnitTests` guards the conversion that every speed item depends on.
+@Suite struct SpeedUnitTests {
+  /// `knotsUseTheNauticalMile()` fails if knots are calculated from the land mile.
+  @Test func knotsUseTheNauticalMile() {
+    #expect(abs(SpeedUnit.knots.convert(10, limit: 100) - 19.438) < 0.001)
+  }
+}
+```
+
+### 21.2 Rules
+
+| Part | Rule |
+|---|---|
+| First sentence | Starts with the name of the item, then says what it is or does |
+| Purpose | Required for every type: why it exists, so that it is easy to judge if it is still needed |
+| Parameters | Each one on its own line with type, meaning, unit and allowed values |
+| Returns | Type, meaning, unit, and special results such as `nil` |
+| Throws | Each error and when it happens |
+| Properties | Type, meaning and unit |
+| Methods that take time or change something | Say so |
+| Spelling | American in names and documentation, as in Apple's frameworks: `color`, `center`, `meters` |
+
+### 21.3 What is not allowed
+
+Comments inside code, commented-out code, notes about later work, and documentation that only repeats the name. The licence notice and the tools version line in `Package.swift` are the only exceptions.
+
+---
+
+## 22. Working method
+
+### 22.1 The three tick marks
+
+| Mark | Means |
+|---|---|
+| 1. **Started** | A failing test, or for visual work a written check, describes what is wanted |
+| 2. **Tested** | All tests pass, the tests have been seen to fail on broken code, and goals have been measured |
+| 3. **Completed** | Documented, all checks pass, reviewed, and these documents are up to date |
+
+### 22.2 Order of work
+
+1. Write the test. See it fail.
+2. Write the simplest code that passes.
+3. Improve the code while the tests stay green.
+4. Measure, if there is a goal.
+5. Document, run all checks, review the change.
+
+At the end of each phase you get a short report: what works, what was measured, and what is unsure. The next phase starts when you have agreed.
+
+### 22.3 Checks
+
+```sh
+xcrun swift-format lint --strict --recursive App Sources Tests
+swift run ProjectChecks
+swift test
+xcodebuild -scheme QuickOverlay -destination 'platform=macOS' test
+swift build --target OverlayInterface --triple arm64-apple-ios27.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
+```
+
+`ProjectChecks` is a small Swift program of our own. It covers what Apple's tools miss:
+
+- licence notice in every source file
+- documentation for private items, with parameters and return values
+- no inline comments
+- none of the constructions forbidden in section 2
+- only Apple frameworks imported
+- declarations that nothing uses
+
+Code that is not needed is removed, not kept "just in case".
+
+### 22.4 Branches
+
+All work goes to the branch `development`. The branch `production` is changed only when you ask for it.
+
+---
+
+## 23. Licences
+
+### 23.1 Our own code
+
+QuickOverlay uses the Mozilla Public License 2.0. The full text is in [LICENSE](LICENSE), and every source file starts with the short notice shown in 21.1.
+
+- Changes to our files must be shared under the same licence when the app is distributed. Other files in a larger work may have other licences.
+- The licence allows distribution through the Mac App Store, as long as the source code is available.
+
+### 23.2 Code and data from others
+
+- GPL projects, and projects without a licence, are used for ideas only.
+- Code under MIT, BSD, ISC and Apache-2.0 can be adapted. It is rewritten in Swift, and its notice is kept in a file named `Notices.md`, which is created when it is first needed.
+- Map data has its own conditions (13.1).
+
+### 23.3 The FIT format
+
+FIT is Garmin's format and the most common one from sports watches and bike computers. **It conflicts with this project's licence.** Garmin's licence for its developer kit, which also covers the documentation, forbids passing on the material on terms that require source code to be shared. The MPL requires exactly that.
+
+| Solution | Advantage | Disadvantage |
+|---|---|---|
+| **A. Leave FIT out.** Use GPX, TCX or CSV instead. | No legal doubt | Users must export another format first. Some values can be lost. |
+| **B. Write our own reader from independent sources**, without ever using Garmin's kit or documentation (recommended) | Users can open their files directly. Other open projects do this. | A small doubt remains, because Garmin's licence calls its material confidential. Field meanings must be confirmed with real files. |
+| **C. Ask Garmin for permission** | Certainty, if the answer is yes | Takes time, and the answer may be no |
+
+A separate module under another licence does not solve it, because Garmin's own terms remain. The app never writes FIT files. This is question [D1](#28-decisions), and nothing is built before it is answered.
+
+### 23.4 Fonts, symbols and names
+
+- **Fonts:** macOS allows installed fonts to be used to show and print content. Text is drawn as pixels, and font files are never copied into videos, projects or templates.
+- **Apple's symbols** are licensed only for building apps. They are used in the app's own interface, never in overlay items. Items use icons we draw ourselves.
+- **Genmoji and Memoji** may only be used privately, so items do not offer them.
+- GoPro, DJI, Garmin and others are named only to say which files can be read.
+
+---
+
+## 24. Safety and privacy
+
+- The app runs in macOS's sandbox and reaches only files the user has chosen.
+- Internet access is used for maps only. There is no account, tracking or advertising.
+- Logs never contain positions, file names or personal details.
+- Readers treat every file as possibly harmful (7.6).
+- Before the first export with a map or coordinates, the app reminds the user that the video can show where they live, and offers a privacy zone.
+
+---
+
+## 25. iPhone and iPad
+
+Not planned now, but prepared:
+
+- Everything except the folder `App/` is shared code and must build for iOS 27 in every phase.
+- Mac-only functions, such as menus and the second window, are in `App/`.
+- Views adapt to narrow windows, and all actions work without a pointer or a keyboard.
+- Memory limits are settings, because phones have less memory.
+
+---
+
+## 26. Phases
+
+Each phase ends with something that can be tried. The order puts the riskiest parts early.
+
+| Phase | Name | What you can try | Done when |
+|---|---|---|---|
+| 0 | Groundwork | An empty app | All checks run on the empty project |
+| 1 | Foundation | — | Time, units, positions and statistics give known answers |
+| 2 | GoPro telemetry | — | All of GoPro's sample files are read correctly |
+| 3 | Drawing | Pictures of a dial, digits and a bar | The pictures are approved |
+| 4 | First app | Open a GoPro video, play it with a moving speed dial, save the project | Every frame is right in 4K at 60 frames/s with the overlay on |
+| 5 | Fields, library and picture | Build an overlay by dragging | All tasks also work by keyboard |
+| 6 | Export | **First useful version** | An exported frame equals the preview |
+| 7 | More data files | GPX and others in and out, DJI subtitles | Files survive there and back |
+| 8 | Time and timecode | Match a watch to a video, repair timecode | Known shifts are found, unclear ones are reported |
+| 9 | Cleaning and calculated values | Clean data, laps, privacy zones | Known answers |
+| 10 | All overlay items | The full library | Each item is approved |
+| 11 | Maps in 2D | Maps in the overlay | Credit is always visible, and export works offline after loading |
+| 12 | Maps in 3D and globe | Terrain and globe | Smooth in preview |
+| 13 | Several sources | Several dots, merged tracks | Merging beats the best receiver in every simulated ride, and is tried on real recordings |
+| 14 | More cameras | More files open directly | Each camera is confirmed with a real file |
+| 15 | Templates and many files | Ready layouts, many videos at once | A new user makes an overlay without help |
+| 16 | Release | Version 1.0 | The final list is complete |
+
+---
+
+## 27. Risks
+
+| Risk | What we do |
+|---|---|
+| Our own map engine is the largest single part | It is built in small steps, and a route without a map is useful from the first one |
+| Camera files differ from their descriptions | Real files are needed (D5). Nothing is called supported before it is confirmed. |
+| Merging helps less with real receivers than in simulation | Real test in phase 13. "Prefer" and "fill gaps" remain as alternatives. |
+| The overlay slows down the preview | Measured in phase 4, before more is built on top |
+| Transparent video looks different in editing programs | Both kinds of transparency, and tests with the programs you use |
+| A free map service changes or stops | Imported map files work without it, and the source can be changed |
+| HEVC with transparency is slow | ProRes 4444 is standard |
+| `AVAssetWritingPlanner` is new and not yet tried by us | An early trial in phase 6. If it fails, we write the parts ourselves. |
+| Metal code may not compile in command line tests | Checked in phase 0. The alternative is to run those tests through Xcode. |
+| Terms for maps or formats change | They are read again before release |
+
+---
+
+## 28. Decisions
+
+Answered on 23 December 2026. **Only D1 is still open.**
+
+| No. | Question | Decision |
+|---|---|---|
+| **D1** | How do we handle the FIT format, which conflicts with the licence? | **Open.** A: leave it out. B: own reader from independent sources (recommended). C: ask Garmin. The answer is needed before phase 7. |
+| **D2** | May Apple Maps be shown only on screen, while exports use open map data? | Yes |
+| **D3** | What does "separate" mean when embedding in the video? | A separate transparent file, or a second track in the same file. What players do with it is described in [15.2](#152-what-separate-means). |
+| **D4** | How will the app be given to others? | Download from GitHub, checked by Apple (notarised). The Mac App Store comes later. The Apple Developer membership is in place. |
+| **D5** | What is used for testing? | A GoPro HERO9 Black, and telemetry files from an iPhone app. Which app and which format is not known yet. |
+| **D6** | May the Metal Toolchain be installed? | Yes. Installed. |
+| **D7** | Which identifier does the app have? | `com.jackalworks.quickoverlay` |
+| **D8** | Which languages does the app have? | English first, more later |
+| **D9** | Which branch does the work go to? | `development`. See [22.4](#224-branches). |
+| **D10** | Are Norwegian maps from Kartverket offered? | Not now, perhaps later. The app is for the whole world, so the standard map sources must cover the whole world. |
+
+---
+
+## 29. Sources
+
+**Apple:** [Developer Program License Agreement](https://developer.apple.com/programs/apple-developer-program-license-agreement/), [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/), and the licences and programming interfaces installed with macOS 27.3 and Xcode 27.3
+
+**Swift:** [Swift 6.4](https://www.swift.org/blog/swift-6.4-released/)
+
+**Telemetry:** [GPMF](https://github.com/gopro/gpmf-parser), [CAMM](https://developers.google.com/streetview/publish/camm-spec), [GPX 1.1](https://www.topografix.com/GPX/1/1/)
+
+**Maps:** [OpenFreeMap terms](https://openfreemap.org/tos/), [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/), [OpenStreetMap attribution](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines), [PMTiles](https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md), [Mapterhorn](https://mapterhorn.com/data-access/), [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), [Kartverket](https://www.kartverket.no/api-og-data/vilkar-for-bruk)
+
+**Players:** [mpv manual](https://mpv.io/manual/stable/)
+
+**Licence:** [MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/) and its [questions and answers](https://www.mozilla.org/en-US/MPL/2.0/FAQ/)
