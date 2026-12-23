@@ -2,7 +2,7 @@
 
 QuickOverlay is a Mac app that puts speed, maps, heart rate and other live data on top of your videos from GoPro and similar cameras.
 
-> **QuickOverlay is being planned and cannot be installed yet.** This page describes how the finished app is meant to work. See the [plan](Implementation.md) and the [work list](Todo.md).
+> **QuickOverlay is being developed and cannot be used yet.** This page describes how the finished app is meant to work. See the [plan](Implementation.md) and the [work list](Todo.md).
 
 ## What it does
 
@@ -29,7 +29,7 @@ There is no download yet. It will be described here when the first version is re
 
 ### Build it yourself
 
-This will work from phase 0 of the [work list](Todo.md), when the Xcode project has been added. You also need Xcode 27 or newer.
+You can build the app already, but it only shows an empty window so far. You also need Xcode 27 or newer. A developer account is not needed.
 
 1. Install Apple's Metal Toolchain. You only need to do this once:
 
@@ -40,7 +40,7 @@ This will work from phase 0 of the [work list](Todo.md), when the Xcode project 
 2. Download the project:
 
    ```sh
-   git clone https://github.com/aredigg/QuickOverlay.git
+   git clone --branch development https://github.com/aredigg/QuickOverlay.git
    ```
 
 3. Open `QuickOverlay.xcodeproj` in Xcode.

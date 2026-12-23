@@ -98,6 +98,9 @@ These experiments were run on 23 December 2026 with macOS 27.3, Xcode 27.3 and S
 | Can Apple's tools check our documentation? | Partly. Private items, missing parameter sections and inline comments go unnoticed. | We add a small checking tool (22.3) |
 | Does shared code build for iPhone on this Mac? | Yes | Rule 14 can be checked from day one |
 | Can Metal code be compiled? | Yes, after Xcode's Metal Toolchain was installed. It is a separate download of 839 MB. | It is listed in [README.md](README.md#build-it-yourself) |
+| Can Metal code be tested from the command line? | Yes. It compiles in `swift test`, runs on the graphics processor, and a wrong shader makes the test fail. | One command tests all shared code (22.3) |
+| Can the shared code and the Xcode project lie in the same folder? | Yes | The structure in section 4 works as drawn |
+| Does the sandbox work when the app is built without a developer account? | Yes. The app could not write outside of it, and macOS showed no warnings. | Anyone can build and try the app |
 
 **Encoding speed** for 3840×2160 at 29.97 frames/s, 300 frames, one run each, simple artificial picture:
 
@@ -137,7 +140,7 @@ QuickOverlay/
 | `OverlayInterface` | SwiftUI views shared by Mac, iPhone and iPad | All above |
 | `ProjectChecks` | Tool that checks our own rules. Not part of the app. | — |
 
-Dependencies only point downwards, and the compiler enforces it. Modules below `OverlayRendering` never touch Metal, and modules below `OverlayInterface` never touch SwiftUI, so they can be tested without a window.
+Dependencies only point downwards. The checks in section 22.3 stop the build if a module uses one that it may not use. Modules below `OverlayRendering` never touch Metal, and modules below `OverlayInterface` never touch SwiftUI, so they can be tested without a window.
 
 ---
 
@@ -814,10 +817,11 @@ A test states the fault it catches:
 | Part | Rule |
 |---|---|
 | First sentence | Starts with the name of the item, then says what it is or does |
-| Purpose | Required for every type: why it exists, so that it is easy to judge if it is still needed |
+| Purpose | Required for every type: why it exists, so that it is easy to judge if it is still needed. Test suites say what they guard instead. |
 | Parameters | Each one on its own line with type, meaning, unit and allowed values |
 | Returns | Type, meaning, unit, and special results such as `nil` |
-| Throws | Each error and when it happens |
+| Throws | Each error and when it happens. Not needed for tests, because every error makes them fail. |
+| Values in an enum case | With names: as parameters. A single value without a name: like a property. |
 | Properties | Type, meaning and unit |
 | Methods that take time or change something | Say so |
 | Spelling | American in names and documentation, as in Apple's frameworks: `color`, `center`, `meters` |
@@ -851,21 +855,32 @@ At the end of each phase you get a short report: what works, what was measured, 
 ### 22.3 Checks
 
 ```sh
-xcrun swift-format lint --strict --recursive App Sources Tests
+xcrun swift-format lint --strict --recursive App Sources Tests Package.swift
 swift run ProjectChecks
-swift test
+swift test --explicit-target-dependency-import-check error
 xcodebuild -scheme QuickOverlay -destination 'platform=macOS' test
 swift build --target OverlayInterface --triple arm64-apple-ios27.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
 ```
 
-`ProjectChecks` is a small Swift program of our own. It covers what Apple's tools miss:
+| Command | Checks |
+|---|---|
+| 1 | Format, naming and documentation, with Apple's formatter |
+| 2 | Our own rules, with a small Swift program of our own |
+| 3 | All shared code. The extra option stops modules that use one they may not use. |
+| 4 | The finished app, including the sandbox |
+| 5 | That the shared code builds for iPhone |
+
+`ProjectChecks` covers what Apple's tools miss:
 
 - licence notice in every source file
 - documentation for private items, with parameters and return values
 - no inline comments
 - none of the constructions forbidden in section 2
-- only Apple frameworks imported
+- no packages, scripts or libraries from others, and each framework only where it belongs
 - declarations that nothing uses
+- marks in the work list that are set in the wrong order
+
+Its rules and limits are described in [its own page](Sources/ProjectChecks/ProjectChecks.docc/ProjectChecks.md).
 
 Code that is not needed is removed, not kept "just in case".
 
@@ -970,7 +985,6 @@ Each phase ends with something that can be tried. The order puts the riskiest pa
 | A free map service changes or stops | Imported map files work without it, and the source can be changed |
 | HEVC with transparency is slow | ProRes 4444 is standard |
 | `AVAssetWritingPlanner` is new and not yet tried by us | An early trial in phase 6. If it fails, we write the parts ourselves. |
-| Metal code may not compile in command line tests | Checked in phase 0. The alternative is to run those tests through Xcode. |
 | Terms for maps or formats change | They are read again before release |
 
 ---

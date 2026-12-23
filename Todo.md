@@ -38,20 +38,20 @@ Change ☐ to ☑ as the work moves on. What each mark requires is described in 
 
 - ☑ ☑ ☑ **0.1** Get answers to D4, D6, D7 and D9.
 - ☑ ☑ ☑ **0.2** Install the Metal Toolchain. (D6)
-- ☐ ☐ ☐ **0.3** Add a `.gitignore` for build output and personal Xcode files.
-- ☐ ☐ ☐ **0.4** Create `Package.swift` with all modules, their allowed dependencies and the strict settings.
-- ☐ ☐ ☐ **0.5** Create the Xcode project for the Mac app, for macOS 27 and newer.
-- ☐ ☐ ☐ **0.6** Turn on the sandbox, with access only to chosen files and outgoing connections.
-- ☐ ☐ ☐ **0.7** Add the formatter settings with all documentation rules on.
-- ☐ ☐ ☐ **0.8** Make `ProjectChecks` find source files without the licence notice.
-- ☐ ☐ ☐ **0.9** Make `ProjectChecks` find missing documentation, including private items, parameters and return values.
-- ☐ ☐ ☐ **0.10** Make `ProjectChecks` find inline comments.
-- ☐ ☐ ☐ **0.11** Make `ProjectChecks` find forbidden constructions and frameworks that are not Apple's.
-- ☐ ☐ ☐ **0.12** Make `ProjectChecks` find declarations that nothing uses.
-- ☐ ☐ ☐ **0.13** Make `ProjectChecks` find marks in this list that are set in the wrong order.
-- ☐ ☐ ☐ **0.14** Find out if Metal code compiles in command line tests, and choose the test command.
-- ☐ ☐ ☐ **0.15** Confirm that all shared modules build for iPhone.
-- ☐ ☐ ☐ **0.16** Run every check on the empty project.
+- ☑ ☑ ☑ **0.3** Add a `.gitignore` for build output and personal Xcode files.
+- ☑ ☑ ☑ **0.4** Create `Package.swift` with all modules, their allowed dependencies and the strict settings.
+- ☑ ☑ ☑ **0.5** Create the Xcode project for the Mac app, for macOS 27 and newer.
+- ☑ ☑ ☑ **0.6** Turn on the sandbox, with access only to chosen files and outgoing connections.
+- ☑ ☑ ☑ **0.7** Add the formatter settings with all documentation rules on.
+- ☑ ☑ ☑ **0.8** Make `ProjectChecks` find source files without the licence notice.
+- ☑ ☑ ☑ **0.9** Make `ProjectChecks` find missing documentation, including private items, parameters and return values.
+- ☑ ☑ ☑ **0.10** Make `ProjectChecks` find inline comments.
+- ☑ ☑ ☑ **0.11** Make `ProjectChecks` find forbidden constructions and frameworks that are not Apple's.
+- ☑ ☑ ☑ **0.12** Make `ProjectChecks` find declarations that nothing uses.
+- ☑ ☑ ☑ **0.13** Make `ProjectChecks` find marks in this list that are set in the wrong order.
+- ☑ ☑ ☑ **0.14** Find out if Metal code compiles in command line tests, and choose the test command.
+- ☑ ☑ ☑ **0.15** Confirm that all shared modules build for iPhone.
+- ☑ ☑ ☑ **0.16** Run every check on the empty project.
 
 ## Phase 1: Foundation
 
@@ -92,20 +92,22 @@ Change ☐ to ☑ as the work moves on. What each mark requires is described in 
 
 ## Phase 3: Drawing
 
-- ☐ ☐ ☐ **3.1** Build `DisplayList` with shapes, text, pictures, clipping and opacity.
-- ☐ ☐ ☐ **3.2** Build the Metal 4 engine that turns a display list into a picture.
-- ☐ ☐ ☐ **3.3** Draw panels, bars, rings, needles, circles and lines with smooth edges.
-- ☐ ☐ ☐ **3.4** Draw areas and free shapes.
-- ☐ ☐ ☐ **3.5** Draw text at its exact final size and reuse the letters.
-- ☐ ☐ ☐ **3.6** Draw text that stays sharp when it turns or changes size.
-- ☐ ☐ ☐ **3.7** Give all digits the same width. (L5)
-- ☐ ☐ ☐ **3.8** Draw in linear light with wide colour and both kinds of transparency.
-- ☐ ☐ ☐ **3.9** Move items by fractions of a pixel. (L8)
-- ☐ ☐ ☐ **3.10** Build the first three styles: digits, dial and bar. (G1, G2, G3)
-- ☐ ☐ ☐ **3.11** Build picture tests with a small tolerance and a clear way to approve references.
-- ☐ ☐ ☐ **3.12** Confirm that the same input always gives the same picture. (V1)
-- ☐ ☐ ☐ **3.13** Measure the drawing time for twelve items in 3840×2160.
-- ☐ ☐ ☐ **3.14** Get your approval of the pictures.
+- ☐ ☐ ☐ **3.1** Make `ProjectChecks` check comments and documentation in Metal files.
+- ☐ ☐ ☐ **3.2** Make warnings in Metal code stop the checks.
+- ☐ ☐ ☐ **3.3** Build `DisplayList` with shapes, text, pictures, clipping and opacity.
+- ☐ ☐ ☐ **3.4** Build the Metal 4 engine that turns a display list into a picture.
+- ☐ ☐ ☐ **3.5** Draw panels, bars, rings, needles, circles and lines with smooth edges.
+- ☐ ☐ ☐ **3.6** Draw areas and free shapes.
+- ☐ ☐ ☐ **3.7** Draw text at its exact final size and reuse the letters.
+- ☐ ☐ ☐ **3.8** Draw text that stays sharp when it turns or changes size.
+- ☐ ☐ ☐ **3.9** Give all digits the same width. (L5)
+- ☐ ☐ ☐ **3.10** Draw in linear light with wide colour and both kinds of transparency.
+- ☐ ☐ ☐ **3.11** Move items by fractions of a pixel. (L8)
+- ☐ ☐ ☐ **3.12** Build the first three styles: digits, dial and bar. (G1, G2, G3)
+- ☐ ☐ ☐ **3.13** Build picture tests with a small tolerance and a clear way to approve references.
+- ☐ ☐ ☐ **3.14** Confirm that the same input always gives the same picture. (V1)
+- ☐ ☐ ☐ **3.15** Measure the drawing time for twelve items in 3840×2160.
+- ☐ ☐ ☐ **3.16** Get your approval of the pictures.
 
 ## Phase 4: First app
 
