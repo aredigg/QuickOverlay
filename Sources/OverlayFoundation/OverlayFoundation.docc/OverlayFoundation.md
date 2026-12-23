@@ -12,5 +12,6 @@ This module answers questions such as how far it is between two places, or what 
 | Units | ``Quantity``, ``MeasurementUnit``, ``ValueFormatter`` |
 | Positions | ``Coordinate``, ``Geodesic``, ``Direction``, ``Orientation`` |
 | Recorded values | ``SampleSeries``, ``SampleTimes``, ``Interpolatable``, ``Envelope`` |
+| Statistics | ``Distribution`` |
 
 **May import:** nothing. It is the bottom of the project.

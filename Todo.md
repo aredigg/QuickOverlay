@@ -65,7 +65,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **1.6** Calculate values between readings for numbers, directions, orientations, positions and steps. (C1)
 - ☑ ☑ ☑ **1.7** Report long gaps as missing. (C1)
 - ☑ ☑ ☑ **1.8** Store lowest and highest values in coarser steps for fast charts.
-- ☐ ☐ ☐ **1.9** Build statistics that tolerate outliers.
+- ☑ ☑ ☑ **1.9** Build statistics that tolerate outliers.
 - ☐ ☐ ☐ **1.10** Put clock, files and network behind protocols, so that tests can replace them.
 - ☐ ☐ ☐ **1.11** Give each module clear errors with understandable text.
 - ☐ ☐ ☐ **1.12** Measure lookup in one million readings.
