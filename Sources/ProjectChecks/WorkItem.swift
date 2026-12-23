@@ -28,11 +28,11 @@ struct WorkItem {
   /// `Int`. The first part of its number.
   let phase: Int
 
-  /// `isInProgress` tells if somebody works on the item now.
+  /// `isStarted` tells if the work on the item has begun.
   ///
-  /// `Bool`. `true` if it is started but not done.
-  var isInProgress: Bool {
-    marks.contains("☑") && marks.contains("☐")
+  /// `Bool`. Also `true` when it is done.
+  var isStarted: Bool {
+    marks.contains("☑")
   }
 
   /// `items(in:)` reads the work list.

@@ -54,6 +54,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **0.16** Run every check on the empty project.
 - ☑ ☑ ☑ **0.17** Give the app a version number that follows the phases and says "Pre-release" until 1.0.0.
 - ☑ ☑ ☑ **0.18** Write `Contributions.md` for developers, and take the build guide out of `README.md`.
+- ☑ ☑ ☑ **0.21** Let `ProjectChecks` accept the version while something in an earlier phase is improved.
 
 ## Phase 1: Foundation
 

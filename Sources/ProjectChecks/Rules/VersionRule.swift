@@ -12,10 +12,9 @@ struct VersionRule: ProjectRule {
   ///
   /// - Parameter project: `Project`. Everything that is checked.
   /// - Returns: `[Finding]`. One for each place with a wrong version. Empty if no item in the work
-  ///   list is in progress.
+  ///   list is started.
   func findings(in project: Project) -> [Finding] {
-    let work = WorkItem.items(in: project).filter(\.isInProgress)
-    guard let phase = work.map(\.phase).max() else { return [] }
+    guard let phase = currentPhase(of: WorkItem.items(in: project)) else { return [] }
     return project.files.filter { $0.fileExtension == "pbxproj" }.flatMap { file in
       file.lines.enumerated().compactMap { index, line -> Finding? in
         guard let found = line.firstMatch(of: /MARKETING_VERSION = (?<version>.*);/),
@@ -24,17 +23,31 @@ struct VersionRule: ProjectRule {
         return Finding(
           path: file.path,
           position: SourcePosition(line: index + 1, column: 1),
-          message: "Phase \(phase) is in progress, so the version must be 0.\(phase).1 or higher."
+          message:
+            "The work is in phase \(phase), so the version must be 0.\(phase).1, 0.\(phase).2 and so on."
         )
       }
     }
+  }
+
+  /// `currentPhase(of:)` finds out how far the work has come.
+  ///
+  /// A phase begins when everything before it is at least started. Single items of later phases can
+  /// be done before that, for example decisions. Improving something in an earlier phase changes
+  /// nothing.
+  ///
+  /// - Parameter work: `[WorkItem]`. The whole work list.
+  /// - Returns: `Int?`. The latest phase that has begun. `nil` if nothing is started.
+  private func currentPhase(of work: [WorkItem]) -> Int? {
+    let firstOpen = work.filter { !$0.isStarted }.map(\.phase).min() ?? .max
+    return work.filter { $0.isStarted && $0.phase <= firstOpen }.map(\.phase).max()
   }
 
   /// `isValid(_:in:)` judges a version.
   ///
   /// - Parameters:
   ///   - version: `Substring`. The version in the Xcode project.
-  ///   - phase: `Int`. The phase that is in progress.
+  ///   - phase: `Int`. The phase that the work is in.
   /// - Returns: `Bool`. `true` for 0, the phase and a number from 1, and for all versions from 1.0.0.
   private func isValid(_ version: Substring, in phase: Int) -> Bool {
     let numbers = version.split(separator: ".", omittingEmptySubsequences: false)
