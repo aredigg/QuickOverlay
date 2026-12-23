@@ -13,6 +13,7 @@ This module answers questions such as how far it is between two places, or what 
 | Positions | ``Coordinate``, ``Geodesic``, ``Direction``, ``Orientation`` |
 | Recorded values | ``SampleSeries``, ``SampleTimes``, ``Interpolatable``, ``Envelope`` |
 | Statistics | ``Distribution`` |
+| Errors | ``ExplainedError``, ``ErrorExplanation``, ``FileError``, ``WebError`` |
 | Files, internet and time of day | ``ReadableFile``, ``DiskFile``, ``WebClient``, ``HTTPSClient``, ``WallClock``, ``SystemClock`` |
 
 **May import:** nothing. It is the bottom of the project.

@@ -9,7 +9,7 @@ public import Foundation
 /// ## Purpose
 ///
 /// Keeps apart what the user can do something about, so that a message can say what to do.
-public enum WebError: Error, Equatable {
+public enum WebError: ExplainedError, Equatable {
   /// `offline` means that the Mac has no connection to the internet.
   case offline
 
@@ -31,6 +31,43 @@ public enum WebError: Error, Equatable {
   ///
   /// `URLError.Code`. What the Mac reported.
   case failed(URLError.Code)
+
+  /// `explanation` is the message for the user.
+  ///
+  /// `ErrorExplanation?`. `nil` for `cancelled`.
+  public var explanation: ErrorExplanation? {
+    switch self {
+    case .offline:
+      ErrorExplanation(
+        problem: "There is no internet connection.",
+        reason: "This Mac is not connected to a network, or may not use it now.",
+        advice: "Check the connection, and then try again.", bundle: #bundle)
+    case .unreachable:
+      ErrorExplanation(
+        problem: "The server does not respond.",
+        reason: "It may be out of order, or the connection may be too slow.",
+        advice: "Try again later.", bundle: #bundle)
+    case .insecure:
+      ErrorExplanation(
+        problem: "The connection is not secure.",
+        reason: "Others could read or change what is sent, so QuickOverlay did not continue.",
+        advice:
+          "Use an address that starts with https, and check that the date of this Mac is right.",
+        bundle: #bundle)
+    case .cancelled:
+      nil
+    case .rejected(let status):
+      ErrorExplanation(
+        problem: "The server did not deliver.",
+        reason: "It answered with the code \(String(status)).",
+        advice: "Check the address, or try again later.", bundle: #bundle)
+    case .failed(let code):
+      ErrorExplanation(
+        problem: "The download failed.",
+        reason: "macOS reports the code \(String(code.rawValue)).",
+        advice: "Try again later.", bundle: #bundle)
+    }
+  }
 
   /// `init(_:)` finds the reason behind an error from the Mac.
   ///

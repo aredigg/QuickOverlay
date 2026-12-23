@@ -16,7 +16,7 @@ import Foundation
   /// `[any ProjectRule]`. A new rule must be added here.
   private static let rules: [any ProjectRule] = [
     LicenseRule(), CommentRule(), DocumentationRule(), ConstructRule(), DependencyRule(),
-    SystemAccessRule(), UnusedDeclarationRule(), WorkListRule(), VersionRule(),
+    SystemAccessRule(), ErrorRule(), UnusedDeclarationRule(), WorkListRule(), VersionRule(),
   ]
 
   /// `main()` checks the project in the current folder, writes one line for each fault, and ends the

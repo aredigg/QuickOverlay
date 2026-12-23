@@ -16,6 +16,27 @@
     "br/min" : {
       "comment" : "Unit: breaths per minute. Shown next to a number."
     },
+    "Check that the disk is connected, and then try again." : {
+      "comment" : "What to do about “The file cannot be read.”"
+    },
+    "Check the address, or try again later." : {
+      "comment" : "What to do about “The server did not deliver.”"
+    },
+    "Check the connection, and then try again." : {
+      "comment" : "What to do about “There is no internet connection.”"
+    },
+    "Choose a video or a data file." : {
+      "comment" : "What to do about “This is not a file.”"
+    },
+    "Choose the file again. If that does not help, change its permissions in the Finder." : {
+      "comment" : "What to do about “The file cannot be opened.”"
+    },
+    "Connect the disk, or choose the file again." : {
+      "comment" : "What to do about “The file was not found.”"
+    },
+    "Copy the file from the camera or the memory card again." : {
+      "comment" : "What to do about “The file is incomplete.”"
+    },
     "dB" : {
       "comment" : "Unit: decibels. Shown next to a number."
     },
@@ -28,14 +49,35 @@
     "hp" : {
       "comment" : "Unit: mechanical horsepower, 745.7 watts. Must differ from the text for metric horsepower."
     },
+    "It answered with the code %@." : {
+      "comment" : "The reason behind “The server did not deliver.” “It” is the server. The value is a number such as 404."
+    },
+    "It ends too early. Copying may have stopped, or the camera may have lost power." : {
+      "comment" : "The reason behind “The file is incomplete.”"
+    },
+    "It is a folder, an internet address or something else that has no content to read." : {
+      "comment" : "The reason behind “This is not a file.”"
+    },
+    "It may be out of order, or the connection may be too slow." : {
+      "comment" : "The reason behind “The server does not respond.” “It” is the server."
+    },
+    "It was moved or deleted, or its disk is not connected." : {
+      "comment" : "The reason behind “The file was not found.”"
+    },
     "m/h" : {
       "comment" : "Unit: meters per hour, for climbing. Shown next to a number."
+    },
+    "macOS reports the code %@." : {
+      "comment" : "The reason behind “The download failed.” The value is a number such as -1016."
     },
     "min/km" : {
       "comment" : "Unit: minutes per kilometer. Shown next to a time such as 4:10."
     },
     "min/mi" : {
       "comment" : "Unit: minutes per mile. Shown next to a time such as 6:42."
+    },
+    "Others could read or change what is sent, so QuickOverlay did not continue." : {
+      "comment" : "The reason behind “The connection is not secure.”"
     },
     "PS" : {
       "comment" : "Unit: metric horsepower, 735.5 watts. Must differ from the text for mechanical horsepower."
@@ -48,6 +90,51 @@
     },
     "spm" : {
       "comment" : "Unit: steps per minute. Shown next to a number."
+    },
+    "The connection is not secure." : {
+      "comment" : "Title of a message about maps from the internet."
+    },
+    "The disk does not respond. macOS reports: %@." : {
+      "comment" : "The reason behind “The file cannot be read.” The value is a short English text from macOS, such as “Input/output error”."
+    },
+    "The download failed." : {
+      "comment" : "Title of a message about maps from the internet."
+    },
+    "The file cannot be opened." : {
+      "comment" : "Title of a message about a file."
+    },
+    "The file cannot be read." : {
+      "comment" : "Title of a message about a file."
+    },
+    "The file is incomplete." : {
+      "comment" : "Title of a message about a file."
+    },
+    "The file was not found." : {
+      "comment" : "Title of a message about a file."
+    },
+    "The server did not deliver." : {
+      "comment" : "Title of a message about maps from the internet."
+    },
+    "The server does not respond." : {
+      "comment" : "Title of a message about maps from the internet."
+    },
+    "There is no internet connection." : {
+      "comment" : "Title of a message about maps from the internet."
+    },
+    "This is not a file." : {
+      "comment" : "Title of a message about something that was opened as a file."
+    },
+    "This Mac does not allow QuickOverlay to read it." : {
+      "comment" : "The reason behind “The file cannot be opened.”"
+    },
+    "This Mac is not connected to a network, or may not use it now." : {
+      "comment" : "The reason behind “There is no internet connection.”"
+    },
+    "Try again later." : {
+      "comment" : "What to do about “The server does not respond.” and “The download failed.”"
+    },
+    "Use an address that starts with https, and check that the date of this Mac is right." : {
+      "comment" : "What to do about “The connection is not secure.”"
     },
     "W/kg" : {
       "comment" : "Unit: watts per kilogram of body weight. Shown next to a number."

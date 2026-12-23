@@ -166,6 +166,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `Interpolatable` | Protocol | A kind of value that can be calculated between two readings |
 | `Envelope` | Value | The lowest and highest value in any period, for charts and the timeline |
 | `Distribution` | Value | What is normal among many values: median, quantiles and spread, not disturbed by faults |
+| `ExplainedError`, `ErrorExplanation` | Protocol and value | An error that says what happened, why, and what can be done |
 | `ReadableFile`, `DiskFile` | Protocol and class | A file of which any part can be read, and the one on a real disk |
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
@@ -677,6 +678,8 @@ Every command is in the menu bar. The standard keys are used: Space for play, J 
 ### 16.9 Messages
 
 A message says what happened, why, and what can be done. For example: "This video has no GPS data. HERO12 has no GPS receiver. Add a GPX file from a watch or phone to show speed and maps."
+
+Every error in the app follows the protocol `ExplainedError`, which asks for all three parts. `ProjectChecks` demands it in every module, and demands that public functions state which errors they have. Cancelling is not a fault, so it gives no message.
 
 ---
 

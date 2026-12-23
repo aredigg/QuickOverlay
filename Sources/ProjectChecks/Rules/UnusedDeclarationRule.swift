@@ -64,7 +64,9 @@ struct UnusedDeclarationRule: ProjectRule {
   /// `[String: Set<String>]`. The key is the protocol. Protocols are added when they are needed.
   private static let requiredNames: [String: Set<String>] = [
     "App": ["body"], "Commands": ["body"], "CustomStringConvertible": ["description"],
-    "CustomTestStringConvertible": ["testDescription"], "View": ["body"],
+    "CustomTestStringConvertible": ["testDescription"],
+    "LocalizedError": ["errorDescription", "failureReason", "recoverySuggestion"],
+    "View": ["body"],
   ]
 
   /// `listedTypes` holds the types that make every case of an enumeration reachable.

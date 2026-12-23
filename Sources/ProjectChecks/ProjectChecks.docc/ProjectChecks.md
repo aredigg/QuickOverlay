@@ -20,6 +20,7 @@ It writes one line for each fault, in the same form as the compiler. The exit co
 | ``ConstructRule`` | Code for older systems, silenced warnings, forced unwraps, and other programs being started |
 | ``DependencyRule`` | Packages, scripts and libraries from others, and frameworks in the wrong module |
 | ``SystemAccessRule`` | Code that reaches files, the internet or the time without the protocols that tests can replace |
+| ``ErrorRule`` | Errors without a message for the user, and public functions that do not say which errors they have |
 | ``UnusedDeclarationRule`` | Declarations that nothing uses, or that only tests use |
 | ``WorkListRule`` | Marks in `Todo.md` that are missing or in the wrong order |
 | ``VersionRule`` | A version that does not follow the phase in `Todo.md` |

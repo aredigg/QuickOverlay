@@ -50,6 +50,7 @@ You need a Mac with macOS 27 and Xcode 27, or newer. You do not need a developer
 | Everything is documented | Also private code and tests. See [Code format](#code-format). |
 | No comments inside code | Make the code clearer, or explain it in the documentation above |
 | No shortcuts | No silenced warnings, forced unwraps, `try!` or `@unchecked Sendable` |
+| Clear errors | Every error says what happened, why, and what can be done |
 | Replaceable | Objects receive files, the internet and the time through protocols, so that tests can replace them |
 | Fast | The faster solution is chosen, even if it is harder. Show your measurement. |
 | Only what is needed | Code that nothing uses is removed |
