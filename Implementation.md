@@ -164,6 +164,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `SampleTimes` | Value | The times of all readings from one sensor; finds the reading for any time |
 | `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
 | `Interpolatable` | Protocol | A kind of value that can be calculated between two readings |
+| `Envelope` | Value | The lowest and highest value in any period, for charts and the timeline |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |

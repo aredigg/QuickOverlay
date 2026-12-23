@@ -11,6 +11,6 @@ This module answers questions such as how far it is between two places, or what 
 | Time | ``TimePoint``, ``VideoTime``, ``SourceTime``, ``ClockTime`` |
 | Units | ``Quantity``, ``MeasurementUnit``, ``ValueFormatter`` |
 | Positions | ``Coordinate``, ``Geodesic``, ``Direction``, ``Orientation`` |
-| Recorded values | ``SampleSeries``, ``SampleTimes``, ``Interpolatable`` |
+| Recorded values | ``SampleSeries``, ``SampleTimes``, ``Interpolatable``, ``Envelope`` |
 
 **May import:** nothing. It is the bottom of the project.
