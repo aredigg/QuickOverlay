@@ -52,7 +52,7 @@ import Testing
       let known = numbers[isBackward ? 5 : 2] * .pi / 180
       let sign = isBackward ? -1.0 : 1.0
       let expected = atan2(sin(known) * east * sign, cos(known) * north * sign)
-      let turn = remainder((way.course ?? .nan) - expected, 2 * .pi)
+      let turn = remainder((way.course?.radians ?? .nan) - expected, 2 * .pi)
       return (abs(way.distance - numbers[6]), abs(turn * numbers[8]))
     }
   }
@@ -100,7 +100,7 @@ import Testing
   ) {
     let way = geodesic(from: from, to: to)
     #expect(abs((way?.distance ?? .nan) - distance) < 2e-6)
-    #expect(abs((way?.course ?? .nan) * 180 / .pi - course) < 1e-8)
+    #expect(abs((way?.course?.radians ?? .nan) * 180 / .pi - course) < 1e-8)
   }
 
   /// `nearbyPlacesAreMatched(start:end:longitude:course:distance:)` fails if the formula for steps
@@ -131,7 +131,7 @@ import Testing
   ) {
     let way = geodesic(from: (start, 0), to: (end, longitude))
     #expect(abs((way?.distance ?? .nan) - distance) < 1e-7)
-    #expect(abs((way?.course ?? .nan) - course * .pi / 180) * distance < 1e-7)
+    #expect(abs((way?.course?.radians ?? .nan) - course * .pi / 180) * distance < 1e-7)
   }
 
   /// `specialWaysHaveTheirKnownLength(from:to:distance:)` fails if the calculation breaks down at a
@@ -166,8 +166,7 @@ import Testing
     let wrong = places.flatMap { from in places.map { (from, $0) } }.filter { from, to in
       guard let way = geodesic(from: from, to: to) else { return true }
       let isPossible = (0...20_003_931.4586255).contains(way.distance)
-      let isDirection = way.course.map { (0..<2 * .pi).contains($0) } ?? (way.distance == 0)
-      return !isPossible || !isDirection
+      return !isPossible || (way.course == nil) != (way.distance == 0)
     }
     #expect(wrong.isEmpty)
   }
@@ -184,7 +183,7 @@ import Testing
       as [(Double, Double, Double?)])
   func coursesCountClockwiseFromNorth(latitude: Double, longitude: Double, course: Double?) {
     let way = geodesic(from: (0, 0), to: (latitude, longitude))
-    #expect(way?.course == course.map { $0 * .pi / 180 })
+    #expect(way?.course == course.flatMap { Direction(radians: $0 * .pi / 180) })
   }
 
   /// `geodesic(from:to:)` finds the shortest way between two places.

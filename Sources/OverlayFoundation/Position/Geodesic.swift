@@ -105,13 +105,8 @@ public struct Geodesic: Sendable {
 
   /// `course` is the direction at the start.
   ///
-  /// `Double?`. In radians clockwise from north, from 0 up to, but not including, a full turn. `nil`
-  /// if both places are the same.
-  public var course: Double? {
-    guard distance > 0 else { return nil }
-    let full = 2 * Double.pi
-    let angle = atan2(east, north) - turn
-    let positive = angle < 0 ? angle + full : angle
-    return positive < full ? positive : 0
+  /// `Direction?`. `nil` if both places are the same.
+  public var course: Direction? {
+    distance > 0 ? Direction(radians: atan2(east, north) - turn) : nil
   }
 }

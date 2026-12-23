@@ -33,4 +33,52 @@ import Testing
   func impossiblePlacesAreRefused(latitude: Double, longitude: Double) {
     #expect(Coordinate(latitude: latitude, longitude: longitude) == nil)
   }
+
+  /// `placesBetweenPointsLieOnTheShortestWay()` fails if a dot on a map leaves the route between two
+  /// GPS points, or moves unevenly.
+  ///
+  /// - Throws: An error if a place is refused.
+  @Test func placesBetweenPointsLieOnTheShortestWay() throws {
+    var generator = SeededGenerator(seed: 4)
+    let errors = try (0..<2000).map { _ in
+      let latitude = Double.random(in: -89.9...89.9, using: &generator)
+      let longitude = Double.random(in: -180...180, using: &generator)
+      let start = try #require(Coordinate(latitude: latitude, longitude: longitude))
+      let end = try #require(
+        Coordinate(
+          latitude: latitude + .random(in: -0.001...0.001, using: &generator),
+          longitude: longitude + .random(in: -0.001...0.001, using: &generator)))
+      let fraction = Double.random(in: 0...1, using: &generator)
+      let place = start.value(towards: end, at: fraction)
+      let whole = Geodesic(from: start, to: end).distance
+      return max(
+        abs(Geodesic(from: start, to: place).distance - whole * fraction),
+        abs(Geodesic(from: place, to: end).distance - whole * (1 - fraction)))
+    }
+    #expect(errors.allSatisfy { $0 < 0.0001 })
+  }
+
+  /// `waysCrossTheDateLineAndThePoles(from:to:between:)` fails if a dot on a map runs around the
+  /// whole Earth where the numbers jump.
+  ///
+  /// - Parameters:
+  ///   - from: `(Double, Double)`. Latitude and longitude of the first point in degrees.
+  ///   - to: `(Double, Double)`. Latitude and longitude of the next point in degrees.
+  ///   - between: `(Double, Double)`. The place one quarter of the way from the first to the next.
+  /// - Throws: An error if a place is refused.
+  @Test(arguments: [
+    ((0, 179.998), (0, -179.998), (0, 179.999)), ((0, -179.996), (0, 179.988), (0, 180)),
+    ((10, 180), (10.004, 180), (10.001, 180)),
+    ((89.998, 20), (89.998, -160), (89.999, 20)), ((-89.999, 20), (-89.997, -160), (-90, 0)),
+  ])
+  func waysCrossTheDateLineAndThePoles(
+    from: (Double, Double), to: (Double, Double), between: (Double, Double)
+  ) throws {
+    let start = try #require(Coordinate(latitude: from.0, longitude: from.1))
+    let end = try #require(Coordinate(latitude: to.0, longitude: to.1))
+    let expected = try #require(Coordinate(latitude: between.0, longitude: between.1))
+    let found = start.value(towards: end, at: 0.25)
+    #expect(Geodesic(from: found, to: expected).distance < 0.0001)
+    #expect((-180..<180).contains(found.longitude) && (-90...90).contains(found.latitude))
+  }
 }

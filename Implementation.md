@@ -70,6 +70,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 | Actors, `@concurrent`, task groups | Reading, analysis, map loading and export in parallel |
 | `async` in `defer`, cancellation shields | Closing files and removing half-finished exports, also after cancelling |
 | Typed errors | Each module states exactly how it can fail |
+| `@inlinable` | Generic code that other modules call for every value. Measured: up to twice as fast. |
 | `Mutex`, `Atomic` | Small shared values where an actor would be too slow |
 | `@Observable` and observation sequences | The interface follows the project without manual updates |
 | SwiftUI `Document` (macOS 27) | Projects opened and saved in the background |
@@ -159,8 +160,10 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ValueFormatter` | Value | Writes a value as text in one unit, in the way of the user's region |
 | `Coordinate` | Value | A place on Earth. Impossible places cannot be created. |
 | `Geodesic` | Value | The shortest way between two places: its distance and direction |
+| `Direction`, `Orientation` | Values | A direction on a map, and how a camera is turned in space |
 | `SampleTimes` | Value | The times of all readings from one sensor; finds the reading for any time |
 | `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
+| `Interpolatable` | Protocol | A kind of value that can be calculated between two readings |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |

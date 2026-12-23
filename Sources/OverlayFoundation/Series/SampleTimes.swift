@@ -68,6 +68,38 @@ public struct SampleTimes: Sendable {
     return earlier - 1
   }
 
+  /// `Position` is where a moment lies among the readings.
+  ///
+  /// ## Purpose
+  ///
+  /// Holds what is needed to calculate a value between two readings.
+  @usableFromInline struct Position {
+    /// `index` is the place of the last reading at or before the moment.
+    ///
+    /// `Int`. There is a next reading if `fraction` is not 0.
+    @usableFromInline let index: Int
+
+    /// `fraction` is how much of the time to the next reading has passed.
+    ///
+    /// `Double`. From 0 to 1. Exactly 0 at the moment of a reading, and only there.
+    @usableFromInline let fraction: Double
+  }
+
+  /// `position(at:)` finds the two readings around a moment.
+  ///
+  /// - Parameter moment: `SourceTime`. The moment to look for.
+  /// - Returns: `Position?`. `nil` before the first and after the last reading.
+  @usableFromInline
+  func position(at moment: SourceTime) -> Position? {
+    guard let index = index(at: moment) else { return nil }
+    guard moment > moments[index] else { return Position(index: index, fraction: 0) }
+    guard index + 1 < moments.count else { return nil }
+    let start = moments[index].nanoseconds
+    let passed = UInt64(bitPattern: moment.nanoseconds &- start)
+    let whole = UInt64(bitPattern: moments[index + 1].nanoseconds &- start)
+    return Position(index: index, fraction: Double(passed) / Double(whole))
+  }
+
   /// `Ruler` divides a recording into parts of equal length.
   ///
   /// ## Purpose
