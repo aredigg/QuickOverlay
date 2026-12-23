@@ -61,7 +61,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **1.2** Build units and conversions for every measurement in the catalogue.
 - ☑ ☑ ☑ **1.3** Show numbers, units and dates as the Mac's region expects.
 - ☑ ☑ ☑ **1.4** Calculate distances and directions on the WGS 84 ellipsoid, checked against published values.
-- ☐ ☐ ☐ **1.5** Build `SampleSeries` with fast lookup by time.
+- ☑ ☑ ☑ **1.5** Build `SampleSeries` with fast lookup by time.
 - ☐ ☐ ☐ **1.6** Calculate values between readings for numbers, directions, orientations, positions and steps. (C1)
 - ☐ ☐ ☐ **1.7** Report long gaps as missing. (C1)
 - ☐ ☐ ☐ **1.8** Store lowest and highest values in coarser steps for fast charts.

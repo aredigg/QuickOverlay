@@ -159,6 +159,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ValueFormatter` | Value | Writes a value as text in one unit, in the way of the user's region |
 | `Coordinate` | Value | A place on Earth. Impossible places cannot be created. |
 | `Geodesic` | Value | The shortest way between two places: its distance and direction |
+| `SampleTimes` | Value | The times of all readings from one sensor; finds the reading for any time |
 | `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
