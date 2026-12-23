@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 23 December 2026. Phase 0 is done. One question is still open: D11 in [section 28](#28-decisions).
+**Status:** 23 December 2026. Phase 0 is done, and phase 1 has started. One question is still open: D11 in [section 28](#28-decisions).
 
 **Contents**
 
@@ -153,6 +153,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `MovieFile` | Actor | One video file: its tracks and the bytes of each sample |
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
+| `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
 | `SampleSeries` | Generic value | Times and values of one measurement; finds the value at any time |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
@@ -178,7 +179,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 
 ## 6. Telemetry model
 
-- **Time** is stored as whole nanoseconds. Frame times in exports keep the video's own exact fractions.
+- **Time** is stored as whole nanoseconds. The exact time of a frame can always be found again from them, and exports keep the video's own fractions.
 - **Values** are stored in standard units (metres, metres per second, radians, kelvin and so on), except latitude and longitude, which stay in degrees. They are converted only for display.
 - **Each measurement** states what it is, its unit, its measured rate, and whether it was recorded, calculated or merged.
 - **Each source** also keeps the camera model, settings, highlight marks and all fields it did not understand.
@@ -249,6 +250,8 @@ A file from the internet can be damaged or made to cause harm. Every reader ther
 | Video time | Seconds from the start of the video in the project |
 | Source time | Seconds from the start of one telemetry source |
 | Clock time | Real date and time in UTC |
+
+Each has its own type, so the compiler stops code that confuses them.
 
 A `ClockMapping` connects source time to video time with a shift and a speed. The speed handles clocks that drift and videos recorded in another tempo. Several matched moments can be used when the tempo changes.
 

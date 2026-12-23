@@ -84,6 +84,11 @@ let package = Package(
     ),
     .executableTarget(name: "ProjectChecks", swiftSettings: strict),
     .testTarget(
+      name: "OverlayFoundationTests",
+      dependencies: ["OverlayFoundation"],
+      swiftSettings: strict
+    ),
+    .testTarget(
       name: "ProjectChecksTests",
       dependencies: ["ProjectChecks"],
       swiftSettings: strict
