@@ -1,0 +1,36 @@
+# ``ProjectChecks``
+
+A program that checks QuickOverlay's own rules, where Apple's tools do not.
+
+## Overview
+
+Run it in the folder of the project:
+
+```sh
+swift run ProjectChecks
+```
+
+It writes one line for each fault, in the same form as the compiler. The exit code is 0 if nothing is wrong, 1 if there are faults, and 2 if the project cannot be read. The program is not part of the app.
+
+| Rule | Finds |
+|---|---|
+| ``LicenseRule`` | Source files without the license notice at the top |
+| ``CommentRule`` | Comments that do not document a declaration |
+| ``DocumentationRule`` | Declarations without complete documentation, also private ones and tests |
+| ``ConstructRule`` | Code for older systems, silenced warnings, forced unwraps, and other programs being started |
+| ``DependencyRule`` | Packages, scripts and libraries from others, and frameworks in the wrong module |
+| ``UnusedDeclarationRule`` | Declarations that nothing uses, or that only tests use |
+| ``WorkListRule`` | Marks in `Todo.md` that are missing or in the wrong order |
+
+### Add a rule
+
+Create a type that follows ``ProjectRule``, write its tests, and add it to the list in ``CheckCommand``. A rule that is not in the list is reported as unused.
+
+### Limits
+
+- Swift code is read by a small parser of our own, because Apple's parser is a separate package. Code that it does not understand is reported, not skipped.
+- Unused code is found by name only. If two declarations share a name, use of one also protects the other.
+- Errors thrown when a property is read are not checked.
+- Metal files are checked for the license notice, but not for documentation.
+
+**May import:** only Foundation.

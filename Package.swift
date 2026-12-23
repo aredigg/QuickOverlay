@@ -82,6 +82,12 @@ let package = Package(
       resources: [.process("Localizable.xcstrings")],
       swiftSettings: strict
     ),
+    .executableTarget(name: "ProjectChecks", swiftSettings: strict),
+    .testTarget(
+      name: "ProjectChecksTests",
+      dependencies: ["ProjectChecks"],
+      swiftSettings: strict
+    ),
   ],
   swiftLanguageModes: [.v6]
 )
