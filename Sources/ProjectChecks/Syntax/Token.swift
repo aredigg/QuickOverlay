@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/// `Token` is one piece of a Swift file, such as a word, a sign, a text or a comment.
+/// `Token` is one piece of a file with code, such as a word, a sign, a text or a comment.
 ///
 /// ## Purpose
 ///

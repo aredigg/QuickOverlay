@@ -6,8 +6,8 @@
 ///
 /// ## Purpose
 ///
-/// QuickOverlay uses only what Apple ships. Drawing and interface stay in their own modules, so that
-/// everything else can be tested without a window.
+/// QuickOverlay uses only what Apple ships. Drawing and interface stay in their own modules, so
+/// that everything else can be tested without a window.
 struct DependencyRule: ProjectRule {
   /// `manifestCalls` holds the parts of a package manifest that bring in code from others.
   ///
@@ -43,13 +43,24 @@ struct DependencyRule: ProjectRule {
     ]
   }()
 
+  /// `metalFiles` holds the endings of files with Metal code.
+  ///
+  /// `Set<String>`. Such files are used in the same modules as the framework.
+  private static let metalFiles: Set<String> = ["h", "metal"]
+
+  /// `metalLibraries` holds the libraries that Apple ships for Metal code.
+  ///
+  /// `Set<String>`. The names after `#include`.
+  private static let metalLibraries: Set<String> = ["metal_stdlib", "simd/simd.h"]
+
   /// `findings(in:)` looks at the manifest, the Xcode project, all file names and all imports.
   ///
   /// - Parameter project: `Project`. Everything that is checked.
   /// - Returns: `[Finding]`. In the order of the files.
   func findings(in project: Project) -> [Finding] {
-    project.files.flatMap { file in
-      foreignCode(in: file).map { position in
+    let paths = Set(project.files.map(\.path))
+    return project.files.flatMap { file in
+      foreignCode(in: file, among: paths).map { position in
         Finding(
           path: file.path,
           position: position,
@@ -59,11 +70,14 @@ struct DependencyRule: ProjectRule {
     }
   }
 
-  /// `foreignCode(in:)` finds packages, scripts and compiled libraries from others.
+  /// `foreignCode(in:among:)` finds packages, scripts and libraries from others.
   ///
-  /// - Parameter file: `ProjectFile`. The file to look at.
+  /// - Parameters:
+  ///   - file: `ProjectFile`. The file to look at.
+  ///   - paths: `Set<String>`. All files of the project. Metal code can include those in its own
+  ///     folder.
   /// - Returns: `[SourcePosition]`. The start of the file if the file itself is a library.
-  private func foreignCode(in file: ProjectFile) -> [SourcePosition] {
+  private func foreignCode(in file: ProjectFile, among paths: Set<String>) -> [SourcePosition] {
     let folders = file.path.split(separator: "/")
     if folders.contains(where: { name in Self.libraryExtensions.contains { name.hasSuffix($0) } }) {
       return [SourcePosition(line: 1, column: 1)]
@@ -73,7 +87,13 @@ struct DependencyRule: ProjectRule {
         .filter { line in Self.projectMarks.contains { line.element.contains($0) } }
         .map { SourcePosition(line: $0.offset + 1, column: 1) }
     }
-    guard file.path == "Package.swift", let code = file.swift?.code else { return [] }
+    if Self.metalFiles.contains(file.fileExtension) {
+      let folder = folders.dropLast().map { $0 + "/" }.joined()
+      return (file.source?.imports ?? [])
+        .filter { !Self.metalLibraries.contains($0.module) && !paths.contains(folder + $0.module) }
+        .map(\.position)
+    }
+    guard file.path == "Package.swift", let code = file.source?.code else { return [] }
     return code.indices.dropLast()
       .filter { Self.manifestCalls.contains(code[$0].text) && code[$0 + 1].text == "(" }
       .map { code[$0].position }
@@ -82,9 +102,14 @@ struct DependencyRule: ProjectRule {
   /// `misplacedImports(in:)` finds frameworks that do not belong in the file's module.
   ///
   /// - Parameter file: `ProjectFile`. The file to look at.
-  /// - Returns: `[Finding]`. One for each import. Tests can use what their module can use.
+  /// - Returns: `[Finding]`. One for each import, and one for a file with Metal code. Tests can use
+  ///   what their module can use.
   private func misplacedImports(in file: ProjectFile) -> [Finding] {
-    (file.swift?.imports ?? []).compactMap { found in
+    var imports = file.source?.imports ?? []
+    if Self.metalFiles.contains(file.fileExtension) {
+      imports = [SourceCode.Import(module: "Metal", position: SourcePosition(line: 1, column: 1))]
+    }
+    return imports.compactMap { found in
       guard let homes = Self.homes[found.module], !homes.contains(file.module ?? "") else {
         return nil
       }

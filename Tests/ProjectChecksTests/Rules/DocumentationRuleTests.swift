@@ -96,6 +96,55 @@ import Testing
     #expect(DocumentationRule().findings(in: project).map(\.description) == [])
   }
 
+  /// `metalCodeFollowsTheSameRules()` fails if Metal code needs less documentation than Swift, or
+  /// if correct documentation is refused there.
+  @Test func metalCodeFollowsTheSameRules() {
+    let code = """
+      #include <metal_stdlib>
+      using namespace metal;
+
+      /// `Corner` is one corner of a shape.
+      ///
+      /// ## Purpose
+      ///
+      /// Carries values to each pixel.
+      struct Corner {
+        /// `position` is where it is.
+        ///
+        /// `float4`. In pixels.
+        float4 position [[position]];
+      };
+
+      /// `limit` is the highest value.
+      ///
+      /// `float`. In pixels.
+      constant float limit = 2.0;
+
+      /// `paint(_:_:)` colors one pixel.
+      ///
+      /// - Parameters:
+      ///   - corner: `Corner`. Where it is.
+      ///   - colors: `constant float4 *`. All colors.
+      /// - Returns: `half4`. The color.
+      fragment half4 paint(Corner corner [[stage_in]], constant float4 *colors [[buffer(0)]]) {
+        return half4(colors[int(limit)]);
+      }
+      """
+    let path = "Sources/A/A.metal"
+    #expect(DocumentationRule().lines(in: code, at: path) == [])
+    let faults = [
+      ("///   - colors: `constant float4 *`.", "///   - colors: `float4`."),
+      ("/// - Returns: `half4`. The color.\n", ""),
+      ("///   - corner: `Corner`. Where it is.\n", ""),
+      ("  /// `float4`. In pixels.", "  /// In pixels."), ("/// ## Purpose", "///"),
+      ("/// `limit` is", "/// This is"),
+    ]
+    for (text, fault) in faults {
+      let changed = code.replacing(text, with: fault)
+      #expect(DocumentationRule().lines(in: changed, at: path).count == 1, "\(text)")
+    }
+  }
+
   /// `Fault` is a piece of code with one fault in its documentation.
   ///
   /// ## Purpose

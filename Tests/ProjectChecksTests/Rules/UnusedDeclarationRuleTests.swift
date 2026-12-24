@@ -36,7 +36,8 @@ import Testing
       unusedNames(in: ["Sources/A/A.swift": code]) == ["Old", "again", "down", "note", "start"])
   }
 
-  /// `everyWayToUseANameCounts(_:)` fails if living code is called unused because of how it is used.
+  /// `everyWayToUseANameCounts(_:)` fails if living code is called unused because of how it is
+  /// used.
   ///
   /// - Parameter use: `String`. A line that uses the name `size`.
   @Test(arguments: [
@@ -113,6 +114,26 @@ import Testing
       let all = [Window.Code(rawValue: ""), Choice.allCases, all]
       """
     #expect(unusedNames(in: ["Sources/A/A.swift": code]) == ["all"])
+  }
+
+  /// `metalFunctionsAreUsedByName()` fails if dead Metal code can stay, or if a function that Swift
+  /// asks for by its name is called unused.
+  @Test func metalFunctionsAreUsedByName() {
+    let metal = """
+      constant float limit = 1.0;
+      constant float forgotten = 1.0;
+      float edge(float place) { return place * limit; }
+      float dead(float place) { return dead(place); }
+      vertex float4 corner(uint number [[vertex_id]]) { return edge(number); }
+      [[fragment]] half4 paint() { return 1; }
+      fragment half4 old() { return 1; }
+      kernel void count() { }
+      """
+    let swift = """
+      @main struct Start { static func main() { load("corner"); load("paint"); edges("dead, old") } }
+      """
+    let files = ["Sources/A/A.metal": metal, "Sources/A/A.swift": swift]
+    #expect(unusedNames(in: files) == ["count", "dead", "forgotten", "old"])
   }
 
   /// `protocolsOfAnExtensionCount()` fails if only the first line of a type decides what it is.

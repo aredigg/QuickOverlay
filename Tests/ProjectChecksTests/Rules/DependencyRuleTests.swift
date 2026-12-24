@@ -56,6 +56,20 @@ import Testing
     #expect(DependencyRule().lines(in: "", at: path) == [1])
   }
 
+  /// `foreignMetalCodeIsFound(_:)` fails if Metal code can bring in code from others.
+  ///
+  /// - Parameter line: `String`. One line that includes another file.
+  @Test(arguments: ["#include <boost/math.h>", "#include \"../Other/Shapes.h\""])
+  func foreignMetalCodeIsFound(_ line: String) {
+    let path = "Sources/OverlayRendering/A.metal"
+    #expect(DependencyRule().lines(in: "\n" + line, at: path) == [2])
+    let own = "#include <metal_stdlib>\n#include <simd/simd.h>\n#include \"Shapes.h\""
+    #expect(DependencyRule().lines(in: own, at: path) == [3])
+    let files = [path: own, "Sources/OverlayRendering/Shapes.h": ""]
+    let project = Project(files: files.map { ProjectFile(path: $0.key, text: $0.value) })
+    #expect(DependencyRule().findings(in: project).map(\.description) == [])
+  }
+
   /// `frameworksStayInTheirModules()` fails if drawing or interface can spread to other modules.
   @Test func frameworksStayInTheirModules() {
     let metal = "import Foundation\nimport Metal"
@@ -63,6 +77,9 @@ import Testing
     #expect(DependencyRule().lines(in: metal, at: "Sources/Cartography/A.swift") == [2])
     #expect(DependencyRule().lines(in: metal, at: "Sources/OverlayRendering/A.swift").isEmpty)
     #expect(DependencyRule().lines(in: metal, at: "Tests/OverlayRenderingTests/A.swift").isEmpty)
+    let shader = "#include <metal_stdlib>"
+    #expect(DependencyRule().lines(in: shader, at: "Sources/OverlayModel/A.metal") == [1])
+    #expect(DependencyRule().lines(in: shader, at: "Sources/OverlayRendering/A.metal").isEmpty)
     let swiftUI = "import SwiftUI"
     #expect(DependencyRule().lines(in: swiftUI, at: "Sources/OverlayModel/A.swift") == [1])
     #expect(DependencyRule().lines(in: swiftUI, at: "Sources/OverlayInterface/A.swift").isEmpty)

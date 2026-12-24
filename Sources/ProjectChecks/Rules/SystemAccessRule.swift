@@ -52,7 +52,7 @@ struct SystemAccessRule: ProjectRule {
   func findings(in project: Project) -> [Finding] {
     project.files.flatMap { file -> [Finding] in
       guard !Self.freeFolders.contains(where: file.path.hasPrefix) else { return [] }
-      let code = file.swift?.code ?? []
+      let code = file.source?.code ?? []
       return code.indices.compactMap { index in
         message(at: index, in: code).map {
           Finding(path: file.path, position: code[index].position, message: $0)

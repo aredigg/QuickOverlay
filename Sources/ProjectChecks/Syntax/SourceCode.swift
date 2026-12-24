@@ -2,21 +2,21 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/// `SwiftFile` is the content of a Swift file, taken apart.
+/// `SourceCode` is the content of a file with Swift or Metal code, taken apart.
 ///
 /// ## Purpose
 ///
 /// Gives all rules the same view of a file, so that each file is read only once.
-struct SwiftFile: Sendable {
-  /// `Import` is one line that makes another module available.
+struct SourceCode: Sendable {
+  /// `Import` is one line that makes other code available.
   ///
   /// ## Purpose
   ///
-  /// Shows which modules and frameworks a file depends on.
+  /// Shows which modules, frameworks and other files a file depends on.
   struct Import: Sendable {
     /// `module` is the name of the imported module.
     ///
-    /// `String`. Such as `SwiftUI`.
+    /// `String`. Such as `SwiftUI`. In Metal, the name of the included file.
     let module: String
 
     /// `position` is where that name stands.

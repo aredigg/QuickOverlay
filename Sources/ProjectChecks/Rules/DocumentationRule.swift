@@ -16,14 +16,14 @@ struct DocumentationRule: ProjectRule {
   ///   not understand also gives a finding, because its documentation cannot be checked.
   func findings(in project: Project) -> [Finding] {
     project.files.flatMap { file -> [Finding] in
-      guard let swift = file.swift else { return [] }
-      return swift.unknownCode.map { position in
+      guard let source = file.source else { return [] }
+      return source.unknownCode.map { position in
         Finding(
           path: file.path,
           position: position,
-          message: "This code is not understood. Write it differently, or extend SwiftParser."
+          message: "This code is not understood. Write it differently, or extend its parser."
         )
-      } + swift.declarations.flatMap { findings(for: $0, in: file.path) }
+      } + source.declarations.flatMap { findings(for: $0, in: file.path) }
     }
   }
 

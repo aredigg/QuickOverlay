@@ -10,7 +10,7 @@ Run it in the folder of the project:
 swift run ProjectChecks
 ```
 
-It writes one line for each fault, in the same form as the compiler. The exit code is 0 if nothing is wrong, 1 if there are faults, and 2 if the project cannot be read. The program is not part of the app.
+All rules for code apply to Swift and to Metal. The program writes one line for each fault, in the same form as the compiler. The exit code is 0 if nothing is wrong, 1 if there are faults, and 2 if the project cannot be read. The program is not part of the app.
 
 | Rule | Finds |
 |---|---|
@@ -32,9 +32,10 @@ Create a type that follows ``ProjectRule``, write its tests, and add it to the l
 ### Limits
 
 - Swift code is read by a small parser of our own, because Apple's parser is a separate package. Code that it does not understand is reported, not skipped.
+- Metal code is read by another one. It knows structures, enumerations, constants and functions. Macros, templates and conditions are reported, because they could hide other code.
 - Unused code is found by name only. If two declarations share a name, use of one also protects the other.
 - Errors thrown when a property is read are not checked.
 - Direct access to files, the internet and the time is found by the names of the usual types. Apple's own frameworks, such as AVFoundation, open files themselves.
-- Metal files are checked for the license notice, but not for documentation.
+- A Metal function that starts a stage, such as `fragment`, counts as used if its name stands alone in a text. That is how Swift asks for it.
 
 **May import:** only Foundation.

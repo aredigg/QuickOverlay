@@ -17,6 +17,7 @@ struct ConstructRule: ProjectRule {
     return [
       "#available": old, "#unavailable": old, "@available": old,
       "@diagnose": silenced, "@preconcurrency": silenced, "@unchecked": silenced,
+      "#pragma": silenced, "maybe_unused": silenced,
       "Process": "The app does not start other programs. Use Apple's frameworks.",
     ]
   }()
@@ -27,7 +28,7 @@ struct ConstructRule: ProjectRule {
   /// - Returns: `[Finding]`. One for each place, in the order of the files.
   func findings(in project: Project) -> [Finding] {
     project.files.flatMap { file in
-      let code = file.swift?.code ?? []
+      let code = file.source?.code ?? []
       return code.indices.compactMap { index in
         message(at: index, in: code).map {
           Finding(path: file.path, position: code[index].position, message: $0)

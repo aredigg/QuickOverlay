@@ -34,6 +34,16 @@ import Testing
     #expect(ConstructRule().lines(in: "\n" + code) == [2])
   }
 
+  /// `warningsInMetalCannotBeSilenced(_:)` fails if Metal code can hide a warning.
+  ///
+  /// - Parameter code: `String`. One line that silences the compiler.
+  @Test(arguments: [
+    "#pragma clang diagnostic ignored \"-Wunused-variable\"", "[[maybe_unused]] float size = 1;",
+  ])
+  func warningsInMetalCannotBeSilenced(_ code: String) {
+    #expect(ConstructRule().lines(in: "\n" + code, at: "Sources/A/A.metal") == [2])
+  }
+
   /// `similarCodePasses(_:)` fails if correct code is mistaken for a shortcut.
   ///
   /// - Parameter code: `String`. One line without any forbidden construct.

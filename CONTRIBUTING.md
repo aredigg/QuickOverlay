@@ -151,6 +151,8 @@ import Testing
 | Methods that take time or change something | Say so |
 | Spelling | American in names and documentation, as in Apple's frameworks: `color`, `center`, `meters` |
 
+Metal code follows the same rules. A function is named with one underscore for each parameter, as in `` `ringDistance(_:_:)` ``, and the type is written as in the code, such as `` `constant Ring *`. ``
+
 These are not allowed: comments inside code, commented-out code, notes about later work, and documentation that only repeats the name. The only exceptions are the licence notice and the tools version line in `Package.swift`.
 
 Apple's formatter takes care of spaces and line breaks:

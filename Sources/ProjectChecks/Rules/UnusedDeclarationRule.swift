@@ -23,7 +23,7 @@ struct UnusedDeclarationRule: ProjectRule {
 
     /// `place` is where the name stands.
     ///
-    /// `Int`. A place in ``SwiftFile/code``.
+    /// `Int`. A place in ``SourceCode/code``.
     let place: Int
 
     /// `isTest` tells if the use is in a test.
@@ -77,6 +77,16 @@ struct UnusedDeclarationRule: ProjectRule {
     "UInt8", "UInt16", "UInt32", "UInt64",
   ]
 
+  /// `textMark` stands in front of names that are written in a text.
+  ///
+  /// `String`. A sign that no name can start with.
+  private static let textMark = "\""
+
+  /// `metalStages` holds the words that mark the functions that Swift can ask for by name.
+  ///
+  /// `Set<String>`. The name stands in a text, because Swift does not know Metal's functions.
+  private static let metalStages: Set<String> = ["fragment", "kernel", "vertex"]
+
   /// `findings(in:)` looks for names that appear only where they are declared.
   ///
   /// - Parameter project: `Project`. Everything that is checked.
@@ -84,14 +94,14 @@ struct UnusedDeclarationRule: ProjectRule {
   func findings(in project: Project) -> [Finding] {
     var uses: [String: [Use]] = [:]
     for (number, file) in project.files.enumerated() {
-      for (name, place) in file.swift.map(usedNames) ?? [] {
+      for (name, place) in file.source.map(usedNames) ?? [] {
         uses[name, default: []].append(Use(file: number, place: place, isTest: file.isTest))
       }
     }
     let conformances = conformances(in: project)
     return project.files.indices.flatMap { index in
       unused(
-        among: project.files[index].swift?.declarations ?? [],
+        among: project.files[index].source?.declarations ?? [],
         surroundings: Surroundings(file: index),
         in: project, uses: uses, conformances: conformances
       )
@@ -100,17 +110,19 @@ struct UnusedDeclarationRule: ProjectRule {
 
   /// `usedNames(in:)` lists the names that a file uses.
   ///
-  /// - Parameter file: `SwiftFile`. The file to look at.
-  /// - Returns: `[(name: String, place: Int)]`. Each name with its place in ``SwiftFile/code``.
+  /// - Parameter file: `SourceCode`. The file to look at.
+  /// - Returns: `[(name: String, place: Int)]`. Each name with its place in ``SourceCode/code``.
   ///   Labels in calls and Swift's own attributes are left out. Attributes of our own are types,
-  ///   so they start with a capital letter.
-  private func usedNames(in file: SwiftFile) -> [(name: String, place: Int)] {
+  ///   so they start with a capital letter. Texts are listed too, with a mark in front.
+  private func usedNames(in file: SourceCode) -> [(name: String, place: Int)] {
     var brackets: [Character] = []
     return file.code.enumerated().compactMap { place, token in
       switch token.kind {
       case .attribute:
         let name = plainName(token.text)
         return name.first?.isUppercase == true ? (name, place) : nil
+      case .text:
+        return (Self.textMark + token.text.dropFirst().dropLast(), place)
       case .word, .escapedWord:
         let isLabel = brackets.last == "(" && isBeforeColon(place, in: file.code)
         return isLabel || file.declaredNames.contains(place)
@@ -145,7 +157,7 @@ struct UnusedDeclarationRule: ProjectRule {
   /// - Returns: `[String: Set<String>]`. The key is the type. Names stand without their module.
   private func conformances(in project: Project) -> [String: Set<String>] {
     var found: [String: Set<String>] = [:]
-    var waiting = project.files.flatMap { $0.swift?.declarations ?? [] }
+    var waiting = project.files.flatMap { $0.source?.declarations ?? [] }
     while let declaration = waiting.popLast() {
       let types = declaration.inheritedTypes.map(plainName)
       found[plainName(declaration.name), default: []].formUnion(types)
@@ -179,7 +191,10 @@ struct UnusedDeclarationRule: ProjectRule {
     let protocols = conformances[plainName(surroundings.type?.name ?? "")] ?? []
     return declarations.flatMap { declaration -> [Finding] in
       let isPublic = isPublic(declaration, in: surroundings)
-      let others = (uses[declaration.name] ?? []).filter {
+      let isStage = !Self.metalStages.isDisjoint(
+        with: declaration.modifiers + declaration.attributes)
+      let name = isStage ? Self.textMark + declaration.name : declaration.name
+      let others = (uses[name] ?? []).filter {
         $0.file != surroundings.file || !declaration.extent.contains($0.place)
       }
       let isNeeded =

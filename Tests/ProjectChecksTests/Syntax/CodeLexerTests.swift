@@ -6,8 +6,8 @@ import Testing
 
 @testable import ProjectChecks
 
-/// `SwiftLexerTests` guards the border between code, texts and comments.
-@Suite struct SwiftLexerTests {
+/// `CodeLexerTests` guards the border between code, texts and comments.
+@Suite struct CodeLexerTests {
   /// `pieces(of:as:)` lists the pieces of one kind in a piece of code.
   ///
   /// - Parameters:
@@ -15,7 +15,7 @@ import Testing
   ///   - kind: `Token.Kind`. The kind to list.
   /// - Returns: `[String]`. The text of every piece of that kind, in order.
   private func pieces(of code: String, as kind: Token.Kind) -> [String] {
-    SwiftLexer.tokens(in: code).filter { $0.kind == kind }.map(\.text)
+    CodeLexer.tokens(in: code).filter { $0.kind == kind }.map(\.text)
   }
 
   /// `textIsNotCode(_:)` fails if words or comment marks inside a string are taken for code.
@@ -30,7 +30,7 @@ import Testing
     #""""#,
   ])
   func textIsNotCode(_ code: String) {
-    #expect(SwiftLexer.tokens(in: code).map(\.kind) == [.text])
+    #expect(CodeLexer.tokens(in: code).map(\.kind) == [.text])
   }
 
   /// `insertedCodeIsCode()` fails if code inside a string's insertions is overlooked.
@@ -92,7 +92,7 @@ import Testing
 
   /// `positionsSurviveTextsOverSeveralLines()` fails if findings would point to the wrong place.
   @Test func positionsSurviveTextsOverSeveralLines() throws {
-    let tokens = SwiftLexer.tokens(in: "let a = \"\"\"\n  one\n  \"\"\"; b\n  c.d")
+    let tokens = CodeLexer.tokens(in: "let a = \"\"\"\n  one\n  \"\"\"; b\n  c.d")
     let b = try #require(tokens.first { $0.text == "b" })
     #expect(b.position == SourcePosition(line: 3, column: 8))
     #expect(!b.isFirstOnLine)
@@ -111,6 +111,6 @@ import Testing
     "\"abc", "\"a \\(b", "/* open", "#\"abc\"", "\"\"\"\n abc", "`name", "#/ab", "/",
   ])
   func unfinishedCodeEnds(_ code: String) {
-    #expect(!SwiftLexer.tokens(in: code).isEmpty)
+    #expect(!CodeLexer.tokens(in: code).isEmpty)
   }
 }

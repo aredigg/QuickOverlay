@@ -17,7 +17,7 @@ struct ErrorRule: ProjectRule {
   func findings(in project: Project) -> [Finding] {
     project.files.flatMap { file -> [Finding] in
       guard !file.isTest, file.module != "ProjectChecks" else { return [] }
-      return findings(among: file.swift?.declarations ?? [], inPublicProtocol: false, in: file)
+      return findings(among: file.source?.declarations ?? [], inPublicProtocol: false, in: file)
     }
   }
 
@@ -25,8 +25,8 @@ struct ErrorRule: ProjectRule {
   ///
   /// - Parameters:
   ///   - declarations: `[Declaration]`. What to judge.
-  ///   - inPublicProtocol: `Bool`. `true` for what a public protocol asks for, which is as public as
-  ///     the protocol.
+  ///   - inPublicProtocol: `Bool`. `true` for what a public protocol asks for, which is as public
+  ///     as the protocol.
   ///   - file: `ProjectFile`. Where they stand.
   /// - Returns: `[Finding]`. In the order of the declarations.
   private func findings(

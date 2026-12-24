@@ -16,7 +16,7 @@ struct CommentRule: ProjectRule {
   func findings(in project: Project) -> [Finding] {
     project.files.flatMap { file in
       let noticeEnd = LicenseRule.linesAbove(in: file) + LicenseRule.notice.count
-      return (file.swift?.looseComments ?? [])
+      return (file.source?.looseComments ?? [])
         .filter { $0.position.line > noticeEnd }
         .map { comment in
           Finding(

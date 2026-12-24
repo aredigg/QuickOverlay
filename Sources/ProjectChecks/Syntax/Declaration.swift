@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/// `Declaration` is one thing that a Swift file declares, such as a type, a method or a property.
+/// `Declaration` is one thing that a file declares, such as a type, a method or a property.
 ///
 /// ## Purpose
 ///
@@ -137,7 +137,7 @@ struct Declaration: Sendable {
 
   /// `extent` is the range of code that belongs to the declaration.
   ///
-  /// `Range<Int>`. Places in ``SwiftFile/code``.
+  /// `Range<Int>`. Places in ``SourceCode/code``.
   var extent = 0..<0
 
   /// `fullName` is the name with its labels.

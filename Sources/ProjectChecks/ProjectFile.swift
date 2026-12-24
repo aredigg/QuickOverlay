@@ -6,7 +6,7 @@
 ///
 /// ## Purpose
 ///
-/// Gives the rules the path, the text and, for Swift files, the parts of the code.
+/// Gives the rules the path, the text and, for files with code, the parts of the code.
 struct ProjectFile: Sendable {
   /// `path` is where the file is.
   ///
@@ -18,12 +18,20 @@ struct ProjectFile: Sendable {
   /// `String`. Empty if the file is not text.
   let text: String
 
-  /// `swift` is the content of a Swift file, taken apart.
+  /// `source` is the content of a file with code, taken apart.
   ///
-  /// `SwiftFile?`. `nil` for all other files.
-  let swift: SwiftFile?
+  /// `SourceCode?`. `nil` for all other files.
+  let source: SourceCode?
 
-  /// `init(path:text:)` takes the file apart if it contains Swift.
+  /// `parsers` holds the parser for each language.
+  ///
+  /// `[String: any CodeParser.Type]`. The key is the ending of the file name. The project has no
+  /// other header files than those for Metal.
+  private static let parsers: [String: any CodeParser.Type] = [
+    "h": MetalParser.self, "metal": MetalParser.self, "swift": SwiftParser.self,
+  ]
+
+  /// `init(path:text:)` takes the file apart if it contains code.
   ///
   /// - Parameters:
   ///   - path: `String`. Where the file is, relative to the folder of the project.
@@ -31,13 +39,21 @@ struct ProjectFile: Sendable {
   init(path: String, text: String) {
     self.path = path
     self.text = text
-    swift = path.hasSuffix(".swift") ? SwiftParser.file(from: text) : nil
+    source = Self.parsers[Self.fileExtension(of: path)]?.file(from: text)
   }
 
   /// `fileExtension` is the ending of the file name.
   ///
   /// `String`. Without the dot. Empty if there is none.
   var fileExtension: String {
+    Self.fileExtension(of: path)
+  }
+
+  /// `fileExtension(of:)` finds the ending of a file name.
+  ///
+  /// - Parameter path: `String`. Where the file is.
+  /// - Returns: `String`. Without the dot. Empty if there is none.
+  private static func fileExtension(of path: String) -> String {
     let name = path.split(separator: "/").last ?? ""
     return name.contains(".") ? String(name.split(separator: ".").last ?? "") : ""
   }

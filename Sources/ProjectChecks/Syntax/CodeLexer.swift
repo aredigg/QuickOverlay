@@ -2,13 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/// `SwiftLexer` splits the text of a Swift file into tokens.
+/// `CodeLexer` splits the text of a file with Swift or Metal code into tokens.
 ///
 /// ## Purpose
 ///
-/// Finds the border between code, texts and comments, which every rule about Swift depends on.
-/// Code that is inserted into a string counts as code.
-struct SwiftLexer {
+/// Finds the border between code, texts and comments, which every rule about code depends on. Code
+/// that is inserted into a string counts as code. Metal needs no lexer of its own, because all of
+/// its texts, numbers, words and comments can also be read as Swift.
+struct CodeLexer {
   /// `Mark` remembers where a token starts.
   ///
   /// ## Purpose
@@ -70,17 +71,17 @@ struct SwiftLexer {
 
   /// `tokens(in:)` splits a text into its pieces.
   ///
-  /// - Parameter text: `String`. The whole content of a Swift file.
+  /// - Parameter text: `String`. The whole content of the file.
   /// - Returns: `[Token]`. All pieces in the order they are written.
   static func tokens(in text: String) -> [Token] {
-    var lexer = SwiftLexer(text: text)
+    var lexer = CodeLexer(text: text)
     lexer.readCode(insideText: false)
     return lexer.tokens
   }
 
   /// `init(text:)` prepares to read a file from its start.
   ///
-  /// - Parameter text: `String`. The whole content of a Swift file.
+  /// - Parameter text: `String`. The whole content of the file.
   private init(text: String) {
     source = Array(text.unicodeScalars)
   }

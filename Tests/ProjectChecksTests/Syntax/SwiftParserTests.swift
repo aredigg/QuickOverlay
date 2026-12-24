@@ -8,36 +8,6 @@ import Testing
 
 /// `SwiftParserTests` guards that no declaration is missed or misread.
 @Suite struct SwiftParserTests {
-  /// `outline(of:)` lists the declarations in a piece of code.
-  ///
-  /// - Parameter code: `String`. The Swift code to read.
-  /// - Returns: `String`. One line for each declaration, moved in for each level.
-  private func outline(of code: String) -> String {
-    let file = SwiftParser.file(from: code)
-    return lines(for: file.declarations, indent: "").joined(separator: "\n")
-  }
-
-  /// `lines(for:indent:)` describes declarations and their members.
-  ///
-  /// - Parameters:
-  ///   - declarations: `[Declaration]`. What to describe.
-  ///   - indent: `String`. What to put in front of each line.
-  /// - Returns: `[String]`. One line for each declaration.
-  private func lines(for declarations: [Declaration], indent: String) -> [String] {
-    declarations.flatMap { declaration in
-      var line = "\(indent)\(declaration.kind) \(declaration.fullName)"
-      for parameter in declaration.parameters {
-        line += " | \(parameter.name ?? "-"): \(parameter.type)"
-      }
-      if let thrown = declaration.thrownType { line += " throws \(thrown)" }
-      if let type = declaration.type { line += " -> \(type)" }
-      if !declaration.inheritedTypes.isEmpty {
-        line += " : " + declaration.inheritedTypes.joined(separator: ", ")
-      }
-      return [line] + lines(for: declaration.members, indent: indent + "  ")
-    }
-  }
-
   /// `everyKindIsFound()` fails if one sort of declaration is never checked.
   @Test func everyKindIsFound() {
     let code = """
@@ -58,7 +28,7 @@ import Testing
       extension Array<Int>.Index: Reader where Element == Int { func end() { } }
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         class Player : NSObject, Sendable
           property rate -> Double
           function make() -> Player
@@ -103,7 +73,7 @@ import Testing
       convenience init<S>(_ values: S) throws where S: Sequence<Int> { }
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         function plain()
         function pick(_:from:or:) | a: T | list: [String: Set<T>] | other: T? -> T?
         function run(_:) | work: (Int, String) async throws -> Void
@@ -129,7 +99,7 @@ import Testing
       }
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         extension Swift::Array : Swift::Sendable
           property first -> Foundation::Data
           property second
@@ -145,7 +115,7 @@ import Testing
       extension [String: Int]: Reader { var total: Int { 0 } }
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         extension [UInt8]
           function box() -> [UInt8]
         extension [String: Int] : Reader
@@ -175,7 +145,7 @@ import Testing
       let last = 1
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         property sum
         property names
         property size -> CGSize
@@ -206,7 +176,7 @@ import Testing
       }
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         enumeration Message : Int
           enumerationCase start
           enumerationCase stop
@@ -232,7 +202,7 @@ import Testing
       }
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         protocol Source : AnyObject
           property name -> String
           property all -> [Self]
@@ -259,7 +229,7 @@ import Testing
       func end() { }
       """
     #expect(
-      outline(of: code) == """
+      SwiftParser.file(from: code).outline == """
         function mac()
         function phone()
         property other
@@ -276,7 +246,7 @@ import Testing
         struct Hidden { let x = 1 }
       }
       """
-    #expect(outline(of: code) == "function outer()")
+    #expect(SwiftParser.file(from: code).outline == "function outer()")
   }
 
   /// `documentationBelongsToWhatIsDirectlyBelow()` fails if documentation is lost or misplaced.

@@ -26,6 +26,23 @@ import Testing
     #expect(CommentRule().lines(in: code) == [5, 7, 9, 11])
   }
 
+  /// `commentsInMetalAreFound()` fails if a comment can hide in code for the graphics processor.
+  @Test func commentsInMetalAreFound() {
+    let code =
+      LicenseRule.notice.joined(separator: "\n") + """
+
+        #include <metal_stdlib>
+        /// `half_pi` is documented.
+        constant float half_pi = 1.57; // why
+        float twice(float value) {
+          /* explains the next line */
+          return value * 2 /* and this one */;
+        }
+        """
+    #expect(CommentRule().lines(in: code, at: "Sources/A/A.metal") == [6, 8, 9])
+    #expect(CommentRule().lines(in: code, at: "Sources/A/A.h") == [6, 8, 9])
+  }
+
   /// `noticeAndToolsVersionPass()` fails if comments that must exist are reported.
   @Test func noticeAndToolsVersionPass() {
     let notice = LicenseRule.notice.joined(separator: "\n")

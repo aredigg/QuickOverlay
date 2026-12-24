@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 24 December 2026. Phases 0, 1 and 2 are done. No question is open.
+**Status:** 25 December 2026. Phases 0, 1 and 2 are done, and phase 3 has begun. No question is open.
 
 **Contents**
 
@@ -948,7 +948,7 @@ The commands are in [CONTRIBUTING.md](CONTRIBUTING.md#checks). All of them must 
 
 - The version is changed when the first item of a phase is started. `ProjectChecks` finds it if this is forgotten.
 - The app shows the word in the second column behind the number, for example "0.1.1 Pre-release" and "1.0.0 Alpha".
-- Apple allows only digits and full stops in an app's version. The number is therefore stored in Apple's field, and the word in a field of our own ([D11](#28-decisions)).
+- Apple allows only digits and full stops in an app's version. The number therefore never has letters. It is stored in Apple's field, and the word in a field of our own ([D11](#28-decisions)). The letters in the first column are used in the names of the downloads.
 
 ---
 
@@ -1071,7 +1071,7 @@ Answered on 23 and 24 December 2026.
 | **D8** | Which languages does the app have? | English first, more later |
 | **D9** | Which branch does the work go to? | `development`. See [22.4](#224-branches). |
 | **D10** | Are Norwegian maps from Kartverket offered? | Not now, perhaps later. The app is for the whole world, so the standard map sources must cover the whole world. |
-| **D11** | Where are the letters in versions such as 1.0.0a stored? Apple allows only digits and full stops in its version field, and the App Store refuses anything else. | Apple's field holds the number, such as 1.0.0. A field of our own holds the word that is shown behind it: `alpha`, `beta`, `release candidate` or `release`. |
+| **D11** | Where are the letters in versions such as 1.0.0a stored? Apple allows only digits and full stops in its version field, and the App Store refuses anything else. | Apple's field holds the number, such as 1.0.0. A field of our own holds the word that is shown behind it: `Pre-release` before 1.0.0, then `alpha`, `beta`, `release candidate` or `release`. |
 
 ---
 

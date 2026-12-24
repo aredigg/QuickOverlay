@@ -7,26 +7,8 @@
 /// ## Purpose
 ///
 /// Connects each declaration with its documentation, its parameters and its types. It reads only
-/// what stands outside of method bodies. Code that it does not understand is reported, so that
-/// nothing escapes the checks in silence.
-struct SwiftParser {
-  /// `Name` is a name together with its place.
-  ///
-  /// ## Purpose
-  ///
-  /// Carries both from the moment the name is read until the declaration is complete.
-  private struct Name {
-    /// `text` is the name.
-    ///
-    /// `String`. Without backticks.
-    let text: String
-
-    /// `position` is where it stands.
-    ///
-    /// `SourcePosition`. The first character of the name.
-    let position: SourcePosition
-  }
-
+/// what stands outside of method bodies.
+struct SwiftParser: CodeParser {
   /// `CommaMeaning` tells what a comma after a value stands for.
   ///
   /// ## Purpose
@@ -83,151 +65,17 @@ struct SwiftParser {
     "struct": .structure,
   ]
 
-  /// `code` holds the file without its comments.
+  /// `reader` is the way through the code.
   ///
-  /// `[Token]`. In the order they are written.
-  private let code: [Token]
-
-  /// `comments` holds the comments in front of each piece of code.
-  ///
-  /// `[[Token]]`. One entry for each place in ``code``, and one for the end of the file.
-  private let comments: [[Token]]
-
-  /// `place` is the piece of code that is read next.
-  ///
-  /// `Int`. A place in ``code``.
-  private var place = 0
-
-  /// `imports` holds the imports found so far.
-  ///
-  /// `[SwiftFile.Import]`. In the order they are written.
-  private var imports: [SwiftFile.Import] = []
-
-  /// `declaredNames` marks the names that belong to declarations.
-  ///
-  /// `Set<Int>`. Places in ``code``.
-  private var declaredNames: Set<Int> = []
-
-  /// `documentedLines` marks the lines with documentation that belongs to a declaration.
-  ///
-  /// `Set<Int>`. Line numbers.
-  private var documentedLines: Set<Int> = []
-
-  /// `unknownCode` marks code that was not understood.
-  ///
-  /// `[SourcePosition]`. In the order it is written.
-  private var unknownCode: [SourcePosition] = []
-
-  /// `file(from:)` takes the text of a Swift file apart.
-  ///
-  /// - Parameter text: `String`. The whole content of the file.
-  /// - Returns: `SwiftFile`. The parts of the file.
-  static func file(from text: String) -> SwiftFile {
-    var parser = SwiftParser(tokens: SwiftLexer.tokens(in: text))
-    var declarations = parser.readDeclarations()
-    while let surplus = parser.current {
-      parser.unknownCode.append(surplus.position)
-      parser.place += 1
-      declarations += parser.readDeclarations()
-    }
-    return SwiftFile(
-      code: parser.code,
-      imports: parser.imports,
-      declarations: declarations,
-      declaredNames: parser.declaredNames,
-      looseComments: parser.comments.joined().filter { comment in
-        comment.kind != .documentation || !comment.isFirstOnLine
-          || !parser.documentedLines.contains(comment.position.line)
-      },
-      unknownCode: parser.unknownCode
-    )
-  }
-
-  /// `init(tokens:)` separates code and comments.
-  ///
-  /// - Parameter tokens: `[Token]`. All pieces of the file.
-  private init(tokens: [Token]) {
-    var code: [Token] = []
-    var comments: [[Token]] = [[]]
-    for token in tokens {
-      if token.kind == .documentation || token.kind == .comment {
-        comments[code.count].append(token)
-      } else {
-        code.append(token)
-        comments.append([])
-      }
-    }
-    self.code = code
-    self.comments = comments
-  }
-
-  /// `current` is the piece of code that is read next.
-  ///
-  /// `Token?`. `nil` at the end of the file.
-  private var current: Token? {
-    place < code.count ? code[place] : nil
-  }
-
-  /// `isNext(_:)` tells if a certain operator or punctuation mark comes next.
-  ///
-  /// - Parameter symbol: `String`. The operator or mark.
-  /// - Returns: `Bool`. `false` if the same text stands inside a string.
-  private func isNext(_ symbol: String) -> Bool {
-    current?.kind == .symbol && current?.text == symbol
-  }
-
-  /// `isName(at:)` tells if a word stands at a place.
-  ///
-  /// - Parameter place: `Int`. A place in ``code``, or a place after its end.
-  /// - Returns: `Bool`. `true` for words with and without backticks.
-  private func isName(at place: Int) -> Bool {
-    place < code.count && (code[place].kind == .word || code[place].kind == .escapedWord)
-  }
-
-  /// `isSymbol(_:at:)` tells if one of several marks stands at a place.
-  ///
-  /// - Parameters:
-  ///   - symbols: `Set<String>`. The operators or marks to look for.
-  ///   - place: `Int`. A place in ``code``, or a place after its end.
-  /// - Returns: `Bool`. `true` if one of them stands there.
-  private func isSymbol(_ symbols: Set<String>, at place: Int) -> Bool {
-    place < code.count && code[place].kind == .symbol && symbols.contains(code[place].text)
-  }
-
-  /// `bracketChange(at:)` tells if a bracket opens or closes at a place.
-  ///
-  /// - Parameter place: `Int`. A place in ``code``.
-  /// - Returns: `Int`. 1 if one opens, -1 if one closes, and 0 for everything else.
-  private func bracketChange(at place: Int) -> Int {
-    guard code[place].kind == .symbol else { return 0 }
-    return switch code[place].text.last {
-    case "(", "[", "{": 1
-    case ")", "]", "}": -1
-    default: 0
-    }
-  }
-
-  /// `angleChange(at:)` counts angle brackets, which surround generic types.
-  ///
-  /// - Parameter place: `Int`. A place in ``code``.
-  /// - Returns: `Int`. How many open minus how many close. The arrow `->` does not count.
-  private func angleChange(at place: Int) -> Int {
-    guard code[place].kind == .symbol, code[place].text != "->" else { return 0 }
-    return code[place].text.reduce(0) { sum, character in
-      switch character {
-      case "<": sum + 1
-      case ">": sum - 1
-      default: sum
-      }
-    }
-  }
+  /// `CodeReader`. Also keeps what was found.
+  var reader: CodeReader
 
   /// `startsDeclaration(at:)` tells if a new declaration can start at a place.
   ///
   /// - Parameter place: `Int`. A place in ``code``.
   /// - Returns: `Bool`. `false` for words such as `package` when they are used as a name.
   private func startsDeclaration(at place: Int) -> Bool {
-    let token = code[place]
+    let token = reader.code[place]
     switch token.kind {
     case .attribute:
       return true
@@ -236,70 +84,34 @@ struct SwiftParser {
     case .word where Self.reservedWords.contains(token.text):
       return true
     case .word where Self.modifiers.contains(token.text) || token.text == "actor":
-      guard place + 1 < code.count else { return false }
-      let next = code[place + 1]
-      let isPartOfIt = next.kind == .attribute || isName(at: place + 1)
+      guard place + 1 < reader.code.count else { return false }
+      let next = reader.code[place + 1]
+      let isPartOfIt = next.kind == .attribute || reader.isName(at: place + 1)
       return (isPartOfIt && !next.isFirstOnLine) || (next.text == "(" && next.followsDirectly)
     default:
       return false
     }
   }
 
-  /// `documentation(before:)` finds the documentation directly above a place.
-  ///
-  /// - Parameter place: `Int`. Where a declaration starts.
-  /// - Returns: `[Token]`. One comment for each line, from top to bottom. Empty if there is an
-  ///   empty line in between.
-  private func documentation(before place: Int) -> [Token] {
-    var line = code[place].position.line
-    var found: [Token] = []
-    for comment in comments[place].reversed() {
-      line -= 1
-      guard comment.kind == .documentation, comment.isFirstOnLine, comment.position.line == line
-      else { break }
-      found.append(comment)
-    }
-    return found.reversed()
-  }
-
-  /// `takeName()` reads a name and marks it as declared here.
-  ///
-  /// - Returns: `Name?`. The name, or `nil` if none comes next.
-  private mutating func takeName() -> Name? {
-    guard let token = current, isName(at: place) || token.kind == .symbol else { return nil }
-    declaredNames.insert(place)
-    place += 1
-    return Name(text: token.text, position: token.position)
-  }
-
-  /// `skipGroup()` moves past a pair of brackets and everything inside.
-  private mutating func skipGroup() {
-    var depth = 0
-    repeat {
-      depth += bracketChange(at: place)
-      place += 1
-    } while depth > 0 && place < code.count
-  }
-
   /// `skipGenerics()` moves past generic parameters, if there are any.
   private mutating func skipGenerics() {
-    guard isSymbol(["<", "?<", "!<"], at: place) else { return }
+    guard reader.isSymbol(["<", "?<", "!<"], at: reader.place) else { return }
     var depth = 0
     repeat {
-      depth += angleChange(at: place)
-      place += 1
-    } while depth > 0 && place < code.count
+      depth += reader.angleChange(at: reader.place)
+      reader.place += 1
+    } while depth > 0 && reader.place < reader.code.count
   }
 
   /// `skipConditions()` moves past a `where` clause, if there is one.
   private mutating func skipConditions() {
-    guard current?.kind == .word, current?.text == "where" else { return }
-    place += 1
-    while let token = current, !isSymbol(["{", "}", ";"], at: place) {
-      if token.isFirstOnLine && startsDeclaration(at: place) {
+    guard reader.current?.kind == .word, reader.current?.text == "where" else { return }
+    reader.place += 1
+    while let token = reader.current, !reader.isSymbol(["{", "}", ";"], at: reader.place) {
+      if token.isFirstOnLine && startsDeclaration(at: reader.place) {
         return
       }
-      place += 1
+      reader.place += 1
     }
   }
 
@@ -307,20 +119,20 @@ struct SwiftParser {
   ///
   /// - Parameter comma: `CommaMeaning`. When a comma ends the value.
   private mutating func skipValue(comma: CommaMeaning) {
-    let first = place
-    while let token = current, !isSymbol([")", "]", "}", ";"], at: place) {
-      if isNext(",") && endsValue(comma, next: place + 1) {
+    let first = reader.place
+    while let token = reader.current, !reader.isSymbol([")", "]", "}", ";"], at: reader.place) {
+      if reader.isNext(",") && endsValue(comma, next: reader.place + 1) {
         return
       }
-      if place > first && token.isFirstOnLine
-        && (startsDeclaration(at: place) || startsStatement(at: place))
+      if reader.place > first && token.isFirstOnLine
+        && (startsDeclaration(at: reader.place) || startsStatement(at: reader.place))
       {
         return
       }
-      if bracketChange(at: place) > 0 {
-        skipGroup()
+      if reader.bracketChange(at: reader.place) > 0 {
+        reader.skipGroup()
       } else {
-        place += 1
+        reader.place += 1
       }
     }
   }
@@ -331,16 +143,16 @@ struct SwiftParser {
   /// - Returns: `Bool`. `true` if the value above is complete and a new name, number or text
   ///   follows.
   private func startsStatement(at place: Int) -> Bool {
-    let previous = code[place - 1]
+    let previous = reader.code[place - 1]
     let isComplete =
       switch previous.kind {
       case .word: !Self.wordsInsideValues.contains(previous.text)
-      case .symbol: bracketChange(at: place - 1) < 0
+      case .symbol: reader.bracketChange(at: place - 1) < 0
       default: true
       }
     let isNew =
-      switch code[place].kind {
-      case .word: !Self.wordsInsideValues.contains(code[place].text)
+      switch reader.code[place].kind {
+      case .word: !Self.wordsInsideValues.contains(reader.code[place].text)
       case .symbol: false
       default: true
       }
@@ -357,8 +169,8 @@ struct SwiftParser {
     switch comma {
     case .nextCase: true
     case .nextParameter:
-      labelCount(at: next) > 0 || code[min(next, code.count - 1)].kind == .attribute
-    case .nextProperty: isName(at: next) && isSymbol([":", "="], at: next + 1)
+      labelCount(at: next) > 0 || reader.code[min(next, reader.code.count - 1)].kind == .attribute
+    case .nextProperty: reader.isName(at: next) && reader.isSymbol([":", "="], at: next + 1)
     }
   }
 
@@ -367,33 +179,33 @@ struct SwiftParser {
   /// - Parameter place: `Int`. Where the parameter starts.
   /// - Returns: `Int`. 1 or 2, or 0 if only a type stands there.
   private func labelCount(at place: Int) -> Int {
-    guard isName(at: place) else { return 0 }
-    if isSymbol([":"], at: place + 1) {
+    guard reader.isName(at: place) else { return 0 }
+    if reader.isSymbol([":"], at: place + 1) {
       return 1
     }
-    return isName(at: place + 1) && isSymbol([":"], at: place + 2) ? 2 : 0
+    return reader.isName(at: place + 1) && reader.isSymbol([":"], at: place + 2) ? 2 : 0
   }
 
   /// `skipAttribute()` moves past an attribute and its arguments.
   private mutating func skipAttribute() {
-    place += 1
-    if current?.followsDirectly == true {
+    reader.place += 1
+    if reader.current?.followsDirectly == true {
       skipGenerics()
     }
-    if isNext("("), current?.followsDirectly == true {
-      skipGroup()
+    if reader.isNext("("), reader.current?.followsDirectly == true {
+      reader.skipGroup()
     }
   }
 
   /// `skipDirective()` moves past a condition, or past a macro and its content.
   private mutating func skipDirective() {
-    let isCondition = current.map { Self.conditions.contains($0.text) } ?? false
-    place += 1
-    while let token = current, !token.isFirstOnLine {
-      if !isCondition && bracketChange(at: place) > 0 {
-        skipGroup()
+    let isCondition = reader.current.map { Self.conditions.contains($0.text) } ?? false
+    reader.place += 1
+    while let token = reader.current, !token.isFirstOnLine {
+      if !isCondition && reader.bracketChange(at: reader.place) > 0 {
+        reader.skipGroup()
       } else {
-        place += 1
+        reader.place += 1
       }
     }
   }
@@ -402,23 +214,23 @@ struct SwiftParser {
   ///
   /// - Returns: `String`. The type with single spaces and without attributes.
   private mutating func readType() -> String {
-    let first = place
+    let first = reader.place
     var text = ""
     var depth = 0
-    while let token = current {
-      if depth == 0 && endsType(token, isFirst: place == first) {
+    while let token = reader.current {
+      if depth == 0 && endsType(token, isFirst: reader.place == first) {
         break
       }
       if token.kind == .attribute {
         skipAttribute()
         continue
       }
-      depth += bracketChange(at: place) + angleChange(at: place)
+      depth += reader.bracketChange(at: reader.place) + reader.angleChange(at: reader.place)
       if !text.isEmpty && !token.followsDirectly {
         text += " "
       }
       text += token.text
-      place += 1
+      reader.place += 1
     }
     return text
   }
@@ -442,13 +254,13 @@ struct SwiftParser {
   /// `readDeclarations()` reads everything up to the end of a type or the file.
   ///
   /// - Returns: `[Declaration]`. In the order they are written.
-  private mutating func readDeclarations() -> [Declaration] {
+  mutating func readDeclarations() -> [Declaration] {
     var found: [Declaration] = []
-    while let token = current, !isNext("}") {
+    while let token = reader.current, !reader.isNext("}") {
       if token.kind == .directive {
         skipDirective()
-      } else if isNext(";") {
-        place += 1
+      } else if reader.isNext(";") {
+        reader.place += 1
       } else {
         found += readDeclaration()
       }
@@ -461,15 +273,14 @@ struct SwiftParser {
   /// - Returns: `[Declaration]`. Documentation belongs to the first one. Empty for an import and
   ///   for unknown code.
   private mutating func readDeclaration() -> [Declaration] {
-    let start = place
-    let documentation = documentation(before: start)
+    let start = reader.place
     var attributes: [String] = []
     var modifiers: [String] = []
-    while let token = current {
+    while let token = reader.current {
       if token.kind == .attribute {
         attributes.append(
           String(token.text.drop { $0 == "@" }.split { ".:".contains($0) }.last ?? ""))
-      } else if isModifier(at: place) {
+      } else if isModifier(at: reader.place) {
         modifiers.append(token.text)
       } else {
         break
@@ -477,17 +288,16 @@ struct SwiftParser {
       skipAttribute()
     }
     guard var found = readAfterModifiers() else {
-      skipUnknownCode(from: start)
+      reader.skipUnknownCode(from: start)
       return []
     }
     for index in found.indices {
       found[index].attributes = attributes
       found[index].modifiers = modifiers
-      found[index].extent = start..<min(place, code.count)
+      found[index].extent = start..<min(reader.place, reader.code.count)
     }
     if !found.isEmpty {
-      found[0].documentation = documentation.map { String($0.text.dropFirst(3)) }
-      documentedLines.formUnion(documentation.map(\.position.line))
+      found[0].documentation = reader.takeDocumentation(before: start)
     }
     return found
   }
@@ -497,35 +307,20 @@ struct SwiftParser {
   /// - Parameter place: `Int`. A place in ``code``.
   /// - Returns: `Bool`. `true` for `class` only when a member follows, as in `class func`.
   private func isModifier(at place: Int) -> Bool {
-    guard code[place].kind == .word else { return false }
-    if code[place].text == "class", isName(at: place + 1) {
-      let next = code[place + 1].text
+    guard reader.code[place].kind == .word else { return false }
+    if reader.code[place].text == "class", reader.isName(at: place + 1) {
+      let next = reader.code[place + 1].text
       return ["func", "var", "let", "subscript"].contains(next) || Self.modifiers.contains(next)
     }
-    return Self.modifiers.contains(code[place].text)
-  }
-
-  /// `skipUnknownCode(from:)` reports code that was not understood and moves to the next line.
-  ///
-  /// - Parameter start: `Int`. Where the code starts.
-  private mutating func skipUnknownCode(from start: Int) {
-    unknownCode.append(code[start].position)
-    place = max(place, start + 1)
-    while let token = current, !token.isFirstOnLine, !isNext("}") {
-      if bracketChange(at: place) > 0 {
-        skipGroup()
-      } else {
-        place += 1
-      }
-    }
+    return Self.modifiers.contains(reader.code[place].text)
   }
 
   /// `readAfterModifiers()` reads the keyword and the rest of a declaration.
   ///
   /// - Returns: `[Declaration]?`. Empty for an import, and `nil` for unknown code.
   private mutating func readAfterModifiers() -> [Declaration]? {
-    guard let keyword = current, keyword.kind == .word else { return nil }
-    place += 1
+    guard let keyword = reader.current, keyword.kind == .word else { return nil }
+    reader.place += 1
     switch keyword.text {
     case "import":
       return readImport()
@@ -542,7 +337,9 @@ struct SwiftParser {
     case "extension":
       return readExtension()
     default:
-      guard let kind = Self.typeKinds[keyword.text], let name = takeName() else { return nil }
+      guard let kind = Self.typeKinds[keyword.text], let name = reader.takeName() else {
+        return nil
+      }
       return readMembers(of: Declaration(kind: kind, name: name.text, position: name.position))
     }
   }
@@ -551,14 +348,14 @@ struct SwiftParser {
   ///
   /// - Returns: `[Declaration]?`. Always empty, or `nil` if the name is missing.
   private mutating func readImport() -> [Declaration]? {
-    if isName(at: place + 1) && !code[place + 1].isFirstOnLine {
-      place += 1
+    if reader.isName(at: reader.place + 1) && !reader.code[reader.place + 1].isFirstOnLine {
+      reader.place += 1
     }
-    guard let module = current, isName(at: place) else { return nil }
-    imports.append(SwiftFile.Import(module: module.text, position: module.position))
-    place += 1
-    while let token = current, !token.isFirstOnLine, !isNext(";") {
-      place += 1
+    guard let module = reader.current, reader.isName(at: reader.place) else { return nil }
+    reader.imports.append(SourceCode.Import(module: module.text, position: module.position))
+    reader.place += 1
+    while let token = reader.current, !token.isFirstOnLine, !reader.isNext(";") {
+      reader.place += 1
     }
     return []
   }
@@ -567,8 +364,8 @@ struct SwiftParser {
   ///
   /// - Returns: `[Declaration]?`. One function, or `nil` if the name is missing.
   private mutating func readFunction() -> [Declaration]? {
-    let isOperator = current?.kind == .symbol
-    guard let name = takeName() else { return nil }
+    let isOperator = reader.current?.kind == .symbol
+    guard let name = reader.takeName() else { return nil }
     var function = Declaration(kind: .function, name: name.text, position: name.position)
     readSignature(of: &function, namesAreLabels: !isOperator)
     return [function]
@@ -582,8 +379,8 @@ struct SwiftParser {
     let kinds: [String: Declaration.Kind] = ["init": .initializer, "deinit": .deinitializer]
     var found = Declaration(
       kind: kinds[keyword.text] ?? .subscript, name: keyword.text, position: keyword.position)
-    if isSymbol(["?", "!"], at: place) {
-      place += 1
+    if reader.isSymbol(["?", "!"], at: reader.place) {
+      reader.place += 1
     }
     readSignature(of: &found, namesAreLabels: found.kind != .subscript)
     return [found]
@@ -598,24 +395,24 @@ struct SwiftParser {
   private mutating func readSignature(of declaration: inout Declaration, namesAreLabels: Bool) {
     skipGenerics()
     declaration.parameters = readParameters(namesAreLabels: namesAreLabels)
-    while let word = current, ["async", "throws", "rethrows"].contains(word.text) {
-      place += 1
+    while let word = reader.current, ["async", "throws", "rethrows"].contains(word.text) {
+      reader.place += 1
       if word.text == "throws" {
         declaration.thrownType = "any Error"
-        if isNext("(") {
-          place += 1
+        if reader.isNext("(") {
+          reader.place += 1
           declaration.thrownType = readType()
-          place += 1
+          reader.place += 1
         }
       }
     }
-    if isNext("->") {
-      place += 1
+    if reader.isNext("->") {
+      reader.place += 1
       declaration.type = readType()
     }
     skipConditions()
-    if isNext("{") {
-      skipGroup()
+    if reader.isNext("{") {
+      reader.skipGroup()
     }
   }
 
@@ -624,27 +421,27 @@ struct SwiftParser {
   /// - Parameter namesAreLabels: `Bool`. `true` if the caller writes a parameter's only name.
   /// - Returns: `[Declaration.Parameter]`. Empty if there are none.
   private mutating func readParameters(namesAreLabels: Bool) -> [Declaration.Parameter] {
-    guard isNext("(") else { return [] }
-    place += 1
+    guard reader.isNext("(") else { return [] }
+    reader.place += 1
     var found: [Declaration.Parameter] = []
-    while let token = current, !isNext(")") {
-      let start = place
+    while let token = reader.current, !reader.isNext(")") {
+      let start = reader.place
       if token.kind == .attribute {
         skipAttribute()
         continue
       }
-      let count = labelCount(at: place)
-      let names = code[place..<(place + count)].map(\.text)
-      declaredNames.formUnion(place..<(place + count))
-      place += count > 0 ? count + 1 : 0
+      let count = labelCount(at: reader.place)
+      let names = reader.code[reader.place..<(reader.place + count)].map(\.text)
+      reader.declaredNames.formUnion(reader.place..<(reader.place + count))
+      reader.place += count > 0 ? count + 1 : 0
       let type = readType()
-      if isNext("=") {
+      if reader.isNext("=") {
         skipValue(comma: .nextParameter)
       }
-      if isNext(",") {
-        place += 1
+      if reader.isNext(",") {
+        reader.place += 1
       }
-      place = max(place, start + 1)
+      reader.place = max(reader.place, start + 1)
       found.append(
         Declaration.Parameter(
           label: count == 2 || namesAreLabels ? names.first ?? "_" : "_",
@@ -652,7 +449,7 @@ struct SwiftParser {
           type: type
         ))
     }
-    place += 1
+    reader.place += 1
     return found
   }
 
@@ -662,46 +459,46 @@ struct SwiftParser {
   private mutating func readProperties() -> [Declaration]? {
     var found: [Declaration] = []
     repeat {
-      place += found.isEmpty ? 0 : 1
+      reader.place += found.isEmpty ? 0 : 1
       let names = takePattern()
       guard !names.isEmpty else { return nil }
       var type: String?
-      if isNext(":") {
-        place += 1
+      if reader.isNext(":") {
+        reader.place += 1
         type = readType()
       }
-      if isNext("=") {
+      if reader.isNext("=") {
         skipValue(comma: .nextProperty)
       }
-      if isNext("{") {
-        skipGroup()
+      if reader.isNext("{") {
+        reader.skipGroup()
       }
       for name in names {
         var property = Declaration(kind: .property, name: name.text, position: name.position)
         property.type = type
         found.append(property)
       }
-    } while isNext(",")
+    } while reader.isNext(",")
     return found
   }
 
   /// `takePattern()` reads the name of a property, or several names in parentheses.
   ///
-  /// - Returns: `[Name]`. Empty if there is no name.
-  private mutating func takePattern() -> [Name] {
-    guard isNext("(") else {
-      return isName(at: place) ? takeName().map { [$0] } ?? [] : []
+  /// - Returns: `[CodeReader.Name]`. Empty if there is no name.
+  private mutating func takePattern() -> [CodeReader.Name] {
+    guard reader.isNext("(") else {
+      return reader.isName(at: reader.place) ? reader.takeName().map { [$0] } ?? [] : []
     }
-    var names: [Name] = []
-    place += 1
-    while current != nil && !isNext(")") {
-      if isName(at: place), let name = takeName() {
+    var names: [CodeReader.Name] = []
+    reader.place += 1
+    while reader.current != nil && !reader.isNext(")") {
+      if reader.isName(at: reader.place), let name = reader.takeName() {
         names.append(name)
       } else {
-        place += 1
+        reader.place += 1
       }
     }
-    place += 1
+    reader.place += 1
     return names
   }
 
@@ -711,15 +508,15 @@ struct SwiftParser {
   private mutating func readCases() -> [Declaration]? {
     var found: [Declaration] = []
     repeat {
-      place += found.isEmpty ? 0 : 1
-      guard isName(at: place), let name = takeName() else { return nil }
+      reader.place += found.isEmpty ? 0 : 1
+      guard reader.isName(at: reader.place), let name = reader.takeName() else { return nil }
       var item = Declaration(kind: .enumerationCase, name: name.text, position: name.position)
       item.parameters = readParameters(namesAreLabels: true)
-      if isNext("=") {
+      if reader.isNext("=") {
         skipValue(comma: .nextCase)
       }
       found.append(item)
-    } while isNext(",")
+    } while reader.isNext(",")
     return found
   }
 
@@ -728,14 +525,14 @@ struct SwiftParser {
   /// - Parameter keyword: `Token`. The word it starts with.
   /// - Returns: `[Declaration]?`. One declaration, or `nil` if the name is missing.
   private mutating func readTypeName(_ keyword: Token) -> [Declaration]? {
-    guard isName(at: place), let name = takeName() else { return nil }
+    guard reader.isName(at: reader.place), let name = reader.takeName() else { return nil }
     var found = Declaration(
       kind: keyword.text == "typealias" ? .typeAlias : .associatedType, name: name.text,
       position: name.position)
     skipGenerics()
     found.inheritedTypes = readInheritedTypes()
-    if isNext("=") {
-      place += 1
+    if reader.isNext("=") {
+      reader.place += 1
       found.type = readType()
     }
     skipConditions()
@@ -746,12 +543,12 @@ struct SwiftParser {
   ///
   /// - Returns: `[String]`. Empty if there is no colon.
   private mutating func readInheritedTypes() -> [String] {
-    guard isNext(":") else { return [] }
+    guard reader.isNext(":") else { return [] }
     var types: [String] = []
     repeat {
-      place += 1
+      reader.place += 1
       types.append(readType())
-    } while isNext(",")
+    } while reader.isNext(",")
     return types
   }
 
@@ -759,10 +556,12 @@ struct SwiftParser {
   ///
   /// - Returns: `[Declaration]?`. One extension, or `nil` if the type is missing.
   private mutating func readExtension() -> [Declaration]? {
-    guard let first = current, isName(at: place) || isNext("[") else { return nil }
-    let start = place
+    guard let first = reader.current, reader.isName(at: reader.place) || reader.isNext("[") else {
+      return nil
+    }
+    let start = reader.place
     let name = readType()
-    declaredNames.formUnion(start..<place)
+    reader.declaredNames.formUnion(start..<reader.place)
     return readMembers(of: Declaration(kind: .extension, name: name, position: first.position))
   }
 
@@ -775,10 +574,10 @@ struct SwiftParser {
     skipGenerics()
     declaration.inheritedTypes = readInheritedTypes()
     skipConditions()
-    guard isNext("{") else { return nil }
-    place += 1
+    guard reader.isNext("{") else { return nil }
+    reader.place += 1
     declaration.members = readDeclarations()
-    place += 1
+    reader.place += 1
     return [declaration]
   }
 }
