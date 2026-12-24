@@ -24,16 +24,18 @@ extension GPMFEntry {
   ///
   /// - Returns: `GPMFEntry`. The same as if the camera had not packed it. An entry that is not
   ///   packed stays the same.
-  /// - Throws: `FileError`. `damaged` if the packing does not fit to the number of readings. Also
-  ///   if a reading has three, five or more bytes for as many axes. GoPro's writer and reader
-  ///   disagree about them, and no camera is known to write them.
+  /// - Throws: `FileError`. `damaged` if the packing does not fit to the number of readings, or if
+  ///   there are more than a piece of telemetry can have. Also if a reading has three, five or more
+  ///   bytes for as many axes. GoPro's writer and reader disagree about them, and no camera is
+  ///   known to write them.
   func unpacked() throws(FileError) -> GPMFEntry {
     guard type == .compressed else { return self }
     let letter = Unicode.Scalar(try content.number(at: 0, as: UInt8.self))
     let size = Int(try content.number(at: 1, as: UInt8.self))
     let count = Int(try content.number(at: 2, as: UInt16.self))
     guard let type = GPMFType(rawValue: Character(letter)), type.isValue, type.width <= 4,
-      size == 1 || size > 0 && size % 2 == 0, count > 0
+      count > 0, size > 0, size == 1 ? type.width == 1 : size % 2 == 0,
+      size * count <= GPMFPayload.longest
     else { throw content.damage() }
     var values = try content.numbers(at: 4, count: size, as: UInt8.self)
     values += repeatElement(0, count: size * (count - 1))

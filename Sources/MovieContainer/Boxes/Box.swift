@@ -41,18 +41,26 @@ extension ByteView {
     return boxes(noting: &unused)
   }
 
+  /// `largestCount` is the largest number of boxes inside of another one that is believed.
+  ///
+  /// `Int`. Real files have less than a hundred. A damaged file could otherwise fill the memory
+  /// with millions of empty boxes.
+  private static let largestCount = 10_000
+
   /// `boxes(noting:)` divides this part of a file into its boxes.
   ///
   /// A rest that is too short for a box is left out. QuickTime writes four zeros there.
   ///
-  /// - Parameter problems: `inout [FileError]`. A box with an impossible length is added to it. The
-  ///   boxes before it can still be used, but nothing after it can be found.
+  /// - Parameter problems: `inout [FileError]`. A box with an impossible length is added to it, and
+  ///   also the first one of too many. The boxes before it can still be used, but nothing after it
+  ///   can be found.
   /// - Returns: `[Box]`. In the order of the file.
   func boxes(noting problems: inout [FileError]) -> [Box] {
     var boxes: [Box] = []
     var offset = 0
-    do {
+    do throws(FileError) {
       while count - offset >= 8 {
+        guard boxes.count < Self.largestCount else { throw damage(at: offset) }
         let rest = try rest(from: offset)
         let header = try BoxHeader(rest, space: rest.count)
         let content = try rest.part(at: header.content.lowerBound, count: header.content.count)

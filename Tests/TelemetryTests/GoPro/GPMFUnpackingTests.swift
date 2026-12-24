@@ -116,6 +116,12 @@ import Testing
         "three bytes in a reading",
         [0x62, 3, 0, 2, 1, 2, 3, 1, 0xE3, 0xC5, 1, 0, 0xE3, 0xC5, 1, 0, 0xE3, 0xC5]
       ),
+      ("two bytes in a reading of one", [0x73, 1, 0, 9, 1, 0, 1, 0, 0xE3, 0xC5]),
+      (
+        "a few bytes for millions of values",
+        [0x62, 254, 0xFF, 0xFF] + [UInt8](repeating: 0, count: 254)
+          + [[UInt8]](repeating: [0, 1, 0xE3, 0xC5], count: 254).joined()
+      ),
       ("packed twice", [0x23, 1, 0, 9, 1, 1, 0xE3, 0xC5]),
       ("entries", [0x00, 1, 0, 9, 1, 1, 0xE3, 0xC5]),
       ("unknown letter", [0x78, 1, 0, 9, 1, 1, 0xE3, 0xC5]),

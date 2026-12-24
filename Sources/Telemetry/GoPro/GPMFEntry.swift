@@ -123,7 +123,7 @@ extension GPMFEntry {
     let letter = Unicode.Scalar(try bytes.number(at: 4, as: UInt8.self))
     type = GPMFType(rawValue: Character(letter))
     size = Int(try bytes.number(at: 5, as: UInt8.self))
-    count = Int(try bytes.number(at: 6, as: UInt16.self))
+    count = size > 0 ? Int(try bytes.number(at: 6, as: UInt16.self)) : 0
     content = try bytes.part(at: 8, count: size * count)
   }
 }

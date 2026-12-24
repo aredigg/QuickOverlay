@@ -45,12 +45,20 @@ import Testing
     /// `maxOneSide` is from a MAX that recorded with one lens.
     case maxOneSide = "max-heromode"
 
+    /// `bytes()` reads the file.
+    ///
+    /// - Returns: `[UInt8]`. Its content.
+    /// - Throws: `any Error`. If the file is missing.
+    func bytes() throws -> [UInt8] {
+      [UInt8](try Self.data(rawValue, "raw"))
+    }
+
     /// `recording()` opens the sample.
     ///
     /// - Returns: `GoProRecording`. The telemetry.
     /// - Throws: `any Error`. If the file is missing or cannot be read.
     func recording() async throws -> GoProRecording {
-      try await GoProRecording(contentsOf: MemoryFile([UInt8](Self.data(rawValue, "raw"))))
+      try await GoProRecording(contentsOf: MemoryFile(bytes()))
     }
 
     /// `values()` reads the answer key.

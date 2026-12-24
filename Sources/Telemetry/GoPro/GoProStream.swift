@@ -93,6 +93,12 @@ public struct GoProStream: Sendable {
   /// `Double`. In seconds. Real cameras stay below 0.2. The clock is damaged beyond this.
   private static let longestDelay = 2.0
 
+  /// `largestCount` is the largest number of values that are read from a stream.
+  ///
+  /// `Int`. The fastest sensor of all cameras needs seven hours for so many. A damaged file could
+  /// otherwise unpack a few bytes to millions of values, again and again.
+  private static let largestCount = 250_000_000
+
   /// `readings(noting:)` reads all values, with their time and their right size and axis.
   ///
   /// - Parameter problems: `inout [FileError]`. Damaged pieces are added to it.
@@ -146,6 +152,7 @@ public struct GoProStream: Sendable {
     _ use: (GPMFStream, GoProReadings, GoProRhythm.Beat) throws(FileError) -> Void
   ) {
     var width: Int?
+    var total = 0
     for (part, beat) in zip(parts, beats) {
       do throws(FileError) {
         guard let stream = GPMFStream(part, from: device, noting: &problems) else { continue }
@@ -155,6 +162,11 @@ public struct GoProStream: Sendable {
           columns.count == width ?? columns.count
         else { throw part.damage() }
         width = columns.count
+        total += columns.count * places.count
+        guard total <= Self.largestCount else {
+          problems.append(part.damage())
+          return
+        }
         try use(stream, GoProReadings(times: places.map(beat.time), columns: columns), beat)
       } catch {
         problems.append(error)

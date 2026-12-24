@@ -20,6 +20,14 @@ import Testing
     return (boxes, problems)
   }
 
+  /// `memoryIsNotFilledByBoxes()` fails if a damaged file can fill the memory with empty boxes.
+  @Test func memoryIsNotFilledByBoxes() {
+    let box: [UInt8] = .box("free")
+    let (boxes, problems) = boxes(in: [UInt8](repeatElement(box, count: 10_005).joined()))
+    #expect(boxes.count == 10_000)
+    #expect(problems.count == 1)
+  }
+
   /// `everyBoxIsFound()` fails if a box is skipped, or if its content starts or ends in the wrong
   /// place.
   @Test func everyBoxIsFound() throws {

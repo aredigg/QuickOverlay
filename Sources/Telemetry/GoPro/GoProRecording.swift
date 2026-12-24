@@ -46,12 +46,24 @@ public struct GoProRecording: Sendable {
 
   /// `init(_:)` finds the telemetry of a video, on another thread than that of the interface.
   ///
+  /// Pieces that are together longer than the file must overlap. Those are not read, because a
+  /// small damaged file could otherwise fill the memory.
+  ///
   /// - Parameter movie: `MovieFile`. The open video.
   /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled. Damage is
   ///   no reason to stop.
   @concurrent public init(_ movie: MovieFile) async throws(FileError) {
     var problems: [FileError] = []
-    let samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
+    var samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
+    var length = 0
+    let end = samples.firstIndex { sample in
+      length += sample.range.count
+      return length > movie.file.size
+    }
+    if let end {
+      problems.append(.damaged(position: samples[end].range.lowerBound))
+      samples.removeSubrange(end...)
+    }
     let pieces = try await Self.payloads(at: samples.map(\.range), in: movie.file)
     self.init(
       pieces, schedule: GoProSchedule(samples), header: GoProHeader(movie.userData),
