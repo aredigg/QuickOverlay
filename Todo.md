@@ -79,7 +79,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **2.2** Read tracks, sample tables, timing and edit lists.
 - ☑ ☑ ☑ **2.3** Read fragmented files.
 - ☑ ☑ ☑ **2.4** Read file details: date, camera, codec, size, frame rate and position.
-- ☐ ☐ ☐ **2.5** Make a test helper that creates small videos with known telemetry.
+- ☑ ☑ ☑ **2.5** Make a test helper that creates small videos with known telemetry.
 - ☐ ☐ ☐ **2.6** Read all GPMF value types and nested structures.
 - ☐ ☐ ☐ **2.7** Read custom structures and compressed streams.
 - ☐ ☐ ☐ **2.8** Apply scale, units and axis order.

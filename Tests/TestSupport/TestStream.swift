@@ -1,0 +1,74 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import OverlayFoundation
+
+/// `TestStream` is one sensor of an invented camera.
+///
+/// ## Purpose
+///
+/// The rhythm of a real sensor is never known exactly, and what it recorded even less. Here both
+/// are chosen by the test, so that every result can be checked.
+public struct TestStream {
+  /// `rate` is how many readings the sensor makes in a second.
+  ///
+  /// `Double`. Mostly not a whole number, as in real cameras.
+  public var rate: Double
+
+  /// `start` is when the first reading was made.
+  ///
+  /// `Double`. In seconds from the start of the video.
+  public var start = 0.0
+
+  /// `delays` tells how late each second of the recording starts.
+  ///
+  /// `[Double]`. In seconds, used in turn. Real cameras are never quite on time, so the number of
+  /// readings that are stored together changes.
+  public var delays = [0.0]
+
+  /// `write` writes the entry with the readings.
+  ///
+  /// `([Double]) -> [UInt8]`. Gets the times at which they were made, in seconds from the start of
+  /// the video.
+  private let write: ([Double]) -> [UInt8]
+
+  /// `init(rate:write:)` creates a sensor.
+  ///
+  /// - Parameters:
+  ///   - rate: `Double`. How many readings it makes in a second.
+  ///   - write: `([Double]) -> [UInt8]`. Writes the readings of the given times, with everything
+  ///     that explains them.
+  public init(rate: Double, write: @escaping ([Double]) -> [UInt8]) {
+    self.rate = rate
+    self.write = write
+  }
+
+  /// `time(of:)` tells when a reading was made.
+  ///
+  /// - Parameter reading: `Int`. The number of the reading, counted from zero.
+  /// - Returns: `Double`. In seconds from the start of the video.
+  public func time(of reading: Int) -> Double {
+    start + Double(reading) / rate
+  }
+
+  /// `entry(second:)` writes what was stored during one second.
+  ///
+  /// - Parameter second: `Int`. The first one is zero.
+  /// - Returns: `[UInt8]`. The entry `STRM`, with the number of readings since the start.
+  public func entry(second: Int) -> [UInt8] {
+    let total = count(before: second + 1)
+    let times = (count(before: second)..<total).map(time)
+    return .gpmf("STRM", holding: .gpmf("TSMP", "L", [UInt32(total)]), write(times))
+  }
+
+  /// `count(before:)` tells how many readings were stored before a second starts.
+  ///
+  /// - Parameter second: `Int`. The first one is zero.
+  /// - Returns: `Int`. Never less than before an earlier second, if no delay is too long.
+  private func count(before second: Int) -> Int {
+    guard second > 0 else { return 0 }
+    let limit = Double(second) + delays[second % delays.count]
+    return max(0, Int(((limit - start) * rate).rounded(.up)))
+  }
+}

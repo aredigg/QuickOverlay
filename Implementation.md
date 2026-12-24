@@ -823,7 +823,7 @@ Three methods are more difficult than the obvious one. They stay only as long as
 ### 20.3 Test data
 
 - Small sample files from GoPro's open project, used under its MIT or Apache licence with notice.
-- Files made by the tests themselves, with known values.
+- Files made by the tests themselves, with known values. macOS opens these videos too, and their telemetry has the form that GoPro has published. The invented sensors are never quite on time, like real ones.
 - Examples from published format descriptions.
 - **Never real recordings with real places in the repository.** They are kept outside it and used for manual checks.
 

@@ -106,6 +106,11 @@ let package = Package(
       swiftSettings: strict
     ),
     .testTarget(
+      name: "TelemetryTests",
+      dependencies: ["OverlayFoundation", "MovieContainer", "TestSupport"],
+      swiftSettings: strict
+    ),
+    .testTarget(
       name: "ProjectChecksTests",
       dependencies: ["ProjectChecks", "TestSupport"],
       swiftSettings: strict

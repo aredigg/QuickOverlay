@@ -126,6 +126,27 @@ import Testing
     }
   }
 
+  /// `inventedVideosAreRealOnes()` fails if macOS does not find the pictures in a file that our
+  /// tests have written, because then our tests would prove nothing.
+  @Test func inventedVideosAreRealOnes() async throws {
+    var video = TestVideo()
+    video.add(
+      (1...20).map { [UInt8](repeating: 7, count: $0) }, lasting: 1001,
+      as: .pictures(width: 64, height: 48))
+    video.add([[1, 2, 3, 4]], lasting: 1000, as: TestTrack())
+    try await TemporaryFolder.use { folder in
+      let place = folder.appending(path: "video.mp4")
+      try Data(video.bytes).write(to: place)
+      let movie = try await MovieFile(DiskFile(place))
+      var problems = movie.problems
+      let samples = movie.tracks.map { $0.samples(noting: &problems) }
+      #expect(samples.map(\.count) == [20, 1] && problems == [])
+      #expect(try await movie.file.bytes(in: samples[1][0].range) == [1, 2, 3, 4])
+      let track = try #require(try await AVURLAsset(url: place).load(.tracks).first)
+      try compare(samples[0], with: track)
+    }
+  }
+
   /// `lostFragmentsAreTreatedTheSame(_:pictures:)` fails if telemetry does not fit to the pictures
   /// that Apple's player shows after a part of a recording was lost.
   ///

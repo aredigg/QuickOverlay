@@ -64,6 +64,28 @@ public struct TestTrack {
   /// `init()` creates a track without samples.
   public init() {}
 
+  /// `pictures(width:height:)` creates a track for pictures, with everything that macOS wants to
+  /// know about them.
+  ///
+  /// - Parameters:
+  ///   - width: `UInt16`. In pixels.
+  ///   - height: `UInt16`. In pixels.
+  /// - Returns: `TestTrack`. Without samples. It has 30,000 parts for each second.
+  public static func pictures(width: UInt16, height: UInt16) -> TestTrack {
+    let one: UInt32 = 0x1_0000
+    var track = TestTrack()
+    track.kind = "vide"
+    track.format = "hvc1"
+    track.timescale = 30_000
+    track.shape = [
+      one, 0, 0, 0, one, 0, 0, 0, 0x4000_0000, UInt32(width) * one, UInt32(height) * one,
+    ]
+    track.entry =
+      .number(UInt64(1)) + [UInt8](repeating: 0, count: 16) + .number(width) + .number(height)
+      + [UInt8](repeating: 0, count: 46) + .number(UInt16(24)) + .number(Int16(-1))
+    return track
+  }
+
   /// `box` is the complete description.
   ///
   /// `[UInt8]`. The box `trak`, as a part of the box `moov`.
@@ -72,9 +94,10 @@ public struct TestTrack {
     let handler: [UInt8] = .table("hdlr", [0, kind.number, 0, 0, 0, 0])
     let formats: [UInt8] = .box("stsd", .number(UInt64(1)), .box(format, entry))
     let shape = self.shape.isEmpty ? [] : [0, 0, 0, 0] + self.shape
+    let media: [UInt8] = kind == "vide" ? .table("vmhd", flags: 1, [0, 0]) : []
     return .box(
       "trak", .table("tkhd", [0, 0, number, 0, length] + shape), extras,
       edits.isEmpty ? [] : .box("edts", edits),
-      .box("mdia", times, handler, .box("minf", .box("stbl", formats, tables))))
+      .box("mdia", times, handler, .box("minf", media, .box("stbl", formats, tables))))
   }
 }
