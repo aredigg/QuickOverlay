@@ -83,6 +83,37 @@ import Testing
     }
   }
 
+  /// `fragmentsAreFoundAtAnyPlace()` fails if the samples of an interrupted recording are lost, for
+  /// example because two of our reads meet in the middle of their description.
+  @Test func fragmentsAreFoundAtAnyPlace() async throws {
+    let start =
+      Self.type
+      + .box("moov", Self.header, TestTrack().box, .box("mvex", .table("trex", [1, 1, 0, 0, 0])))
+    let run: [UInt8] = .table("trun", flags: 0x301, [1, 84, 1000, 5])
+    let fragment: [UInt8] = .box(
+      "moof", .table("mfhd", [1]), .box("traf", .table("tfhd", flags: 0x2_0000, [1]), run))
+    for place in 3980..<4110 {
+      let room: [UInt8] = .box("free", [UInt8](repeating: 0, count: place - start.count - 8))
+      let bytes = start + room + fragment + .box("mdat", [1, 2, 3, 4, 5, 6, 7, 8, 9])
+      let movie = try await MovieFile(MemoryFile(bytes))
+      var problems = movie.problems
+      let samples = movie.tracks[0].samples(noting: &problems)
+      #expect(samples.map(\.range) == [place + 84..<place + 89] && problems == [], "\(place)")
+    }
+  }
+
+  /// `memoryIsNotFilledByFragments()` fails if wrong lengths can make the app read a whole disk
+  /// into memory, piece by piece.
+  @Test func memoryIsNotFilledByFragments() async {
+    let start = Self.type + .box("moof", [UInt8](repeating: 0, count: 100))
+    let file = MemoryFile(
+      size: 3_000_000_000, parts: [0: start + .header("moof", length: 1_000_000_000)])
+    await #expect(throws: MovieError.unreadable(.damaged(position: start.count))) {
+      try await MovieFile(file)
+    }
+    #expect(file.reads.map(\.count).reduce(0, +) < 20_000)
+  }
+
   /// `cutOffVideosStayUsable()` fails if a video that was not copied completely cannot be opened,
   /// although its index is there, or if nobody is told.
   @Test func cutOffVideosStayUsable() async throws {

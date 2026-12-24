@@ -13,8 +13,8 @@ import OverlayFoundation
 struct SamplePlaces {
   /// `groups` holds the place of each group.
   ///
-  /// `[Int]`. In bytes from the start of the file. All places after its end are replaced by the
-  /// first one that does not exist, so that no sum can become too large.
+  /// `[Int]`. In bytes from the start of the file. Limited so that no sum with it can become too
+  /// large.
   private let groups: [Int]
 
   /// `rules` tells how many samples the groups have.
@@ -43,21 +43,20 @@ struct SamplePlaces {
   /// `Int`. In bytes from the start of the file.
   private var position = 0
 
-  /// `init(groups:rules:fileSize:)` reads the tables of a track.
+  /// `init(groups:rules:)` reads the tables of a track.
   ///
   /// - Parameters:
   ///   - box: `Box`. The box `stco`, or `co64` for files above four gigabytes.
   ///   - table: `ByteView`. The content of the box `stsc`.
-  ///   - fileSize: `Int`. The length of the file in bytes.
   /// - Throws: `FileError`. `damaged` if a table is shorter than it says, or if the rules are not
   ///   in order.
-  init(groups box: Box, rules table: ByteView, fileSize: Int) throws(FileError) {
+  init(groups box: Box, rules table: ByteView) throws(FileError) {
     let count = Int(try box.content.number(at: 4, as: UInt32.self))
     let places =
       box.type == "co64"
       ? try box.content.numbers(at: 8, count: count, as: UInt64.self).map { Int(clamping: $0) }
       : try box.content.numbers(at: 8, count: count, as: UInt32.self).map { Int($0) }
-    groups = places.map { min($0, fileSize + 1) }
+    groups = places.map { min($0, .max / 2) }
     let ruleCount = Int(try table.number(at: 4, as: UInt32.self))
     rules = try table.numbers(at: 8, count: ruleCount * 3, as: UInt32.self)
     let starts = stride(from: 0, to: rules.count, by: 3).map { [rules] in rules[$0] }

@@ -15,7 +15,12 @@ struct TimeHeader {
   /// `UInt32`. Never zero.
   let timescale: UInt32
 
-  /// `duration` is how long the video or the track is.
+  /// `length` is how long the video or the track is.
+  ///
+  /// `Int64`. In such parts. Zero if the file does not tell.
+  let length: Int64
+
+  /// `duration` is the same length in ordinary time.
   ///
   /// `Duration`. Zero if the file does not tell.
   let duration: Duration
@@ -28,16 +33,15 @@ struct TimeHeader {
   init(_ content: ByteView) throws(FileError) {
     let isLong = try content.number(at: 0, as: UInt8.self) == 1
     let place = isLong ? 20 : 12
-    let count: Int64
     if isLong {
-      count = max(0, try content.number(at: place + 4, as: Int64.self))
+      length = max(0, try content.number(at: place + 4, as: Int64.self))
     } else {
       let number = try content.number(at: place + 4, as: UInt32.self)
-      count = number == .max ? 0 : Int64(number)
+      length = number == .max ? 0 : Int64(number)
     }
     timescale = try content.number(at: place, as: UInt32.self)
     let start = TrackTime(nanoseconds: 0)
-    guard let end = TrackTime(count: count, timescale: timescale) else {
+    guard let end = TrackTime(count: length, timescale: timescale) else {
       throw content.damage(at: place)
     }
     duration = start.duration(to: end)

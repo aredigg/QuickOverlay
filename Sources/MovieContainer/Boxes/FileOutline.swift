@@ -22,6 +22,11 @@ struct FileOutline {
   /// cut off in the middle of its pictures.
   let boxes: [OuterBox]
 
+  /// `fragments` holds the descriptions of samples that were added after the index.
+  ///
+  /// `[MovieFragment]`. Empty for most videos.
+  let fragments: [MovieFragment]
+
   /// `problem` tells why the search ended before the end of the file.
   ///
   /// `FileError?`. `nil` if everything fits.
@@ -41,7 +46,8 @@ struct FileOutline {
 
   /// `largestIndex` is the size from which on an index is not believed.
   ///
-  /// `Int`. In bytes. Four hours of video need 20 megabytes, and this is 50 times as much.
+  /// `Int`. In bytes. Four hours of video need 20 megabytes, and this is 50 times as much. It
+  /// applies to all fragments together too.
   private static let largestIndex = 1_000_000_000
 
   /// `init(of:)` goes from box to box.
@@ -55,6 +61,8 @@ struct FileOutline {
     guard file.size > 0 else { throw .incomplete }
     var window = try await Self.window(at: 0, of: file)
     var boxes: [OuterBox] = []
+    var fragments: [MovieFragment] = []
+    var fragmentSize = 0
     var problem: FileError?
     var position = 0
     isMovie = (try? window.code(at: 4)).map(Self.beginnings.contains) ?? false
@@ -68,9 +76,15 @@ struct FileOutline {
         let header = try BoxHeader(window.rest(from: position - window.position), space: space)
         let end = min(header.content.upperBound, space)
         problem = header.content.upperBound > space ? .incomplete : nil
+        let content = position + header.content.lowerBound..<position + end
         if problem == nil || header.type == "mdat" {
-          let content = position + header.content.lowerBound..<position + end
           boxes.append(OuterBox(type: header.type, content: content))
+        }
+        if problem == nil && header.type == "moof" {
+          fragmentSize += content.count
+          guard fragmentSize <= Self.largestIndex else { throw .damaged(position: position) }
+          let bytes = try await window.bytes(in: content, of: file)
+          fragments.append(MovieFragment(position: position, content: bytes))
         }
         position += end
       } catch {
@@ -78,6 +92,7 @@ struct FileOutline {
       }
     }
     self.boxes = boxes
+    self.fragments = fragments
     self.problem = problem
   }
 
@@ -90,7 +105,7 @@ struct FileOutline {
     guard let place = boxes.first(where: { $0.type == "moov" })?.content else { return nil }
     guard place.count <= Self.largestIndex else { throw .damaged(position: place.lowerBound) }
     let content = ByteView(try await file.bytes(in: place), position: place.lowerBound)
-    return try MovieIndex(content, fileSize: file.size)
+    return try MovieIndex(content, fragments: fragments, fileSize: file.size)
   }
 
   /// `window(at:of:)` reads a small part of the file.
@@ -105,5 +120,27 @@ struct FileOutline {
   ) async throws(FileError) -> ByteView {
     let range = position..<min(position + 4096, file.size)
     return ByteView(try await file.bytes(in: range), position: position)
+  }
+}
+
+extension ByteView {
+  /// `bytes(in:of:)` gives a part of the file, which is often held in memory already.
+  ///
+  /// - Parameters:
+  ///   - range: `Range<Int>`. The part, counted from the start of the file. It does not start
+  ///     before this view.
+  ///   - file: `any ReadableFile`. Is read if the part does not end in this view.
+  /// - Returns: `ByteView`. A copy, so that a small part does not hold on to the memory of this
+  ///   view.
+  /// - Throws: `FileError`. If the file cannot be read.
+  fileprivate func bytes(
+    in range: Range<Int>, of file: any ReadableFile
+  ) async throws(FileError) -> ByteView {
+    let offset = range.lowerBound - position
+    guard range.upperBound <= position + count else {
+      return ByteView(try await file.bytes(in: range), position: range.lowerBound)
+    }
+    return ByteView(
+      try numbers(at: offset, count: range.count, as: UInt8.self), position: range.lowerBound)
   }
 }

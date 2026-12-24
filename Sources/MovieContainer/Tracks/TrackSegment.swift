@@ -59,4 +59,19 @@ extension TrackSegment {
     track = start..<TrackTime(nanoseconds: Int64(clamping: end))
     self.video = video
   }
+
+  /// `extended(to:)` shows more of the track.
+  ///
+  /// - Parameter end: `TrackTime`. Where the longer part ends.
+  /// - Returns: `TrackSegment`. The same part if it already ends there or later, or if it is not
+  ///   shown at normal speed.
+  func extended(to end: TrackTime) -> TrackSegment {
+    let length = track.lowerBound.duration(to: track.upperBound)
+    let isNormal = length == video.lowerBound.duration(to: video.upperBound)
+    guard isNormal, end > track.upperBound else { return self }
+    let start = track.lowerBound
+    return TrackSegment(
+      track: start..<end,
+      video: video.lowerBound..<video.lowerBound.advanced(by: start.duration(to: end)))
+  }
 }

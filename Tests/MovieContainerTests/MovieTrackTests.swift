@@ -83,9 +83,9 @@ import Testing
   /// have room for very long times.
   @Test func tracksTellWhatTheyHold() throws {
     var plan = TestTrack()
-    plan.id = 4
+    plan.number = 4
     let short = try track(plan)
-    #expect(short.id == 4 && short.kind == "meta" && short.format == "gpmd")
+    #expect(short.number == 4 && short.kind == "meta" && short.format == "gpmd")
     let media: [UInt8] = .box(
       "mdia", .table("mdhd", version: 1, [0, 0, 0, 0, 1000, 0, 2500, 0]),
       .table("hdlr", [0, FourCharacterCode("text").number, 0, 0, 0]), .box("minf", .box("stbl")))
@@ -93,8 +93,18 @@ import Testing
       .table("mvhd", version: 1, [0, 0, 0, 0, 600, 0, 0])
       + .box("trak", .table("tkhd", version: 1, [0, 0, 0, 0, 7, 0]), media)
     let long = try #require(try MovieIndex(ByteView(content), fileSize: 0).tracks.first)
-    #expect(long.id == 7 && long.kind == "text" && long.format == nil)
+    #expect(long.number == 7 && long.kind == "text" && long.format == nil)
     #expect(long.segments.first?.video.upperBound == VideoTime(nanoseconds: 2_500_000_000))
+  }
+
+  /// `tracksWithTheSameNumberAreKept()` fails if telemetry is lost because a program gave its track
+  /// the number of another one. macOS plays such files.
+  @Test func tracksWithTheSameNumberAreKept() throws {
+    var pictures = TestTrack()
+    pictures.format = "hvc1"
+    let index = try MovieIndex(
+      ByteView(Self.movie + pictures.box + TestTrack().box), fileSize: 0)
+    #expect(index.tracks.map(\.format) == ["hvc1", "gpmd"] && index.problems == [])
   }
 
   /// `unknownLengthsAreHarmless()` fails if a track without a known length is refused, or shown for

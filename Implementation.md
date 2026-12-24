@@ -227,6 +227,14 @@ Opening a video needs only a few short reads, however long it is, because every 
 
 **Places and times are exact.** They were compared with what macOS finds in 31 real recordings: more than ten million pictures and pieces of sound, all of them the same, in about a tenth of the time. macOS does not show the telemetry of a GoPro, so those 186,752 pieces were checked by their content. Each one starts and ends as GoPro describes it.
 
+**Recordings that were interrupted are complete up to the crash.** Phones and some cameras write a video in fragments, each with its own description. The app reads them after the index, by the same rules as Apple's player, so telemetry stays beside the pictures that are shown. The rules were found with more than 100 artificial files:
+
+- Pictures follow each other, also if a fragment says that it starts at another time.
+- Fragments are numbered. The first one that is missing or damaged ends the recording.
+- If pictures are stored in another order than they are shown, macOS can leave out the last one. The app counts it. This is the only difference.
+
+Every fragment has to be visited. An artificial recording of four hours with one for each second opens in 4 s from the internal disk, and in 0.1 s if it was opened shortly before. From a network drive it would take minutes.
+
 **Cut videos keep their telemetry in step.** Some programs cut a video without encoding it again. They only add an edit list, which says what to show and when. The app follows it exactly as Apple's player does, which was tried with 16 different lists. There are two differences, both on purpose: a list without entries is ignored, because it says nothing, and the start-up delay of AAC sound, which macOS skips by itself, is left to macOS.
 
 AVFoundation is still used for what it does well: decoding, playing and encoding.

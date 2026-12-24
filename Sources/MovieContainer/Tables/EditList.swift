@@ -18,7 +18,7 @@ struct EditList {
   /// shown.
   let segments: [TrackSegment]
 
-  /// `init(_:track:movie:)` reads the content of the box `elst`.
+  /// `init(_:track:movie:end:)` reads the content of the box `elst`.
   ///
   /// An entry that starts at -1 shows nothing for a while. Everything after it is shown later.
   ///
@@ -27,11 +27,16 @@ struct EditList {
   ///     track is shown if there is no list, or if it is empty.
   ///   - track: `TimeHeader`. How the track counts.
   ///   - movie: `TimeHeader`. How the video counts.
+  ///   - lastEnd: `TrackTime?`. Where the track ends, if it has fragments. They are written after
+  ///     the list, so the last part goes on until there, whatever the list says.
   /// - Throws: `FileError`. `damaged` if the list is cut off, or if a time in it is impossible.
-  init(_ table: ByteView?, track: TimeHeader, movie: TimeHeader) throws(FileError) {
+  init(
+    _ table: ByteView?, track: TimeHeader, movie: TimeHeader, end lastEnd: TrackTime?
+  ) throws(FileError) {
     let count = Int(try table?.number(at: 4, as: UInt32.self) ?? 0)
     guard let table, count > 0 else {
-      segments = [TrackSegment(length: track.duration)]
+      let whole = TrackSegment(length: track.duration)
+      segments = [lastEnd.map(whole.extended) ?? whole]
       return
     }
     let isLong = try table.number(at: 0, as: UInt8.self) == 1
@@ -54,7 +59,8 @@ struct EditList {
         let place = TrackTime(count: start, timescale: track.timescale)
       else { throw entry.damage() }
       if start != -1 {
-        segments.append(TrackSegment(from: place, speed: speed, shown: first..<last))
+        let segment = TrackSegment(from: place, speed: speed, shown: first..<last)
+        segments.append(index == count - 1 ? lastEnd.map(segment.extended) ?? segment : segment)
       }
       shown = end
     }

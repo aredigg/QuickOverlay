@@ -24,17 +24,18 @@ extension [UInt8] {
     return header(type, length: UInt32(content.count + 8)) + content
   }
 
-  /// `table(_:version:_:)` writes a box that holds a version and a list of numbers.
+  /// `table(_:version:flags:_:)` writes a box that holds a version, flags and a list of numbers.
   ///
   /// - Parameters:
   ///   - type: `FourCharacterCode`. What the box holds.
-  ///   - version: `UInt8`. The first byte. Three empty bytes follow after it.
+  ///   - version: `UInt8`. The first byte.
+  ///   - flags: `UInt32`. The three bytes after it. They often tell which numbers follow.
   ///   - numbers: `[UInt32]`. Everything that follows.
   /// - Returns: `[UInt8]`. The complete box.
   public static func table(
-    _ type: FourCharacterCode, version: UInt8 = 0, _ numbers: [UInt32]
+    _ type: FourCharacterCode, version: UInt8 = 0, flags: UInt32 = 0, _ numbers: [UInt32]
   ) -> [UInt8] {
-    box(type, [version, 0, 0, 0], numbers.flatMap { number($0) })
+    box(type, number(UInt32(version) << 24 | flags), numbers.flatMap { number($0) })
   }
 
   /// `header(_:length:)` writes the start of a box, also one with a wrong length.

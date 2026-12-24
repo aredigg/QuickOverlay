@@ -15,7 +15,7 @@ public struct MovieSample: Equatable, Sendable {
 
   /// `time` is when the content is valid.
   ///
-  /// `Range<TrackTime>`. Ends where the next sample starts, except for pictures that are stored in
-  /// another order than they are shown.
+  /// `Range<TrackTime>`. Ends where the next sample starts. If pictures are stored in another order
+  /// than they are shown, only the start is exact.
   public let time: Range<TrackTime>
 }

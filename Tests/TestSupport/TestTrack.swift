@@ -10,10 +10,10 @@ public import OverlayFoundation
 ///
 /// Tests need tracks of which every number is known, and tracks that are damaged in one place.
 public struct TestTrack {
-  /// `id` is the number of the track.
+  /// `number` is what the file calls the track.
   ///
   /// `UInt32`. 1 if nothing else is chosen.
-  public var id: UInt32 = 1
+  public var number: UInt32 = 1
 
   /// `kind` tells what sort of content the track has.
   ///
@@ -56,7 +56,7 @@ public struct TestTrack {
     let handler: [UInt8] = .table("hdlr", [0, kind.number, 0, 0, 0, 0])
     let formats: [UInt8] = .box("stsd", .number(UInt32(0)), .number(UInt32(1)), .box(format))
     return .box(
-      "trak", .table("tkhd", [0, 0, id, 0, length]), edits.isEmpty ? [] : .box("edts", edits),
+      "trak", .table("tkhd", [0, 0, number, 0, length]), edits.isEmpty ? [] : .box("edts", edits),
       .box("mdia", times, handler, .box("minf", .box("stbl", formats, tables))))
   }
 }
