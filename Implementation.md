@@ -152,7 +152,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 |---|---|---|
 | `OverlayProject` | Observable class on the main actor | The open document: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
-| `MovieFile` | Actor | One video file: its tracks and the bytes of each sample |
+| `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
+| `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
 | `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
@@ -168,6 +169,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `Distribution` | Value | What is normal among many values: median, quantiles and spread, not disturbed by faults |
 | `ExplainedError`, `ErrorExplanation` | Protocol and value | An error that says what happened, why, and what can be done |
 | `ReadableFile`, `DiskFile` | Protocol and class | A file of which any part can be read, and the one on a real disk |
+| `ByteView` | Value | A part of a file in memory. Numbers can only be read through it, and it checks every place and length. |
+| `FourCharacterCode` | Value | A name of four characters, which camera files use for everything they hold |
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
@@ -212,6 +215,14 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 
 It reads only the parts it needs from chosen places in the file, up to eight at the same time. Measured on the internal disk, that is four to six times faster than one after the other. The file is not mapped into memory, because pulling out a memory card would then crash the app. Tried with a disk that was removed by force while a file was open: the app gets an ordinary error.
 
+Opening a video needs only a few short reads, however long it is, because every part tells where the next one starts. Then the index is read, which is about 100 megabytes for a whole day of video. Measured with real recordings:
+
+| Recording | Time to open |
+|---|---|
+| More than 200 GB, from an external SSD | 18 ms, and 5 ms if it was opened shortly before |
+| One chapter of 4 GB, from a network drive | About 70 ms |
+| The same, eight files at once | About 30 ms for each file |
+
 AVFoundation is still used for what it does well: decoding, playing and encoding.
 
 ### 7.2 GoPro
@@ -253,6 +264,11 @@ The numbers are phases. The type of a file is decided by its content, not by its
 ### 7.6 Damaged and hostile files
 
 A file from the internet can be damaged or made to cause harm. Every reader therefore checks each length before using it, limits nesting and memory use, ignores external references in XML, and stops when cancelled. The result is either the usable part of the data with a clear note, or an understandable message. It is never a crash.
+
+- Readers get their bytes only through `ByteView`, which cannot give anything from outside of its part. The checks are therefore in one place, and are tested there.
+- A video whose copying stopped can be opened if its index is there. The app then says that the end is missing.
+- An index of more than 1 GB, or a file with more than 500,000 parts, is not believed. A day of video needs less.
+- A file without an index is still being written, or its camera lost power. The message explains both.
 
 ---
 

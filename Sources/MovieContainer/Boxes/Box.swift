@@ -1,0 +1,49 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+public import OverlayFoundation
+
+/// `Box` is one block of a video file, such as a track or a list of lengths.
+///
+/// ## Purpose
+///
+/// MP4 and MOV files consist of boxes, and many of them hold other boxes. This one is held in
+/// memory. The largest ones, with pictures and sound, are described by `OuterBox` instead.
+public struct Box: Sendable {
+  /// `type` tells what the box holds.
+  ///
+  /// `FourCharacterCode`. Defined by ISO 14496-12, by Apple for QuickTime, or by the camera maker.
+  public let type: FourCharacterCode
+
+  /// `content` is what follows after length and type.
+  ///
+  /// `ByteView`. Numbers, text or other boxes.
+  public let content: ByteView
+}
+
+extension ByteView {
+  /// `boxes(noting:)` divides this part of a file into its boxes.
+  ///
+  /// A rest that is too short for a box is left out. QuickTime writes four zeros there.
+  ///
+  /// - Parameter problems: `inout [FileError]`. A box with an impossible length is added to it. The
+  ///   boxes before it can still be used, but nothing after it can be found.
+  /// - Returns: `[Box]`. In the order of the file.
+  func boxes(noting problems: inout [FileError]) -> [Box] {
+    var boxes: [Box] = []
+    var offset = 0
+    do {
+      while count - offset >= 8 {
+        let rest = try rest(from: offset)
+        let header = try BoxHeader(rest, space: rest.count)
+        let content = try rest.part(at: header.content.lowerBound, count: header.content.count)
+        boxes.append(Box(type: header.type, content: content))
+        offset += header.content.upperBound
+      }
+    } catch {
+      problems.append(error)
+    }
+    return boxes
+  }
+}

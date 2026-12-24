@@ -56,7 +56,9 @@ public final class DiskFile: ReadableFile {
   /// - Returns: `[UInt8]`. All bytes of the part, never fewer.
   /// - Throws: `FileError`. `incomplete` if the part is not completely inside the file, or if the
   ///   file has become shorter since it was opened. `unreadable` if the disk was pulled out.
+  ///   `cancelled` if the task was cancelled.
   public func bytes(in range: Range<Int>) async throws(FileError) -> [UInt8] {
+    guard !Task.isCancelled else { throw .cancelled }
     guard range.lowerBound >= 0, range.upperBound <= size else { throw .incomplete }
     return try await threads.run { () throws(FileError) in try self.read(range) }
   }

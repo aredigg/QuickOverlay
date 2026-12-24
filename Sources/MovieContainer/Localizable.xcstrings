@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Choose a video in one of these formats." : {
+      "comment" : "What to do about “This is not an MP4 or MOV file.” The formats are MP4 and MOV."
+    },
+    "The content is something else, whatever the name of the file says." : {
+      "comment" : "The reason behind “This is not an MP4 or MOV file.”"
+    },
+    "The index is missing. It tells where the pictures and the data are, and is written last. Another app may still be writing the file, or the camera lost power." : {
+      "comment" : "The reason behind “The recording is not finished.”"
+    },
+    "The recording is not finished." : {
+      "comment" : "Title of a message about a video file."
+    },
+    "This is not an MP4 or MOV file." : {
+      "comment" : "Title of a message about a file that should be a video."
+    },
+    "Wait until the file is complete, and then open it again. If the camera lost power, put the memory card back in it, and turn it on. Many cameras then repair the recording." : {
+      "comment" : "What to do about “The recording is not finished.”"
+    }
+  },
+  "version" : "1.0"
+}

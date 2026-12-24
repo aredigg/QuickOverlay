@@ -10,8 +10,8 @@ import System
 import TestSupport
 import Testing
 
-/// `DiskFileTests` guards that files of any size give exactly the bytes that are asked for, and that
-/// missing, damaged and slow files do no harm.
+/// `DiskFileTests` guards that files of any size give exactly the bytes that are asked for, and
+/// that missing, damaged and slow files do no harm.
 @Suite(.timeLimit(.minutes(1))) struct DiskFileTests {
   /// `anyPartCanBeRead()` fails if a part is moved, cut short or mixed with another part.
   ///
@@ -87,6 +87,19 @@ import Testing
       try writer.close()
       await #expect(throws: FileError.incomplete) { try await file.bytes(in: 0..<10) }
       #expect(try await file.bytes(in: 0..<5) == Array("01234".utf8))
+    }
+  }
+
+  /// `cancelledWorkEnds()` fails if a file is read although nobody wants its content any more.
+  @Test func cancelledWorkEnds() async throws {
+    try await TemporaryFolder.use(with: ["short.mp4": "0123456789"]) { folder in
+      let file = try await DiskFile(folder.appending(path: "short.mp4"))
+      await withTaskGroup(of: Void.self) { group in
+        group.cancelAll()
+        group.addTask {
+          await #expect(throws: FileError.cancelled) { try await file.bytes(in: 0..<10) }
+        }
+      }
     }
   }
 
@@ -167,8 +180,8 @@ import Testing
     signal.wait(timeout: .now() + 2) == .success
   }
 
-  /// `disksCanBeEjectedAfterUse()` fails if a file stays open when nothing uses it any more, because
-  /// the Mac then refuses to eject the disk.
+  /// `disksCanBeEjectedAfterUse()` fails if a file stays open when nothing uses it any more,
+  /// because the Mac then refuses to eject the disk.
   @Test func disksCanBeEjectedAfterUse() async throws {
     try await TemporaryFolder.use(with: ["short.mp4": "0123456789"]) { folder in
       let place = folder.appending(path: "short.mp4")

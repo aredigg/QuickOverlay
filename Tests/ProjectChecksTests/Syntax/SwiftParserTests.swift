@@ -137,6 +137,22 @@ import Testing
         """)
   }
 
+  /// `listsCanBeExtended()` fails if members in an extension of a list or a dictionary are not
+  /// checked, because its type starts with a bracket.
+  @Test func listsCanBeExtended() {
+    let code = """
+      extension [UInt8] { static func box() -> [UInt8] { [] } }
+      extension [String: Int]: Reader { var total: Int { 0 } }
+      """
+    #expect(
+      outline(of: code) == """
+        extension [UInt8]
+          function box() -> [UInt8]
+        extension [String: Int] : Reader
+          property total -> Int
+        """)
+  }
+
   /// `propertiesEndWhereTheyShould()` fails if a long value hides the next declaration.
   @Test func propertiesEndWhereTheyShould() {
     let code = """

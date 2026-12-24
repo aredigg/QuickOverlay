@@ -34,6 +34,9 @@
     "Connect the disk, or choose the file again." : {
       "comment" : "What to do about “The file was not found.”"
     },
+    "Copy or download the file again. If that does not help, the original is damaged too." : {
+      "comment" : "What to do about “The file is damaged.”"
+    },
     "Copy the file from the camera or the memory card again." : {
       "comment" : "What to do about “The file is incomplete.”"
     },
@@ -94,6 +97,9 @@
     "The connection is not secure." : {
       "comment" : "Title of a message about maps from the internet."
     },
+    "The content at byte %@ does not fit with the rest." : {
+      "comment" : "The reason behind “The file is damaged.” The value is a number such as 1205."
+    },
     "The disk does not respond. macOS reports: %@." : {
       "comment" : "The reason behind “The file cannot be read.” The value is a short English text from macOS, such as “Input/output error”."
     },
@@ -104,6 +110,9 @@
       "comment" : "Title of a message about a file."
     },
     "The file cannot be read." : {
+      "comment" : "Title of a message about a file."
+    },
+    "The file is damaged." : {
       "comment" : "Title of a message about a file."
     },
     "The file is incomplete." : {

@@ -23,6 +23,7 @@ public protocol ReadableFile: Sendable {
   ///   file. A reader must first check that a length from the file itself is sensible, because the
   ///   whole part is held in memory.
   /// - Returns: `[UInt8]`. All bytes of the part, never fewer.
-  /// - Throws: `FileError`. `incomplete` if the part is not completely inside the file.
+  /// - Throws: `FileError`. `incomplete` if the part is not completely inside the file. `cancelled`
+  ///   if the task was cancelled, so that long work with a file ends by itself.
   func bytes(in range: Range<Int>) async throws(FileError) -> [UInt8]
 }

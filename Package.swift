@@ -40,6 +40,7 @@ let package = Package(
     .target(
       name: "MovieContainer",
       dependencies: ["OverlayFoundation"],
+      resources: [.process("Localizable.xcstrings")],
       swiftSettings: strict
     ),
     .target(
@@ -87,11 +88,21 @@ let package = Package(
       swiftSettings: strict
     ),
     .executableTarget(name: "ProjectChecks", swiftSettings: strict),
-    .target(name: "TestSupport", path: "Tests/TestSupport", swiftSettings: strict),
+    .target(
+      name: "TestSupport",
+      dependencies: ["OverlayFoundation"],
+      path: "Tests/TestSupport",
+      swiftSettings: strict
+    ),
     .testTarget(
       name: "OverlayFoundationTests",
       dependencies: ["OverlayFoundation", "TestSupport"],
       resources: [.copy("Data/GeodesicLines.txt")],
+      swiftSettings: strict
+    ),
+    .testTarget(
+      name: "MovieContainerTests",
+      dependencies: ["OverlayFoundation", "MovieContainer", "TestSupport"],
       swiftSettings: strict
     ),
     .testTarget(

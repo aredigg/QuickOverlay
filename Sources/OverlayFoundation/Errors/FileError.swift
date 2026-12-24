@@ -23,6 +23,15 @@ public enum FileError: ExplainedError, Equatable {
   /// `incomplete` means that the file ends before the part that was asked for.
   case incomplete
 
+  /// `damaged(position:)` means that the content does not fit together, whatever its format is.
+  ///
+  /// - Parameter position: `Int`. The byte where this was found, counted from the start of the
+  ///   file.
+  case damaged(position: Int)
+
+  /// `cancelled` means that the content is not wanted any more, which is not a fault.
+  case cancelled
+
   /// `unreadable(_:)` means that the disk does not deliver, for example because it was pulled out.
   ///
   /// `Errno`. What the Mac reported.
@@ -30,7 +39,7 @@ public enum FileError: ExplainedError, Equatable {
 
   /// `explanation` is the message for the user.
   ///
-  /// `ErrorExplanation?`. Never `nil`, because something is wrong in every case.
+  /// `ErrorExplanation?`. `nil` for `cancelled`.
   public var explanation: ErrorExplanation? {
     switch self {
     case .missing:
@@ -56,6 +65,15 @@ public enum FileError: ExplainedError, Equatable {
         problem: "The file is incomplete.",
         reason: "It ends too early. Copying may have stopped, or the camera may have lost power.",
         advice: "Copy the file from the camera or the memory card again.", bundle: #bundle)
+    case .damaged(let position):
+      ErrorExplanation(
+        problem: "The file is damaged.",
+        reason: "The content at byte \(String(position)) does not fit with the rest.",
+        advice:
+          "Copy or download the file again. If that does not help, the original is damaged too.",
+        bundle: #bundle)
+    case .cancelled:
+      nil
     case .unreadable(let code):
       ErrorExplanation(
         problem: "The file cannot be read.",

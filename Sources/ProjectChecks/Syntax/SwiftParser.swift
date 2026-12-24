@@ -759,7 +759,7 @@ struct SwiftParser {
   ///
   /// - Returns: `[Declaration]?`. One extension, or `nil` if the type is missing.
   private mutating func readExtension() -> [Declaration]? {
-    guard let first = current, isName(at: place) else { return nil }
+    guard let first = current, isName(at: place) || isNext("[") else { return nil }
     let start = place
     let name = readType()
     declaredNames.formUnion(start..<place)
