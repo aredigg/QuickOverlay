@@ -47,7 +47,7 @@ import Testing
   private func readings(
     _ key: FourCharacterCode, in bytes: [UInt8]
   ) async throws -> GoProReadings {
-    let recording = try await GoProRecording(contentsOf: MemoryFile(bytes))
+    let recording = try await GoProRecording(from: MemoryFile(bytes))
     var problems = recording.problems
     let readings = try #require(recording.streams.first { $0.key == key })
       .readings(noting: &problems)
@@ -124,7 +124,7 @@ import Testing
     let motion = try await self.readings("ACCL", in: bytes)
     #expect(motion.times.dropFirst(200).first?.nanoseconds == 2_002_000_000)
     let damaged = device(9, .gpmf("STRM", holding: .gpmfHeader("HEAT", "S", size: 2, count: 9)))
-    let recording = try await GoProRecording(contentsOf: MemoryFile(camera + damaged))
+    let recording = try await GoProRecording(from: MemoryFile(camera + damaged))
     #expect(recording.problems.count == 1)
   }
 
@@ -173,7 +173,7 @@ import Testing
   ) async throws {
     let good = device(1, stream("HEAT", 5, count: 2)) + device(1, stream("HEAT", 6, count: 2))
     let file = MemoryFile(good + end)
-    let recording = try await GoProRecording(contentsOf: file)
+    let recording = try await GoProRecording(from: file)
     #expect(recording.problems == [problem(good.count)].compactMap(\.self))
     var problems: [FileError] = []
     let readings = recording.streams.first?.readings(noting: &problems)
@@ -187,7 +187,7 @@ import Testing
       "DEVC", holding: .gpmf("DVID", "L", [UInt32(1)]), .gpmf("DVNM", "Video Global Settings"),
       .gpmf("STRM", holding: .gpmf("MINF", "HERO7 Black"), .gpmf("PTCL", "FLAT")))
     let recording = try await GoProRecording(
-      contentsOf: MemoryFile(header + [UInt8](repeating: 0, count: 2000)))
+      from: MemoryFile(header + [UInt8](repeating: 0, count: 2000)))
     #expect(recording.streams.isEmpty)
     #expect(recording.camera == "HERO7 Black")
     #expect(recording.settings == [.colorProfile: .text("FLAT")])
@@ -198,7 +198,7 @@ import Testing
   @Test func videosAreRecognized() async throws {
     var video = TestVideo()
     video.add([device(1, stream("HEAT", 5, count: 2))], lasting: 1000, as: TestTrack())
-    let recording = try await GoProRecording(contentsOf: MemoryFile(video.bytes))
+    let recording = try await GoProRecording(from: MemoryFile(video.bytes))
     #expect(recording.streams.map(\.key) == ["HEAT"])
   }
 
@@ -208,7 +208,7 @@ import Testing
   @Test(arguments: ["DEV", "<gpx></gpx> and more text"])
   func otherFilesAreRefused(_ text: String) async {
     await #expect(throws: MovieError.notAMovie) {
-      try await GoProRecording(contentsOf: MemoryFile(Array(text.utf8)))
+      try await GoProRecording(from: MemoryFile(Array(text.utf8)))
     }
   }
 
@@ -220,7 +220,7 @@ import Testing
       return start + [UInt8](repeating: 0, count: range.count).dropFirst(start.count)
     }
     await #expect(throws: MovieError.unreadable(.forbidden)) {
-      try await GoProRecording(contentsOf: file)
+      try await GoProRecording(from: file)
     }
   }
 }

@@ -181,6 +181,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `FourCharacterCode` | Value | A name of four characters, which camera files use for everything they hold |
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
+| `TelemetryLoader` | Value | Opens many files at the same time, with progress, and hands over each one as soon as it is ready |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
@@ -230,6 +231,7 @@ Opening a video needs only a few short reads, however long it is, because every 
 | More than 200 GB, from an external SSD | 18 ms, and 5 ms if it was opened shortly before |
 | One chapter of 4 GB, from a network drive | About 70 ms |
 | The same, eight files at once | About 30 ms for each file |
+| 24 recordings with all of their sensors, four at once, from an external SSD | 1.5 s, and the first one is ready after 0.08 s |
 
 **Places and times are exact.** They were compared with what macOS finds in 31 real recordings: more than ten million pictures and pieces of sound, all of them the same, in about a tenth of the time. macOS does not show the telemetry of a GoPro, so those 186,752 pieces were checked by their content. Each one starts and ends as GoPro describes it.
 
@@ -763,7 +765,8 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - **Limited queues everywhere.** A fast step waits for a slow one, so memory never runs full.
 - **Everything can be cancelled.** Closing a project stops its work. Cleaning up after a cancelled job cannot itself be cancelled.
 - **Newest first.** While the user drags a slider or the playhead, outdated work is dropped.
-- Progress is reported as a stream where only the latest value counts.
+- Progress is reported with `ProgressManager` from macOS 27. The interface observes it, so only the latest value counts. A file that cannot be opened counts as done.
+- Four files are read at the same time. One needed 2.3 s for 24 recordings from an SSD, two 2.1 s, four and eight 1.5 s.
 - Work is limited to the number of fast processor cores, and exports have lower priority than the interface. This also leaves some of Swift's shared threads free.
 - **Work that must start at once does not depend on Swift's shared threads.** When all of them are busy, a concurrent queue does not start new work either, and a continuation does not return to the main thread. Both waited 300 ms in our test, until the threads were free. An actor on a serial queue of its own started and returned within 0.15 ms.
 - **A Mac app may normally keep only 256 files open.** The app raises this limit when it starts, because one folder can hold more videos than that. In a small test program, more than 10,000 files could then be open.

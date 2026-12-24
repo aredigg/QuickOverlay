@@ -11,6 +11,7 @@ This module holds the common telemetry model, one reader for each file format, a
 | What was measured | ``MeasurementKind``, ``MeasurementValues`` |
 | Settings and marks | ``SettingKind``, ``SettingValue``, ``Highlight`` |
 | Special readings | ``SatelliteFix``, ``Face``, ``Scene``, ``Hue`` |
+| Opening many files | ``TelemetryLoader`` |
 | Telemetry from a GoPro | ``GoProRecording``, ``GoProStream``, ``GoProReadings``, ``GoProColumn`` |
 
 **May import:** OverlayFoundation and MovieContainer.

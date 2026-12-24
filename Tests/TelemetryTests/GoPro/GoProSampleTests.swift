@@ -58,7 +58,7 @@ import Testing
     /// - Returns: `GoProRecording`. The telemetry.
     /// - Throws: `any Error`. If the file is missing or cannot be read.
     func recording() async throws -> GoProRecording {
-      try await GoProRecording(contentsOf: MemoryFile(bytes()))
+      try await GoProRecording(from: MemoryFile(bytes()))
     }
 
     /// `values()` reads the answer key.

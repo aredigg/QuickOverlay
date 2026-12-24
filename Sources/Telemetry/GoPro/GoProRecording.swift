@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+public import Foundation
 public import MovieContainer
 public import OverlayFoundation
 
@@ -44,15 +45,20 @@ public struct GoProRecording: Sendable {
   /// `[FileError]`. Empty for a recording without faults.
   public let problems: [FileError]
 
-  /// `init(_:)` finds the telemetry of a video, on another thread than that of the interface.
+  /// `init(_:progress:)` finds the telemetry of a video, on another thread than that of the
+  /// interface.
   ///
   /// Pieces that are together longer than the file must overlap. Those are not read, because a
   /// small damaged file could otherwise fill the memory.
   ///
-  /// - Parameter movie: `MovieFile`. The open video.
+  /// - Parameters:
+  ///   - movie: `MovieFile`. The open video.
+  ///   - progress: `consuming Subprogress?`. Told how much is done. `nil` if nobody wants to know.
   /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled. Damage is
   ///   no reason to stop.
-  @concurrent public init(_ movie: MovieFile) async throws(FileError) {
+  @concurrent public init(
+    _ movie: MovieFile, progress: consuming Subprogress? = nil
+  ) async throws(FileError) {
     var problems: [FileError] = []
     var samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
     var length = 0
@@ -64,23 +70,30 @@ public struct GoProRecording: Sendable {
       problems.append(.damaged(position: samples[end].range.lowerBound))
       samples.removeSubrange(end...)
     }
-    let pieces = try await Self.payloads(at: samples.map(\.range), in: movie.file)
+    let manager = progress.take()?.start(totalCount: samples.count)
+    let pieces = try await Self.payloads(
+      at: samples.map(\.range), in: movie.file, progress: manager)
     self.init(
       pieces, schedule: GoProSchedule(samples), header: GoProHeader(movie.userData),
       problems: problems)
   }
 
-  /// `init(contentsOf:)` opens a video, or telemetry that another program copied out of one.
+  /// `init(from:progress:)` opens a video, or telemetry that another program copied out of
+  /// one.
   ///
   /// Without the video, the times come from the camera's clock or, for older models, from the
   /// number of pictures. The first piece then starts at zero.
   ///
-  /// - Parameter file: `any ReadableFile`. The file.
+  /// - Parameters:
+  ///   - file: `any ReadableFile`. The file.
+  ///   - progress: `consuming Subprogress?`. Told how much is done. `nil` if nobody wants to know.
   /// - Throws: `MovieError`. If the file is neither of them, or cannot be read.
-  @concurrent public init(contentsOf file: any ReadableFile) async throws(MovieError) {
+  @concurrent public init(
+    from file: any ReadableFile, progress: consuming Subprogress? = nil
+  ) async throws(MovieError) {
     do throws(FileError) {
       if try await GPMFFile.isTelemetry(file) {
-        let content = try await GPMFFile(file)
+        let content = try await GPMFFile(file, progress: progress.take())
         self.init(
           content.pieces, schedule: GoProSchedule(content.pieces),
           header: GoProHeader(content.header), problems: [content.problem].compactMap(\.self))
@@ -91,7 +104,7 @@ public struct GoProRecording: Sendable {
     }
     let movie = try await MovieFile(file)
     do throws(FileError) {
-      try await self.init(movie)
+      try await self.init(movie, progress: progress.take())
     } catch {
       throw .unreadable(error)
     }
@@ -140,15 +153,16 @@ public struct GoProRecording: Sendable {
     self.problems = problems
   }
 
-  /// `payloads(at:in:)` reads all pieces of telemetry, eight at the same time.
+  /// `payloads(at:in:progress:)` reads all pieces of telemetry, eight at the same time.
   ///
   /// - Parameters:
   ///   - ranges: `[Range<Int>]`. Where the pieces are.
   ///   - file: `any ReadableFile`. The file that holds them.
+  ///   - progress: `ProgressManager?`. Counts the pieces that are finished.
   /// - Returns: `[GPMFPayload]`. In the same order as the places.
   /// - Throws: `FileError`. The first fault of the disk.
   private static func payloads(
-    at ranges: [Range<Int>], in file: any ReadableFile
+    at ranges: [Range<Int>], in file: any ReadableFile, progress: ProgressManager?
   ) async throws(FileError) -> [GPMFPayload] {
     let result = await withTaskGroup(of: (Int, Result<GPMFPayload, FileError>).self) { group in
       var results: [Int: GPMFPayload] = [:]
@@ -162,7 +176,9 @@ public struct GoProRecording: Sendable {
         }
         guard let (index, payload) = await group.next() else { break }
         switch payload {
-        case .success(let payload): results[index] = payload
+        case .success(let payload):
+          results[index] = payload
+          progress?.complete(count: 1)
         case .failure(let error):
           group.cancelAll()
           return Result<[Int: GPMFPayload], FileError>.failure(error)

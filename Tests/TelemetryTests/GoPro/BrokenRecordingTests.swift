@@ -19,7 +19,7 @@ import Testing
   /// - Parameter bytes: `[UInt8]`. The content of the file.
   /// - Returns: `Int`. The number of readings. Zero if the file cannot be opened.
   @discardableResult private func readEverything(in bytes: [UInt8]) async -> Int {
-    guard let recording = try? await GoProRecording(contentsOf: MemoryFile(bytes)) else { return 0 }
+    guard let recording = try? await GoProRecording(from: MemoryFile(bytes)) else { return 0 }
     var problems = recording.problems
     var count = 0
     for stream in recording.streams {
@@ -98,7 +98,7 @@ import Testing
     let bytes: [UInt8] =
       .box("mdat", piece) + .box("moov", .table("mvhd", [0, 0, 1000, 0]), track.box)
     let file = MemoryFile(bytes)
-    let recording = try await GoProRecording(contentsOf: file)
+    let recording = try await GoProRecording(from: file)
     #expect(recording.problems == [.damaged(position: 8)])
     #expect(recording.streams.count == 1)
     #expect(file.reads.reduce(0) { $0 + $1.count } < 3 * bytes.count)

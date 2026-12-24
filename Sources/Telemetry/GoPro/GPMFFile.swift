@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Foundation
 import OverlayFoundation
 
 /// `GPMFFile` is telemetry that another program copied out of a video.
@@ -40,12 +41,17 @@ struct GPMFFile: Sendable {
     return try ByteView(await file.bytes(in: 0..<4)).code(at: 0) == "DEVC"
   }
 
-  /// `init(_:)` reads a file from start to end.
+  /// `init(_:progress:)` reads a file from start to end.
   ///
-  /// - Parameter file: `any ReadableFile`. The file.
+  /// - Parameters:
+  ///   - file: `any ReadableFile`. The file.
+  ///   - progress: `consuming Subprogress?`. Told how much is done. `nil` if nobody wants to know.
   /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled. Damage is
   ///   no reason to stop.
-  init(_ file: any ReadableFile) async throws(FileError) {
+  init(
+    _ file: any ReadableFile, progress: consuming Subprogress? = nil
+  ) async throws(FileError) {
+    let manager = progress.take()?.start(totalCount: file.size)
     var block = ByteView(try await file.bytes(in: 0..<min(file.size, Self.blockLength)))
     let isHeader = (try? GPMFEntry(block)).map { GoProHeader.isHeader($0.content) } ?? false
     header = isHeader ? block : nil
@@ -54,6 +60,7 @@ struct GPMFFile: Sendable {
     while problem == nil {
       let (used, needed) = try add(block)
       offset += used
+      manager?.complete(count: used)
       guard file.size - offset >= 8, problem == nil else { return }
       guard needed <= file.size - offset else {
         problem = .incomplete
