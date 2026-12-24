@@ -92,7 +92,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **2.15** Read all of GoPro's sample files correctly.
 - ☑ ☑ ☑ **2.16** Break files in thousands of ways and confirm that nothing crashes or hangs.
 - ☑ ☑ ☑ **2.17** Load several files at once, with progress and cancelling.
-- ☐ ☐ ☐ **2.18** Confirm the result with a real HERO9 recording from you. (D5)
+- ☑ ☑ ☑ **2.18** Confirm the result with a real HERO9 recording from you. (D5)
 - ☐ ☐ ☐ **2.19** Measure the time for a ten-minute recording.
 
 ## Phase 3: Drawing
