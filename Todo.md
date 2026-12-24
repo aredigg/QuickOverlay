@@ -218,7 +218,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **7.23** Test each format there and back.
 - ☐ ☐ ☐ **7.24** Test each reader with damaged files.
 - ☐ ☐ ☐ **7.25** Read real files from Bosch's bike app. (D5)
-- ☐ ☐ ☐ **7.26** Find out what the files of Bosch's older bike app hold, from your real ones. (D5)
+- ☑ ☑ ☑ **7.26** Find out what the files of Bosch's older bike app hold, from your real ones. (D5)
 
 ## Phase 8: Time and timecode
 
@@ -243,6 +243,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **8.19** Write timecode into every `.mov` export. (K6)
 - ☐ ☐ ☐ **8.20** Compare original and copy, and confirm that only the timecode differs.
 - ☐ ☐ ☐ **8.21** Test matching with known shifts, different rates and noise.
+- ☐ ☐ ☐ **8.22** Confirm the matching with your videos and bike rides from the same days. (D5)
 
 ## Phase 9: Cleaning and calculated values
 

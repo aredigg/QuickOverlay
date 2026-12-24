@@ -304,6 +304,26 @@ Phase 14, in this order: CAMM, Insta360, phones, Sony and Canon, dashcams, Autel
 
 The numbers are phases. The type of a file is decided by its content, not by its name.
 
+**Files from Bosch eBike Connect**, the older of Bosch's bike apps. This was found out with 424 real files. The oldest and the newest are four years apart and have the same form.
+
+| File | Holds |
+|---|---|
+| GPX | Position, height and time, once a second. Nothing about speed, cadence or power. |
+| TCX | The same points. Each one also has the distance and speed of the wheel, the cadence, and the power of the rider. 2 to 3% of the points have no position. Half of these are at the start, before the phone has found its satellites. The others are gaps of a few seconds. |
+| CSV | Only a summary, with one line for each ride |
+
+These facts matter for the readers:
+
+- **A trip is several rides in one file.** They are written as one track, so there can be hours between two points. The CSV file tells when each ride begins.
+- **The same ride can be in two files**, by itself and as a part of a trip. All values are then equal. It must never count as two sources that confirm each other ([section 10](#10-several-sources)).
+- **Nothing is written while the bike stands still**, or moves slower than 3 km/h. The positions before and after such a pause are less than 25 m apart in 95% of all cases. This is a stop with a speed of zero, and not missing data.
+- **Speed and distance do not fit together.** In the typical ride, the distance is within 1% of what GPS says, but the speed is 6% too high. Matching by speed must therefore compare how it changes, not how high it is.
+- **GPS follows the wheel** in the same second, or one second later, in most rides.
+- **The times in the CSV file are UTC**, although it does not say so.
+- **A heart rate of 0** in the summaries means that none was measured.
+- **The name of the rider** is in the GPX file, and the serial number of the bike's display is in the CSV file. Neither is ever shown or exported.
+- **The names can end in `.tcx-2`** if there were several rides in a day.
+
 ### 7.6 Damaged and hostile files
 
 A file from the internet can be damaged or made to cause harm. Every reader therefore checks each length before using it, limits nesting and memory use, ignores external references in XML, and stops when cancelled. The result is either the usable part of the data with a clear note, or an understandable message. It is never a crash.
@@ -1045,7 +1065,7 @@ Answered on 23 and 24 December 2026.
 | **D2** | May Apple Maps be shown only on screen, while exports use open map data? | Yes |
 | **D3** | What does "separate" mean when embedding in the video? | A separate transparent file, or a second track in the same file. What players do with it is described in [15.2](#152-what-separate-means). |
 | **D4** | How will the app be given to others? | Download from GitHub, checked by Apple (notarised). The Mac App Store comes later. The Apple Developer membership is in place. |
-| **D5** | What is used for testing? | Recordings from a GoPro HERO9 Black, and rides from the older of Bosch's bike apps on an iPhone. Some of its values come from the bike and some from the phone. Which files that app exports, and which values they hold, is found out with real files before phase 7. No recording goes into the repository. |
+| **D5** | What is used for testing? | Recordings from a GoPro HERO9 Black, and rides from the older of Bosch's bike apps on an iPhone. Some of its values come from the bike and some from the phone. What its files hold is described in [7.5](#75-separate-data-files). Some of the videos were recorded during these rides, so that matching them can be tested too. No recording goes into the repository. |
 | **D6** | May the Metal Toolchain be installed? | Yes. Installed. |
 | **D7** | Which identifier does the app have? | `com.jackalworks.quickoverlay` |
 | **D8** | Which languages does the app have? | English first, more later |
