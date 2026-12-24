@@ -80,6 +80,21 @@ struct GPMFStream: Sendable {
     (try? explanation(name)?.numbers())?.first
   }
 
+  /// `codes()` reads the first value of every reading as a name.
+  ///
+  /// - Returns: `[FourCharacterCode]`. One for each row of values.
+  /// - Throws: `FileError`. `damaged` if a reading has less than four bytes.
+  func codes() throws(FileError) -> [FourCharacterCode] {
+    var codes: [FourCharacterCode] = []
+    for entry in entries where entry.key == key {
+      for row in 0..<entry.count {
+        codes.append(
+          FourCharacterCode(try entry.content.number(at: row * entry.size, as: UInt32.self)))
+      }
+    }
+    return codes
+  }
+
   /// `damage()` tells that the readings are not what their name promises.
   ///
   /// - Returns: `FileError`. With the place in the file.

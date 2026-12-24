@@ -158,6 +158,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `PictureFormat`, `FrameRate` | Values | The size that a video has on the screen, and exactly how many pictures it has in a second |
 | `MovieDetails` | Value | When, where and with which camera a video was recorded, as far as its file tells |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
+| `GoProCollector` | Protocol | Understands one kind of GoPro stream, and turns it into measurements |
 | `GoProRecording`, `GoProStream` | Values | Every sensor in a video from a GoPro. Values are read only when they are needed. |
 | `MeasurementKind`, `MeasurementValues` | Values | What was measured, no matter by which device, and all of its readings |
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
@@ -262,6 +263,10 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - Places, speeds and dates count as missing while the receiver has no fix. Cameras repeat their last known place then. In one real recording this lasted for 3,532 of 3,560 seconds. The height also counts as missing if it was only assumed (2D fix).
 - Newer cameras state that heights are above sea level. Older ones give the height above the ellipsoid, which can be 100 m different. The app keeps the two apart.
 - The time in `GPS5` streams is only a rough guide. In HERO8, HERO9 and MAX recordings, it jumped by about 1.2 s after the first second, and in a HERO11 it was 1.4 s later than that of `GPS9`. Matching by clock (8) therefore compares the whole recording, never one reading.
+- Orientation and gravity use the same axes as the motion sensors. GoPro does not describe theirs, so they were found by comparison: in recordings from a HERO8, a HERO9 and a MAX, the orientation turns as the rotation sensor says, and gravity then points to the sky.
+- Faces, scenes and colours are kept as one list for each picture, also if it is empty, so that a face disappears when the person leaves. All four known forms of faces are read. Only the one from the HERO6 could be checked with real faces.
+- Values that cannot be true are left out. Real cameras write some: a HERO8 an average sound louder than its peak, and a MAX huge numbers for the evenness of the picture.
+- Compasses (`MAGN`, `MNOR`) stay unknown streams for now, because the direction of their axes is not described. A compass that points the wrong way would be worse than none.
 - Unknown streams are kept and can be used through the "Custom" class.
 - Settings and highlight marks come from the file header.
 

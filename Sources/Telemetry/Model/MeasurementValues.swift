@@ -30,4 +30,34 @@ public enum MeasurementValues: Sendable {
   ///
   /// `SampleSeries<SatelliteFix>`. Each one is valid until the next.
   case fixes(SampleSeries<SatelliteFix>)
+
+  /// `vectors(_:)` holds readings of three numbers that belong together.
+  ///
+  /// `SampleSeries<SIMD3<Double>>`. In standard units. Mostly up, right and forward.
+  case vectors(SampleSeries<SIMD3<Double>>)
+
+  /// `orientations(_:)` tells how something is turned.
+  ///
+  /// `SampleSeries<Orientation>`. The three axes are up, right and forward.
+  case orientations(SampleSeries<Orientation>)
+
+  /// `states(_:)` holds readings that are either on or off.
+  ///
+  /// `SampleSeries<Bool>`. Each one is valid until the next.
+  case states(SampleSeries<Bool>)
+
+  /// `faces(_:)` holds the faces of each picture.
+  ///
+  /// `SampleSeries<[Face]>`. The list is empty for a picture without faces.
+  case faces(SampleSeries<[Face]>)
+
+  /// `scenes(_:)` tells what each picture seems to show.
+  ///
+  /// `SampleSeries<[Scene: Double]>`. How likely each one is, from 0 to 1.
+  case scenes(SampleSeries<[Scene: Double]>)
+
+  /// `hues(_:)` holds the most frequent colors of each picture.
+  ///
+  /// `SampleSeries<[Hue]>`. In the order of the camera.
+  case hues(SampleSeries<[Hue]>)
 }

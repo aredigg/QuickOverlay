@@ -90,6 +90,7 @@ import Testing
       case .places(let series): lines(series) { "\($0.latitude) \($0.longitude)" }
       case .dates(let series): lines(series, date)
       case .fixes(let series): lines(series) { "\($0)" }
+      default: []
       }
     }
   }

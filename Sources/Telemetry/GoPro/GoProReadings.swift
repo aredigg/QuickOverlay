@@ -21,4 +21,16 @@ public struct GoProReadings: Equatable, Sendable {
   ///
   /// `[GoProColumn]`. One for each axis or member. Each has one value for each time.
   public internal(set) var columns: [GoProColumn]
+
+  /// `append(_:)` adds the readings of the next piece of telemetry.
+  ///
+  /// - Parameter next: `GoProReadings`. Must have as many columns, unless there are none yet.
+  mutating func append(_ next: GoProReadings) {
+    times += next.times
+    guard !columns.isEmpty else {
+      columns = next.columns
+      return
+    }
+    for index in next.columns.indices { columns[index].values += next.columns[index].values }
+  }
 }

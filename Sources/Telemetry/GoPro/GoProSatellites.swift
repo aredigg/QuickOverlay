@@ -13,45 +13,7 @@ import OverlayFoundation
 /// the same measurements here.
 ///
 /// Cameras without satellites repeat the last place that they knew. These readings are left out.
-struct GoProSatellites {
-  /// `Moments` holds the readings of one measurement while they are collected.
-  ///
-  /// ## Purpose
-  ///
-  /// Every reading that is left out changes the times. So each measurement has its own.
-  ///
-  /// The type parameter `Value` is the type of the readings.
-  private struct Moments<Value: Sendable> {
-    /// `times` tells when each reading was made.
-    ///
-    /// `[SourceTime]`. In order.
-    private var times: [SourceTime] = []
-
-    /// `values` holds the readings.
-    ///
-    /// `[Value]`. One for each time.
-    private var values: [Value] = []
-
-    /// `add(_:at:)` adds a reading, if there is one.
-    ///
-    /// - Parameters:
-    ///   - value: `Value?`. The reading. `nil` is left out.
-    ///   - time: `SourceTime`. When it was made.
-    mutating func add(_ value: Value?, at time: SourceTime) {
-      guard let value else { return }
-      times.append(time)
-      values.append(value)
-    }
-
-    /// `series` is the finished measurement.
-    ///
-    /// `SampleSeries<Value>?`. `nil` if nothing was measured.
-    var series: SampleSeries<Value>? {
-      guard !times.isEmpty else { return nil }
-      return SampleTimes(times).flatMap { SampleSeries(times: $0, values: values) }
-    }
-  }
-
+struct GoProSatellites: GoProCollector {
   /// `heightKind` tells what the heights are measured from.
   ///
   /// `MeasurementKind`. Only newer cameras state that it is the sea level.
@@ -59,57 +21,56 @@ struct GoProSatellites {
 
   /// `places` holds latitude and longitude.
   ///
-  /// `Moments<Coordinate>`. Only with a fix.
-  private var places = Moments<Coordinate>()
+  /// `GoProMoments<Coordinate>`. Only with a fix.
+  private var places = GoProMoments<Coordinate>()
 
   /// `heights` holds the heights.
   ///
-  /// `Moments<Double>`. In meters. Only if they were measured, and not assumed.
-  private var heights = Moments<Double>()
+  /// `GoProMoments<Double>`. In meters. Only if they were measured, and not assumed.
+  private var heights = GoProMoments<Double>()
 
   /// `groundSpeeds` holds the speeds along the ground.
   ///
-  /// `Moments<Double>`. In meters per second. Only with a fix.
-  private var groundSpeeds = Moments<Double>()
+  /// `GoProMoments<Double>`. In meters per second. Only with a fix.
+  private var groundSpeeds = GoProMoments<Double>()
 
   /// `spaceSpeeds` holds the speeds in all directions.
   ///
-  /// `Moments<Double>`. In meters per second. Only with a fix.
-  private var spaceSpeeds = Moments<Double>()
+  /// `GoProMoments<Double>`. In meters per second. Only with a fix.
+  private var spaceSpeeds = GoProMoments<Double>()
 
   /// `dates` holds the time from the satellites.
   ///
-  /// `Moments<ClockTime>`. Only with a fix. The clock of the camera is used otherwise.
-  private var dates = Moments<ClockTime>()
+  /// `GoProMoments<ClockTime>`. Only with a fix. The clock of the camera is used otherwise.
+  private var dates = GoProMoments<ClockTime>()
 
   /// `fixes` tells how well the receiver knew its place.
   ///
-  /// `Moments<SatelliteFix>`. Empty if the camera does not tell.
-  private var fixes = Moments<SatelliteFix>()
+  /// `GoProMoments<SatelliteFix>`. Empty if the camera does not tell.
+  private var fixes = GoProMoments<SatelliteFix>()
 
   /// `dilutions` tells how badly the satellites were spread.
   ///
-  /// `Moments<Double>`. Without the readings for which the camera states that it does not know.
-  private var dilutions = Moments<Double>()
+  /// `GoProMoments<Double>`. Without the readings for which the camera states that it does not
+  /// know.
+  private var dilutions = GoProMoments<Double>()
 
-  /// `init(heightKind:)` starts with nothing.
+  /// `init(_:)` starts with nothing.
   ///
-  /// - Parameter heightKind: `MeasurementKind`. What the heights are measured from.
-  init(heightKind: MeasurementKind) {
-    self.heightKind = heightKind
+  /// The result is `nil` if the stream does not come from a satellite receiver.
+  ///
+  /// - Parameter stream: `GPMFStream`. The first piece of the stream.
+  init?(_ stream: GPMFStream) {
+    guard stream.key == "GPS5" || stream.key == "GPS9" else { return nil }
+    heightKind = stream.explanation("GPSA")?.text == "MSLV" ? .height : .ellipsoidHeight
   }
 
-  /// `kinds(of:)` tells what a stream measures, without reading its values.
+  /// `kinds` tells what a satellite receiver measures.
   ///
-  /// - Parameter part: `GPMFPayload.Part`. The first piece of the stream.
-  /// - Returns: `[MeasurementKind]`. Empty if it does not come from a satellite receiver.
-  static func kinds(of part: GPMFPayload.Part) -> [MeasurementKind] {
-    guard part.sensor.key == "GPS5" || part.sensor.key == "GPS9" else { return [] }
-    var problems: [FileError] = []
-    let reference = GPMFStream(part.content, noting: &problems)?.explanation("GPSA")?.text
-    return [
-      .place, reference == "MSLV" ? .height : .ellipsoidHeight, .groundSpeed, .spaceSpeed,
-      .satelliteTime, .satelliteFix, .dilution,
+  /// `[MeasurementKind]`. The most important ones first.
+  var kinds: [MeasurementKind] {
+    [
+      .place, heightKind, .groundSpeed, .spaceSpeed, .satelliteTime, .satelliteFix, .dilution,
     ]
   }
 
@@ -128,13 +89,16 @@ struct GoProSatellites {
     return measurements
   }
 
-  /// `add(_:from:)` adds one second of readings.
+  /// `add(_:from:at:)` adds one second of readings.
   ///
   /// - Parameters:
   ///   - readings: `GoProReadings`. The values with their times.
   ///   - stream: `GPMFStream`. Where they come from. Holds the time and the quality for `GPS5`.
+  ///   - beat: `GoProRhythm.Beat`. Not needed, because the readings have their times.
   /// - Throws: `FileError`. `damaged` if there are not enough values in a reading.
-  mutating func add(_ readings: GoProReadings, from stream: GPMFStream) throws(FileError) {
+  mutating func add(
+    _ readings: GoProReadings, from stream: GPMFStream, at beat: GoProRhythm.Beat
+  ) throws(FileError) {
     let isComplete = stream.key == "GPS9"
     let columns = readings.columns.map(\.values)
     guard columns.count >= (isComplete ? 9 : 5) else { throw stream.damage() }

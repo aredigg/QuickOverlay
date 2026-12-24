@@ -31,6 +31,9 @@ import Testing
   func valuesLieBetweenTheirReadings(moment: Int64, value: Double?) throws {
     let series = try #require(series([1.0, 3, 2]))
     #expect(series.value(at: SourceTime(nanoseconds: moment)) == value)
+    let vectors = try #require(self.series([1.0, 3, 2].map { SIMD3($0, -$0, 2 * $0) }))
+    #expect(
+      vectors.value(at: SourceTime(nanoseconds: moment)) == value.map { SIMD3($0, -$0, 2 * $0) })
   }
 
   /// `hugeTimesDoNotCrash()` fails if a damaged file with impossible times can crash the app.

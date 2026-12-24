@@ -30,3 +30,15 @@ extension Double: Interpolatable {
     self + (next - self) * fraction
   }
 }
+
+extension SIMD3: Interpolatable where Scalar == Double {
+  /// `value(towards:at:)` follows a straight line in space.
+  ///
+  /// - Parameters:
+  ///   - next: `SIMD3<Double>`. The next reading.
+  ///   - fraction: `Double`. How much of the time to the next reading has passed, from 0 to 1.
+  /// - Returns: `SIMD3<Double>`. The value at that moment.
+  public func value(towards next: SIMD3<Double>, at fraction: Double) -> SIMD3<Double> {
+    self + (next - self) * fraction
+  }
+}

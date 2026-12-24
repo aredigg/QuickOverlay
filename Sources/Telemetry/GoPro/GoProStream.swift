@@ -66,7 +66,7 @@ public struct GoProStream: Sendable {
     device = first.part.device
     key = first.part.sensor.key
     name = first.part.name
-    kinds = isReplaced ? [] : GoProSatellites.kinds(of: first.part)
+    kinds = isReplaced ? [] : Self.collector(for: first.part.content)?.kinds ?? []
     self.parts = parts.map(\.part.content)
     var pieces: [GoProRhythm.Piece] = []
     var (total, latest, next) = (0, 0, first.piece)
@@ -103,16 +103,7 @@ public struct GoProStream: Sendable {
   ///   axes than the first one. The others keep their time.
   public func readings(noting problems: inout [FileError]) -> GoProReadings {
     var readings = GoProReadings(times: [], columns: [])
-    visit(noting: &problems) { _, next in
-      readings.times += next.times
-      if readings.columns.isEmpty {
-        readings.columns = next.columns
-      } else {
-        for index in next.columns.indices {
-          readings.columns[index].values += next.columns[index].values
-        }
-      }
-    }
+    visit(noting: &problems) { _, next, _ in readings.append(next) }
     return readings
   }
 
@@ -124,25 +115,33 @@ public struct GoProStream: Sendable {
   public func measurements(
     noting problems: inout [FileError]
   ) -> [MeasurementKind: MeasurementValues] {
-    guard let height = kinds.first(where: { $0 == .height || $0 == .ellipsoidHeight }) else {
-      return [:]
+    guard !kinds.isEmpty, var collector = Self.collector(for: parts[0]) else { return [:] }
+    visit(noting: &problems) { stream, next, beat throws(FileError) in
+      try collector.add(next, from: stream, at: beat)
     }
-    var satellites = GoProSatellites(heightKind: height)
-    visit(noting: &problems) { stream, next throws(FileError) in
-      try satellites.add(next, from: stream)
-    }
-    return satellites.measurements
+    return collector.measurements
+  }
+
+  /// `collector(for:)` finds the code that understands a stream.
+  ///
+  /// - Parameter part: `ByteView`. The first piece of the stream.
+  /// - Returns: `(any GoProCollector)?`. Empty. `nil` if the app does not know the stream.
+  private static func collector(for part: ByteView) -> (any GoProCollector)? {
+    var problems: [FileError] = []
+    guard let stream = GPMFStream(part, noting: &problems) else { return nil }
+    return GoProSatellites(stream) ?? GoProPictures(stream) ?? GoProSensor(stream)
   }
 
   /// `visit(noting:_:)` reads one piece after the other.
   ///
   /// - Parameters:
   ///   - problems: `inout [FileError]`. Damaged pieces are added to it.
-  ///   - use: `(GPMFStream, GoProReadings) throws(FileError) -> Void`. Gets each piece that is not
-  ///     damaged, with its readings. All of them have the same number of columns.
+  ///   - use: `(GPMFStream, GoProReadings, GoProRhythm.Beat) throws(FileError) -> Void`. Gets each
+  ///     piece that is not damaged, with its readings and the time of each picture. All of them
+  ///     have the same number of columns.
   private func visit(
     noting problems: inout [FileError],
-    _ use: (GPMFStream, GoProReadings) throws(FileError) -> Void
+    _ use: (GPMFStream, GoProReadings, GoProRhythm.Beat) throws(FileError) -> Void
   ) {
     var width: Int?
     for (part, beat) in zip(parts, beats) {
@@ -154,7 +153,7 @@ public struct GoProStream: Sendable {
           columns.count == width ?? columns.count
         else { throw part.damage() }
         width = columns.count
-        try use(stream, GoProReadings(times: places.map(beat.time), columns: columns))
+        try use(stream, GoProReadings(times: places.map(beat.time), columns: columns), beat)
       } catch {
         problems.append(error)
       }
