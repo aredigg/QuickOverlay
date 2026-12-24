@@ -1,0 +1,10 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// Settings for the check with Xcode, which CONTRIBUTING.md describes. Each warning in Metal code
+// becomes an error. Swift code has the same rule in Package.swift, but a package cannot set it for
+// Metal.
+
+MTL_TREAT_WARNINGS_AS_ERRORS = YES
+MTL_COMPILER_FLAGS = -Wall -Wextra -Wconversion -Wdeprecated -Wfloat-equal -Wimplicit-fallthrough -Wshadow

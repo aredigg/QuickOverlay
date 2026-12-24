@@ -125,6 +125,7 @@ QuickOverlay/
 ├── .github/                 forms for issues and pull requests; the rules are in CONTRIBUTING.md
 ├── Package.swift            all shared code
 ├── QuickOverlay.xcodeproj   the Mac app
+├── Strict.xcconfig          warnings in Metal code become errors when we check
 ├── App/                     start-up, menus, Mac-only parts
 ├── Sources/                 one folder for each module below
 └── Tests/                   one test folder for each module, speed tests, and shared helpers

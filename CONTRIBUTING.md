@@ -151,7 +151,7 @@ import Testing
 | Methods that take time or change something | Say so |
 | Spelling | American in names and documentation, as in Apple's frameworks: `color`, `center`, `meters` |
 
-Metal code follows the same rules. A function is named with one underscore for each parameter, as in `` `ringDistance(_:_:)` ``, and the type is written as in the code, such as `` `constant Ring *`. ``
+Metal code follows the same rules. A function is named with one underscore for each parameter, as in `` `ringDistance(_:_:)` ``, and the type is written as in the code, such as `` `constant Ring *`. `` Stages are marked with attributes, such as `[[fragment]]`.
 
 These are not allowed: comments inside code, commented-out code, notes about later work, and documentation that only repeats the name. The only exceptions are the licence notice and the tools version line in `Package.swift`.
 
@@ -169,7 +169,7 @@ Run these in the folder of the project. All of them must pass.
 xcrun swift-format lint --strict --recursive App Sources Tests Package.swift
 swift run ProjectChecks
 swift test --explicit-target-dependency-import-check error
-xcodebuild -scheme QuickOverlay -destination 'platform=macOS' test
+xcodebuild -scheme QuickOverlay -destination 'platform=macOS' -xcconfig Strict.xcconfig test
 swift build --target OverlayInterface --triple arm64-apple-ios27.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
 swift test -c release --filter SpeedTests
 ```
@@ -179,7 +179,7 @@ swift test -c release --filter SpeedTests
 | 1 | Format, naming and documentation, with Apple's formatter |
 | 2 | Our own rules, with a [small program](Sources/ProjectChecks/ProjectChecks.docc/ProjectChecks.md) that finds what Apple's tools miss |
 | 3 | All shared code. The extra option stops modules that use one they may not use. |
-| 4 | The finished app, including the sandbox |
+| 4 | The finished app, including the sandbox. Warnings in Metal code become errors, which only this command can do. |
 | 5 | That the shared code builds for iPhone |
 | 6 | The speed of everything that must be fast. Close other programs first. The goals are meant for an Apple M4, so say so if your Mac is slower. |
 
