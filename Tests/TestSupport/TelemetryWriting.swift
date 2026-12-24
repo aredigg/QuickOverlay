@@ -67,6 +67,6 @@ extension [UInt8] {
   public static func gpmfHeader(
     _ key: FourCharacterCode, _ type: Unicode.Scalar, size: Int, count: Int
   ) -> [UInt8] {
-    number(key.number) + [UInt8(ascii: type), UInt8(size)] + number(UInt16(count))
+    number(key.number) + [UInt8(type.value), UInt8(size)] + number(UInt16(count))
   }
 }

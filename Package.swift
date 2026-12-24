@@ -107,7 +107,7 @@ let package = Package(
     ),
     .testTarget(
       name: "TelemetryTests",
-      dependencies: ["OverlayFoundation", "MovieContainer", "TestSupport"],
+      dependencies: ["OverlayFoundation", "MovieContainer", "Telemetry", "TestSupport"],
       swiftSettings: strict
     ),
     .testTarget(
