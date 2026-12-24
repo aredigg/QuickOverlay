@@ -67,7 +67,7 @@ struct GoProPictures: GoProCollector {
     _ readings: GoProReadings, from stream: GPMFStream, at beat: GoProRhythm.Beat
   ) throws(FileError) {
     let columns = readings.columns.map(\.values)
-    let codes = kinds == [.scenes] ? try stream.codes() : []
+    let codes = kinds == [.scenes] ? try stream.codes(at: 0) : []
     guard kinds == [.faces] ? [5, 7, 9, 23].contains(columns.count) : columns.count == 2 else {
       throw stream.damage()
     }

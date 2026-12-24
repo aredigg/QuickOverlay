@@ -26,6 +26,11 @@ public struct MovieFile: Sendable {
   /// `[Box]`. The content of the box `moov`, mostly one box for each track.
   public let index: [Box]
 
+  /// `userData` is what the maker of the camera wrote beside the tracks.
+  ///
+  /// `[Box]`. Every maker has other ones. Empty if there are none.
+  public var userData: [Box] { index["udta"]?.boxes() ?? [] }
+
   /// `tracks` tells what is shown, and when.
   ///
   /// `[MovieTrack]`. Pictures, sound, timecode and telemetry, in the order of the file.

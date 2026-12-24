@@ -86,7 +86,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **2.9** Calculate the time of each reading from measured rates.
 - ☑ ☑ ☑ **2.10** Read `GPS5` and `GPS9` with time, fix and DOP. (T1)
 - ☑ ☑ ☑ **2.11** Read motion, orientation, camera, face, scene and sound streams. (T1)
-- ☐ ☐ ☐ **2.12** Read settings and highlight marks from the file header. (T2)
+- ☑ ☑ ☑ **2.12** Read settings and highlight marks from the file header. (T2)
 - ☐ ☐ ☐ **2.13** Keep unknown streams. (T3)
 - ☐ ☐ ☐ **2.14** Read saved raw GPMF files as well as videos.
 - ☐ ☐ ☐ **2.15** Read all of GoPro's sample files correctly.

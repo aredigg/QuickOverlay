@@ -18,6 +18,21 @@ public struct GoProRecording: Sendable {
   /// from a GoPro.
   public let streams: [GoProStream]
 
+  /// `camera` is the name of the model.
+  ///
+  /// `String?`. Such as "HERO9 Black". `nil` if the camera did not write it.
+  public let camera: String?
+
+  /// `settings` tells how the camera was set.
+  ///
+  /// `[SettingKind: SettingValue]`. Only those that the camera wrote.
+  public let settings: [SettingKind: SettingValue]
+
+  /// `highlights` are the moments that were marked while recording.
+  ///
+  /// `[Highlight]`. In the order of time. Empty if there are none.
+  public let highlights: [Highlight]
+
   /// `problems` tells what is damaged, although the rest can be used.
   ///
   /// `[FileError]`. Empty for a recording without faults.
@@ -35,7 +50,9 @@ public struct GoProRecording: Sendable {
   /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled. Damage is
   ///   no reason to stop.
   @concurrent public init(_ movie: MovieFile) async throws(FileError) {
-    var problems: [FileError] = []
+    let header = GoProHeader(movie.userData)
+    (camera, settings, highlights) = (header.camera, header.settings, header.highlights)
+    var problems = header.problems
     let samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
     let payloads = try await Self.payloads(at: samples.map(\.range), in: movie.file)
     let starts = samples.map { Double($0.time.lowerBound.nanoseconds) / 1e9 }

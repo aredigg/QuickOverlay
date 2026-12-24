@@ -268,7 +268,7 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - Values that cannot be true are left out. Real cameras write some: a HERO8 an average sound louder than its peak, and a MAX huge numbers for the evenness of the picture.
 - Compasses (`MAGN`, `MNOR`) stay unknown streams for now, because the direction of their axes is not described. A compass that points the wrong way would be worse than none.
 - Unknown streams are kept and can be used through the "Custom" class.
-- Settings and highlight marks come from the file header.
+- Settings and highlight marks come from the file header. The app tells marks that were made by hand from those of the camera itself. Serial numbers and other identifiers are never read, so nobody publishes them by mistake. No recording with marks in a second chapter was found, so it is not known if their time starts again in each chapter.
 
 ### 7.3 DJI
 
