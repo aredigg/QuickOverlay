@@ -105,6 +105,12 @@ enum GPMFType: Character, Sendable {
     }
   }
 
+  /// `isScaled` tells if a scale changes the values.
+  ///
+  /// `Bool`. `false` for names and characters. They can be read as numbers, but do not measure
+  /// anything.
+  var isScaled: Bool { isNumber && self != .code && self != .latin }
+
   /// `numbers(in:at:step:count:)` reads values that lie at equal distances.
   ///
   /// - Parameters:

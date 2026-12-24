@@ -44,19 +44,23 @@ public struct GoProStream: Sendable {
     self.parts = parts.map(\.content)
   }
 
-  /// `columns(noting:)` reads all values as the sensor wrote them.
+  /// `columns(noting:)` reads all values, with their right size and axis.
   ///
   /// - Parameter problems: `inout [FileError]`. Damaged pieces are added to it.
-  /// - Returns: `[[Double]]`. One column for each axis, with one value for each reading. Damaged
+  /// - Returns: `[GoProColumn]`. One column for each axis, with one value for each reading. The
+  ///   axes of motion sensors are always up and down, right and left, forward and back. Damaged
   ///   pieces are left out, and also those that have another number of axes than the first one.
-  public func columns(noting problems: inout [FileError]) -> [[Double]] {
-    var columns: [[Double]] = []
+  public func columns(noting problems: inout [FileError]) -> [GoProColumn] {
+    var columns: [GoProColumn] = []
     for part in parts {
       do throws(FileError) {
         guard let next = try GPMFStream(part, noting: &problems)?.columns() else { continue }
-        if columns.isEmpty { columns = [[Double]](repeating: [], count: next.count) }
+        guard !columns.isEmpty else {
+          columns = next
+          continue
+        }
         guard next.count == columns.count else { throw part.damage() }
-        for index in next.indices { columns[index] += next[index] }
+        for index in next.indices { columns[index].values += next[index].values }
       } catch {
         problems.append(error)
       }

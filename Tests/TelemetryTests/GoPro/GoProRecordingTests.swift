@@ -57,7 +57,7 @@ import Testing
       movie((0..<50).map { .gpmf("DEVC", holding: sensor.entry(second: $0)) }))
     let stream = try #require(recording.streams.first)
     var problems = recording.problems
-    let columns = stream.columns(noting: &problems)
+    let columns = stream.columns(noting: &problems).map(\.values)
     #expect(problems == [] && recording.streams.count == 1)
     #expect(stream.device == nil && stream.name == nil && stream.key == "TIME")
     #expect(columns.count == 2 && columns[0].count > 9800)
@@ -81,7 +81,7 @@ import Testing
     #expect(recording.streams.map(\.name) == ["Left", "Right", "Skin", "Pulse"])
     #expect(recording.streams.map(\.key) == ["HEAT", "HEAT", "HEAT", "BEAT"])
     var problems = recording.problems
-    let values = recording.streams.map { $0.columns(noting: &problems) }
+    let values = recording.streams.map { $0.columns(noting: &problems).map(\.values) }
     #expect(values == [[[1, 5]], [[2, 6]], [[3, 4]], [[7]]])
     #expect(problems == [])
   }
@@ -106,8 +106,10 @@ import Testing
       ]))
     #expect(recording.streams.map(\.key) == ["FACE", "DISP"])
     var problems = recording.problems
-    #expect(recording.streams[0].columns(noting: &problems) == [[9, 9, 9], [2, 2, 2]])
-    #expect(recording.streams[1].columns(noting: &problems) == [[200, 200, 200, 200, 200]])
+    #expect(
+      recording.streams[0].columns(noting: &problems).map(\.values) == [[9, 9, 9], [2, 2, 2]])
+    #expect(
+      recording.streams[1].columns(noting: &problems).map(\.values) == [[200, 200, 200, 200, 200]])
     #expect(problems == [])
   }
 
@@ -124,7 +126,8 @@ import Testing
       ]))
     #expect(recording.streams.map(\.key) == ["HEAT"] && recording.problems.count == 2)
     var problems: [FileError] = []
-    #expect(recording.streams.first?.columns(noting: &problems) == [[1, 1], [2, 2]])
+    #expect(
+      recording.streams.first?.columns(noting: &problems).map(\.values) == [[1, 1], [2, 2]])
     #expect(problems.count == 2)
   }
 

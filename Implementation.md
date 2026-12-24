@@ -253,6 +253,7 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - All sensors are found first, and values are read only when they are needed. Measured with a recording of 4.5 hours on an external SSD: 1.3 s to find 15 sensors, and as long again to read all of their 43 million values.
 - Compressed streams are read as GoPro's own program writes them. GoPro's reader shows changes a few readings too early. This was found with 1,188 recordings from their writer, and 280 depth pictures from a real camera fit only our way.
 - Scale factors, units, axis order and time stamps that apply to later samples are handled as GoPro describes them.
+- The axes of motion sensors are the same for every model: up and down, right and left, forward and back. In GoPro's sample recordings, gravity then points up with about 9.8 m/s². The scaled values are equal to those of GoPro's own reader or, where it refuses a stream, to those of a separate test program.
 - The rate of every stream is measured from its total sample count. It is never assumed.
 - Both `GPS5` and `GPS9` are read. If a file has both, `GPS9` is used, because each point has its own time and quality.
 - Unknown streams are kept and can be used through the "Custom" class.
