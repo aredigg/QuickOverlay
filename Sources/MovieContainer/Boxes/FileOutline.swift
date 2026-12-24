@@ -84,12 +84,13 @@ struct FileOutline {
   /// `index(of:)` reads the box that describes everything else.
   ///
   /// - Parameter file: `any ReadableFile`. The file that this outline belongs to.
-  /// - Returns: `ByteView?`. The content of the box `moov`. `nil` if there is none.
-  /// - Throws: `FileError`. If it cannot be read, or is too large to be true.
-  func index(of file: any ReadableFile) async throws(FileError) -> ByteView? {
+  /// - Returns: `MovieIndex?`. The content of the box `moov`. `nil` if there is none.
+  /// - Throws: `FileError`. If it cannot be read, is too large to be true, or is too damaged.
+  func index(of file: any ReadableFile) async throws(FileError) -> MovieIndex? {
     guard let place = boxes.first(where: { $0.type == "moov" })?.content else { return nil }
     guard place.count <= Self.largestIndex else { throw .damaged(position: place.lowerBound) }
-    return ByteView(try await file.bytes(in: place), position: place.lowerBound)
+    let content = ByteView(try await file.bytes(in: place), position: place.lowerBound)
+    return try MovieIndex(content, fileSize: file.size)
   }
 
   /// `window(at:of:)` reads a small part of the file.

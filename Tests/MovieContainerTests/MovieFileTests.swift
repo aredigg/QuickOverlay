@@ -17,6 +17,11 @@ import Testing
   /// `[UInt8]`. Sixteen bytes.
   private static let type: [UInt8] = .box("ftyp", .number(UInt64(0x6D70_3431_0000_0000)))
 
+  /// `header` tells how the video counts its time, which every index needs.
+  ///
+  /// `[UInt8]`. The box `mvhd` with 600 parts for each second. It has 28 bytes.
+  private static let header: [UInt8] = .table("mvhd", [0, 0, 600, 0])
+
   /// `uselessFiles` holds files that cannot be opened.
   ///
   /// `[(bytes: [UInt8], error: MovieError)]`. The content of each file, and what is wrong with it.
@@ -31,26 +36,29 @@ import Testing
     (type + .header("moov", length: 99), .unreadable(.incomplete)),
     (type + .longHeader("mdat", length: 5) + .box("moov"), .unreadable(.damaged(position: 16))),
     (.header("ftyp", length: 4), .unreadable(.damaged(position: 0))),
+    (type + .box("moov", .box("trak")), .unreadable(.damaged(position: 24))),
+    (type + .box("moov", .table("mvhd", [0, 0, 0, 9])), .unreadable(.damaged(position: 44))),
+    (type + .box("moov", .table("mvhd", [0, 0, 9])), .unreadable(.damaged(position: 48))),
   ]
 
   /// `everyPartIsFound()` fails if the parts of a file from a camera are not found, if they start
   /// or end in the wrong place, or if a few zeros after the last one are called a fault.
   @Test func everyPartIsFound() async throws {
-    let bytes: [UInt8] =
-      Self.type + .box("free") + .box("mdat", [1, 2, 3]) + .box("moov", .box("mvhd"), .box("trak"))
-      + [0, 0, 0, 0]
+    let index: [UInt8] = .box("moov", Self.header, TestTrack().box)
+    let bytes = Self.type + .box("free") + .box("mdat", [1, 2, 3]) + index + [0, 0, 0, 0]
     let movie = try await MovieFile(MemoryFile(bytes))
     #expect(movie.outerBoxes.map(\.type) == ["ftyp", "free", "mdat", "moov"])
-    #expect(movie.outerBoxes.map(\.content) == [8..<16, 24..<24, 32..<35, 43..<59])
+    #expect(movie.outerBoxes.map(\.content) == [8..<16, 24..<24, 32..<35, 43..<35 + index.count])
     #expect(movie.index.map(\.type) == ["mvhd", "trak"])
-    #expect(movie.index.map(\.content.position) == [51, 59])
+    #expect(movie.index.map(\.content.position) == [51, 79])
+    #expect(movie.tracks.map(\.format) == ["gpmd"])
     #expect(movie.problems == [])
   }
 
   /// `longVideosAreOpenedAtOnce()` fails if places above four gigabytes are wrong, or if more is
   /// read than the headers and the index.
   @Test func longVideosAreOpenedAtOnce() async throws {
-    let index: [UInt8] = .box("moov", .box("mvhd", [7]))
+    let index: [UInt8] = .box("moov", Self.header)
     let size = 205_000_000_000
     let file = MemoryFile(
       size: size,
@@ -60,18 +68,18 @@ import Testing
       ])
     let movie = try await MovieFile(file)
     #expect(movie.outerBoxes.map(\.content.lowerBound) == [8, 32, size - index.count + 8])
-    #expect(try movie.index.first?.content.number(at: 0, as: UInt8.self) == 7)
+    #expect(try movie.index.first?.content.number(at: 12, as: UInt32.self) == 600)
     #expect(file.reads.count <= 3 && file.reads.map(\.count).reduce(0, +) < 20_000)
   }
 
   /// `partsAreFoundAtAnyPlace()` fails if a video cannot be opened because two of our reads meet in
   /// the middle of a length or a type.
   @Test func partsAreFoundAtAnyPlace() async throws {
-    let end: [UInt8] = .longHeader("mdat", length: 17) + [1] + .box("moov", .box("trak"))
+    let end: [UInt8] = .longHeader("mdat", length: 17) + [1] + .box("moov", Self.header)
     for count in 4040..<4100 {
       let bytes: [UInt8] = Self.type + .box("free", [UInt8](repeating: 0, count: count)) + end
       let movie = try await MovieFile(MemoryFile(bytes))
-      #expect(movie.index.map(\.type) == ["trak"] && movie.problems == [], "\(count)")
+      #expect(movie.index.map(\.type) == ["mvhd"] && movie.problems == [], "\(count)")
     }
   }
 
@@ -79,11 +87,11 @@ import Testing
   /// although its index is there, or if nobody is told.
   @Test func cutOffVideosStayUsable() async throws {
     let bytes: [UInt8] =
-      Self.type + .box("moov", .box("trak")) + .header("mdat", length: 5000)
+      Self.type + .box("moov", Self.header) + .header("mdat", length: 5000)
       + [1, 2, 3]
     let movie = try await MovieFile(MemoryFile(bytes))
-    #expect(movie.index.map(\.type) == ["trak"])
-    #expect(movie.outerBoxes.last == OuterBox(type: "mdat", content: 40..<43))
+    #expect(movie.index.map(\.type) == ["mvhd"])
+    #expect(movie.outerBoxes.last == OuterBox(type: "mdat", content: 60..<63))
     #expect(movie.problems == [.incomplete])
   }
 
@@ -91,10 +99,10 @@ import Testing
   /// wrong that nobody needs, or if nobody is told.
   @Test func damageBehindTheIndexIsHarmless() async throws {
     let end: [UInt8] = .header("free", length: 3)
-    let inside: [UInt8] = .box("moov", .box("mvhd"), end)
+    let inside: [UInt8] = .box("moov", Self.header, end)
     let movie = try await MovieFile(MemoryFile(Self.type + inside + end))
     #expect(movie.index.map(\.type) == ["mvhd"])
-    #expect(movie.problems == [.damaged(position: 40), .damaged(position: 32)])
+    #expect(movie.problems == [.damaged(position: 60), .damaged(position: 52)])
   }
 
   /// `uselessFilesAreExplained(_:as:)` fails if the user is told something wrong about a file that

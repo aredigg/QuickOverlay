@@ -76,7 +76,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 ## Phase 2: GoPro telemetry
 
 - ☑ ☑ ☑ **2.1** Read the box structure of video files, with every length checked, also above 4 GB.
-- ☐ ☐ ☐ **2.2** Read tracks, sample tables, timing and edit lists.
+- ☑ ☑ ☑ **2.2** Read tracks, sample tables, timing and edit lists.
 - ☐ ☐ ☐ **2.3** Read fragmented files.
 - ☐ ☐ ☐ **2.4** Read file details: date, camera, codec, size, frame rate and position.
 - ☐ ☐ ☐ **2.5** Make a test helper that creates small videos with known telemetry.

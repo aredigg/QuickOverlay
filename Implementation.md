@@ -153,6 +153,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `OverlayProject` | Observable class on the main actor | The open document: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
 | `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
+| `MovieTrack`, `MovieSample` | Values | One track, such as pictures or telemetry, and one piece of it: where it is in the file, and when it is valid |
+| `TrackSegment` | Value | A part of a track, and when it is shown in the video |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
@@ -223,6 +225,10 @@ Opening a video needs only a few short reads, however long it is, because every 
 | One chapter of 4 GB, from a network drive | About 70 ms |
 | The same, eight files at once | About 30 ms for each file |
 
+**Places and times are exact.** They were compared with what macOS finds in 31 real recordings: more than ten million pictures and pieces of sound, all of them the same, in about a tenth of the time. macOS does not show the telemetry of a GoPro, so those 186,752 pieces were checked by their content. Each one starts and ends as GoPro describes it.
+
+**Cut videos keep their telemetry in step.** Some programs cut a video without encoding it again. They only add an edit list, which says what to show and when. The app follows it exactly as Apple's player does, which was tried with 16 different lists. There are two differences, both on purpose: a list without entries is ignored, because it says nothing, and the start-up delay of AAC sound, which macOS skips by itself, is left to macOS.
+
 AVFoundation is still used for what it does well: decoding, playing and encoding.
 
 ### 7.2 GoPro
@@ -274,11 +280,12 @@ A file from the internet can be damaged or made to cause harm. Every reader ther
 
 ## 8. Time and timecode
 
-### 8.1 Three kinds of time
+### 8.1 Four kinds of time
 
 | Time | Meaning |
 |---|---|
 | Video time | Seconds from the start of the video in the project |
+| Track time | Seconds from the start of one track inside a video file. The edit list of the file connects it to video time. |
 | Source time | Seconds from the start of one telemetry source |
 | Clock time | Real date and time in UTC |
 

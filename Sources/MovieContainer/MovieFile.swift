@@ -26,6 +26,11 @@ public struct MovieFile: Sendable {
   /// `[Box]`. The content of the box `moov`, mostly one box for each track.
   public let index: [Box]
 
+  /// `tracks` tells what is shown, and when.
+  ///
+  /// `[MovieTrack]`. Pictures, sound, timecode and telemetry, in the order of the file.
+  public let tracks: [MovieTrack]
+
   /// `problems` holds what was wrong, although the file can be used.
   ///
   /// `[FileError]`. Empty for a file without faults.
@@ -37,7 +42,7 @@ public struct MovieFile: Sendable {
   /// - Throws: `MovieError`. If the file is not a video, is not finished, or cannot be read.
   @concurrent public init(_ file: any ReadableFile) async throws(MovieError) {
     let outline: FileOutline
-    let index: ByteView?
+    let index: MovieIndex?
     do {
       outline = try await FileOutline(of: file)
       index = try await outline.index(of: file)
@@ -46,10 +51,10 @@ public struct MovieFile: Sendable {
     }
     guard outline.isMovie else { throw .notAMovie }
     guard let index else { throw outline.problem.map { .unreadable($0) } ?? .unfinished }
-    var problems = [outline.problem].compactMap(\.self)
-    self.index = index.boxes(noting: &problems)
     self.file = file
-    self.problems = problems
+    self.index = index.boxes
+    tracks = index.tracks
+    problems = [outline.problem].compactMap(\.self) + index.problems
     outerBoxes = outline.boxes
   }
 }

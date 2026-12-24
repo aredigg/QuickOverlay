@@ -22,6 +22,16 @@ public struct Box: Sendable {
   public let content: ByteView
 }
 
+extension [Box] {
+  /// `subscript(_:)` finds a box by its type.
+  ///
+  /// - Parameter type: `FourCharacterCode`. What the box holds.
+  /// - Returns: `ByteView?`. The content of the first box of this type. `nil` if there is none.
+  subscript(type: FourCharacterCode) -> ByteView? {
+    first { $0.type == type }?.content
+  }
+}
+
 extension ByteView {
   /// `boxes(noting:)` divides this part of a file into its boxes.
   ///

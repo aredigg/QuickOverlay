@@ -25,6 +25,45 @@ public struct TimePoint<Timeline>: InstantProtocol {
     self.nanoseconds = nanoseconds
   }
 
+  /// `init(count:timescale:)` reads a moment in the form that video files use.
+  ///
+  /// The result is the nearest whole nanosecond, with halves rounded away from zero.
+  ///
+  /// - Parameters:
+  ///   - count: `Int64`. A number of equal parts of a second. Negative before the start.
+  ///   - timescale: `UInt32`. How many of these parts there are in a second. The result is `nil` if
+  ///     it is zero, or if the moment is further away than 292 years.
+  @inlinable
+  public init?(count: Int64, timescale: UInt32) {
+    guard
+      let nanoseconds = Self.convert(
+        count, from: Int64(timescale), to: Self.nanosecondsPerSecond)
+    else { return nil }
+    self.init(nanoseconds: nanoseconds)
+  }
+
+  /// `convert(_:from:to:)` counts the same time in parts of another size.
+  ///
+  /// Whole seconds and the rest are converted separately. This is exact, and faster than
+  /// calculating with 128 bits.
+  ///
+  /// - Parameters:
+  ///   - count: `Int64`. The number of parts.
+  ///   - old: `Int64`. How many of these parts there are in a second. At most 2³².
+  ///   - new: `Int64`. How many of the new parts there are in a second. At most 2³¹, or one billion
+  ///     if there are more than 2³¹ of the old ones.
+  /// - Returns: `Int64?`. The nearest number of new parts, with halves rounded away from zero.
+  ///   `nil` if it is too large, or if one of the sizes is not positive.
+  @usableFromInline
+  static func convert(_ count: Int64, from old: Int64, to new: Int64) -> Int64? {
+    guard old > 0, new > 0 else { return nil }
+    let (seconds, rest) = count.quotientAndRemainder(dividingBy: old)
+    let half = count < 0 ? -(old / 2) : old / 2
+    let (whole, isTooLarge) = seconds.multipliedReportingOverflow(by: new)
+    let (sum, isTooFar) = whole.addingReportingOverflow((rest * new + half) / old)
+    return isTooLarge || isTooFar ? nil : sum
+  }
+
   /// `<(_:_:)` tells if one moment is before another.
   ///
   /// - Parameters:
@@ -57,7 +96,7 @@ public struct TimePoint<Timeline>: InstantProtocol {
   /// `nanosecondsPerSecond` is the number of parts that this type divides a second into.
   ///
   /// `Int64`. One billion.
-  static var nanosecondsPerSecond: Int64 { 1_000_000_000 }
+  @usableFromInline static var nanosecondsPerSecond: Int64 { 1_000_000_000 }
 
   /// `attoseconds` is the length of a nanosecond in the parts that `Duration` counts.
   ///

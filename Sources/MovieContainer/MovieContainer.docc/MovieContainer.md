@@ -9,6 +9,8 @@ This module finds tracks, samples, timing, timecode and file details, and it can
 | Subject | Start with |
 |---|---|
 | Opening a video | ``MovieFile``, ``MovieError`` |
-| Everything in the file | ``OuterBox``, ``Box`` |
+| Pictures, sound and telemetry | ``MovieTrack``, ``MovieSample`` |
+| When something is shown | ``TrackSegment``, ``TrackTime`` |
+| Everything else in the file | ``OuterBox``, ``Box`` |
 
 **May import:** OverlayFoundation.

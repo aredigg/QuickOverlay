@@ -24,11 +24,8 @@ extension VideoTime {
   /// - Parameter time: `CMTime`. A whole number of equal parts of a second. The result is `nil` if
   ///   it is not a number, or further away than 292 years.
   public init?(_ time: CMTime) {
-    guard time.isNumeric,
-      let nanoseconds = Self.convert(
-        time.value, from: Int64(time.timescale), to: Self.nanosecondsPerSecond)
-    else { return nil }
-    self.init(nanoseconds: nanoseconds)
+    guard time.isNumeric, let timescale = UInt32(exactly: time.timescale) else { return nil }
+    self.init(count: time.value, timescale: timescale)
   }
 
   /// `mediaTime(timescale:)` writes the time in the form that a video file uses.
@@ -42,25 +39,5 @@ extension VideoTime {
   public func mediaTime(timescale: CMTimeScale) -> CMTime? {
     Self.convert(nanoseconds, from: Self.nanosecondsPerSecond, to: Int64(timescale))
       .map { CMTime(value: $0, timescale: timescale) }
-  }
-
-  /// `convert(_:from:to:)` counts the same time in parts of another size.
-  ///
-  /// Whole seconds and the rest are converted separately. This is exact, and faster than
-  /// calculating with 128 bits.
-  ///
-  /// - Parameters:
-  ///   - count: `Int64`. The number of parts.
-  ///   - old: `Int64`. How many of these parts there are in a second. At most 2³¹.
-  ///   - new: `Int64`. How many of the new parts there are in a second. At most 2³¹.
-  /// - Returns: `Int64?`. The nearest number of new parts, with halves rounded away from zero.
-  ///   `nil` if it is too large, or if one of the sizes is not positive.
-  private static func convert(_ count: Int64, from old: Int64, to new: Int64) -> Int64? {
-    guard old > 0, new > 0 else { return nil }
-    let (seconds, rest) = count.quotientAndRemainder(dividingBy: old)
-    let half = count < 0 ? -(old / 2) : old / 2
-    let (whole, isTooLarge) = seconds.multipliedReportingOverflow(by: new)
-    let (sum, isTooFar) = whole.addingReportingOverflow((rest * new + half) / old)
-    return isTooLarge || isTooFar ? nil : sum
   }
 }

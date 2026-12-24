@@ -133,12 +133,12 @@ public struct ByteView: Sendable {
     FourCharacterCode(try number(at: offset, as: UInt32.self))
   }
 
-  /// `damage(at:)` describes a place or a length that does not fit.
+  /// `damage(at:)` describes a place where something does not fit with the rest.
   ///
-  /// - Parameter offset: `Int`. Any number that a file can contain.
+  /// - Parameter offset: `Int`. Counted from the start of this part. Any number is allowed.
   /// - Returns: `FileError`. Names a place in this part, or its start or end if the number is
   ///   outside.
-  @usableFromInline func damage(at offset: Int) -> FileError {
+  public func damage(at offset: Int = 0) -> FileError {
     .damaged(position: position + min(max(offset, 0), count))
   }
 }
