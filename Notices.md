@@ -6,6 +6,7 @@ Parts of QuickOverlay build on the work of others. Thank you! Their licences ask
 |---|---|---|
 | Distances and directions: `GeodesicSearch.swift` and `ArcIntegral.swift` in `Sources/OverlayFoundation/Position` | [GeographicLib](https://github.com/geographiclib/geographiclib-c) by Charles Karney | MIT |
 | The list of signs for packed telemetry: `GPMFSign.swift` in `Sources/Telemetry/GoPro` | [gpmf-parser](https://github.com/gopro/gpmf-parser) by GoPro | MIT |
+| Telemetry for tests: the files in `Tests/TelemetryTests/Data` | Sample recordings from [gpmf-parser](https://github.com/gopro/gpmf-parser) by GoPro. Those of the HERO7, HERO8 and MAX are the first three seconds of the telemetry in the sample videos | MIT |
 
 The tests also use 182 lines from the [Test set for geodesics](https://zenodo.org/records/32156) by Charles Karney, which is in the public domain.
 

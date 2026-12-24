@@ -255,7 +255,7 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - All sensors are found first, and values are read only when they are needed. Measured with a recording of 5.8 hours on an external SSD: 1.3 s to find 15 sensors, and as long again to read all of their 43 million values.
 - Compressed streams are read as GoPro's own program writes them. GoPro's reader shows changes a few readings too early. This was found with 1,188 recordings from their writer, and 280 depth pictures from a real camera fit only our way.
 - Scale factors, units, axis order and time stamps that apply to later samples are handled as GoPro describes them.
-- The axes of motion sensors are the same for every model: up and down, right and left, forward and back. In GoPro's sample recordings, gravity then points up with about 9.8 m/s². The scaled values are equal to those of GoPro's own reader or, where it refuses a stream, to those of a separate test program.
+- The axes of motion sensors are the same for every model: up, right and forward, as seen from behind the camera. GoPro itself counts left and back as positive, so the app turns these two around. The Fusion and the first programs of the HERO6 name a wrong order in their files; there, a table from GoPro is used. All directions were compared with the pictures of the sample videos: a HERO6 that looks down at a table, a Fusion that leans to its left. The scaled values are equal to those of GoPro's own reader or, where it refuses a stream, to those of a separate test program.
 - The rate of every stream is measured from its total sample count. It is never assumed.
 - Each reading gets its own time. Newer cameras write when they made the first reading of each second. The app compares that clock with the exposure times, which belong to the pictures. This moves slow sensors, such as GPS, by up to 0.1 s compared with the start of the second. In three recordings of up to 5.8 hours, all of these times were kept to a tenth of a millisecond, also after interruptions.
 - Older cameras write only how many readings there are. There, a line through about 30 seconds gives the time and the rate. Lists that depend on the picture, such as faces, are not forced into a steady rate.
@@ -839,7 +839,7 @@ Three methods are more difficult than the obvious one. They stay only as long as
 
 ### 20.3 Test data
 
-- Small sample files from GoPro's open project, used under its MIT or Apache licence with notice.
+- Small sample files from GoPro's open project, used under its MIT or Apache licence with notice. All of their values are compared with what GoPro's own program reads. The complete sample videos are too large for the repository and were compared by hand.
 - Files made by the tests themselves, with known values. macOS opens these videos too, and their telemetry has the form that GoPro has published. The invented sensors are never quite on time, like real ones.
 - Examples from published format descriptions.
 - **Never real recordings with real places in the repository.** They are kept outside it and used for manual checks.

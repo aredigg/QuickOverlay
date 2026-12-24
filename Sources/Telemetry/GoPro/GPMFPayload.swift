@@ -100,7 +100,9 @@ struct GPMFPayload: Sendable {
       devices.insert(number)
       let name = entries.first { $0.key == "DVNM" }?.text
       for entry in entries where entry.key == "STRM" {
-        guard let stream = GPMFStream(entry.content, noting: &problems) else { continue }
+        guard let stream = GPMFStream(entry.content, from: name, noting: &problems) else {
+          continue
+        }
         let first = Sensor(device: number, key: stream.key, number: 0)
         let same = counts[first, default: 0]
         counts[first] = same + 1

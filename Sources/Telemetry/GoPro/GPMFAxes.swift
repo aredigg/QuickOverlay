@@ -9,14 +9,21 @@ import OverlayFoundation
 /// ## Purpose
 ///
 /// The sensors are built in differently in each model. Afterwards, the order is the same for all:
-/// up and down, right and left, forward and back. GoPro calls these axes Z, X and Y.
+/// up, left and back, as seen from behind the camera. GoPro calls these axes Z, X and Y.
 struct GPMFAxes: Sendable {
   /// `rows` tells how each new axis is made.
   ///
   /// `[[Double]]`. One row for each new axis, with one factor for each axis of the sensor.
   private let rows: [[Double]]
 
-  /// `init(matrix:sensor:camera:count:)` finds out how the axes have to be turned.
+  /// `unstated` tells how the motion sensor is built into cameras that do not write it.
+  ///
+  /// `[String: String]`. The letters of `ORIN` by the name of the camera, from a table of GoPro.
+  /// All of these streams state another order in their names, which is wrong. The first programs of
+  /// the HERO6 did not write it either.
+  static let unstated = ["Hero6 Black": "YxZ", "Fusion": "yXZ"]
+
+  /// `init(matrix:sensor:camera:usual:count:)` finds out how the axes have to be turned.
   ///
   /// The result is `nil` if nothing has to be changed. A matrix with only 0, 1 and -1 says the same
   /// as the letters, so it is only used if it holds something more exact.
@@ -27,11 +34,12 @@ struct GPMFAxes: Sendable {
   ///     small letter means the opposite direction.
   ///   - camera: `GPMFEntry?`. The entry `ORIO` with the letters of the new axes. HERO9 and later
   ///     do not have it, and mean `ZXY`.
+  ///   - usual: `String?`. The letters that count if there is no entry `ORIN`.
   ///   - count: `Int`. How many axes there are.
   /// - Throws: `FileError`. `damaged` if the matrix has another size, or if the letters do not
   ///   fit together.
   init?(
-    matrix: GPMFEntry?, sensor: GPMFEntry?, camera: GPMFEntry?, count: Int
+    matrix: GPMFEntry?, sensor: GPMFEntry?, camera: GPMFEntry?, usual: String?, count: Int
   ) throws(FileError) {
     if let matrix {
       let factors = try matrix.numbers()
@@ -41,8 +49,8 @@ struct GPMFAxes: Sendable {
         return
       }
     }
-    guard let sensor else { return nil }
-    let given = Array(sensor.text)
+    guard let letters = sensor?.text ?? usual else { return nil }
+    let given = Array(letters)
     let wanted = Array(camera?.text ?? "ZXY")
     guard count > 1, given.count == count, wanted.count == count, given != wanted else {
       return nil
@@ -52,7 +60,9 @@ struct GPMFAxes: Sendable {
         old == new ? 1 : old.lowercased() == new.lowercased() ? -1 : 0
       }
     }
-    guard rows.allSatisfy({ $0.count { $0 != 0 } == 1 }) else { throw sensor.content.damage() }
+    if let entry = sensor ?? camera, !rows.allSatisfy({ $0.count { $0 != 0 } == 1 }) {
+      throw entry.content.damage()
+    }
   }
 
   /// `apply(to:)` calculates the values of the new axes.

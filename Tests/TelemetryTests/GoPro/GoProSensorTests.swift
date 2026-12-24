@@ -64,24 +64,25 @@ import simd
   /// `directionsFitTogether()` fails if a turned camera is shown turned the wrong way, or around
   /// the wrong axis.
   ///
-  /// The camera first tilts up by 90 degrees, so its right side stays where it is. The sky is then
-  /// in front of it. In the order of GoPro, the axis to the right is the first one.
+  /// The camera tilts down by 90 degrees, so its right side stays where it is. The sky is then
+  /// behind it. After that, it lies on its left side, and the sky is to its right. In the order of
+  /// GoPro, the axis to the left is the first one.
   @Test func directionsFitTogether() async throws {
     let half = Int16((0.5.squareRoot() * 32767).rounded())
     let scale: [UInt8] = .gpmf("SCAL", "s", [Int16(32767)])
     let turned = try await measurements(
-      scale, .gpmf("CORI", "s", axes: 4, [32767, 0, 0, 0, half, half, 0, 0]))
+      scale, .gpmf("CORI", "s", axes: 4, [32767, 0, 0, 0, half, half, 0, 0, half, 0, 0, half]))
     let gravity = try await measurements(
-      scale, .gpmf("GRAV", "s", axes: 3, [Int16(0), 32767, 0, 0, 0, 30000]))
+      scale, .gpmf("GRAV", "s", axes: 3, [Int16(0), 32767, 0, 0, 0, 30000, -32767, 0, 0]))
     guard case .orientations(let turns)? = turned[.cameraOrientation],
       case .vectors(let ups)? = gravity[.gravity]
     else {
       Issue.record("Orientation or gravity was not found.")
       return
     }
-    #expect(ups.values == [SIMD3(1, 0, 0), SIMD3(0, 0, 1)])
+    #expect(ups.values == [SIMD3(1, 0, 0), SIMD3(0, 0, -1), SIMD3(0, 1, 0)])
     let sky = zip(turns.values, ups.values).map { $0.rotation.act($1) }
-    #expect(sky.count == 2 && sky.allSatisfy { simd_distance($0, SIMD3(1, 0, 0)) < 0.001 })
+    #expect(sky.count == 3 && sky.allSatisfy { simd_distance($0, SIMD3(1, 0, 0)) < 0.001 })
     let right = turns.values[1].rotation.act(SIMD3(0, 1, 0))
     #expect(simd_distance(right, SIMD3(0, 1, 0)) < 0.001)
   }
@@ -146,22 +147,29 @@ import simd
     #expect(filter.values == [false, true] && microphone.values == [true, false])
   }
 
-  /// `vectorsKeepTheirOrder(_:_:)` fails if colors or directions are exchanged.
+  /// `vectorsKeepTheirOrder(_:_:expected:)` fails if colors or directions are exchanged.
+  ///
+  /// GoPro counts movement to the left and to the back as positive.
   ///
   /// - Parameters:
   ///   - name: `FourCharacterCode`. The name of the stream.
   ///   - kind: `MeasurementKind`. What it measures.
+  ///   - expected: `SIMD3<Double>`. The result.
   /// - Throws: `any Error`. If the video cannot be opened.
   @Test(
-    arguments: [("WRGB", .colorGains), ("ACCL", .acceleration)]
-      as [(FourCharacterCode, MeasurementKind)])
-  func vectorsKeepTheirOrder(_ name: FourCharacterCode, _ kind: MeasurementKind) async throws {
+    arguments: [
+      ("WRGB", .colorGains, SIMD3(2, 1, 1.5)), ("ACCL", .acceleration, SIMD3(2, -1, -1.5)),
+      ("GYRO", .rotation, SIMD3(2, -1, -1.5)),
+    ] as [(FourCharacterCode, MeasurementKind, SIMD3<Double>)])
+  func vectorsKeepTheirOrder(
+    _ name: FourCharacterCode, _ kind: MeasurementKind, expected: SIMD3<Double>
+  ) async throws {
     let found = try await measurements(floats(name, [2, 1, 1.5], axes: 3))
     guard case .vectors(let series)? = found[kind] else {
       Issue.record("The vectors were not found.")
       return
     }
-    #expect(series.values == [SIMD3(2, 1, 1.5)])
+    #expect(series.values == [expected])
   }
 
   /// `nonsenseIsLeftOut()` fails if the app shows what real cameras write when they do not know a

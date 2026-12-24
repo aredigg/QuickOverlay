@@ -30,15 +30,21 @@ struct GPMFStream: Sendable {
     "ORIO", "TSMP", "STMP", "STPS", "TICK", "TOCK", "TIMO", "EMPT", "TMPC", "PFRM",
   ]
 
-  /// `init(_:noting:)` finds the readings of a stream.
+  /// `device` is the name of the camera.
+  ///
+  /// `String?`. Some models do not write how their sensors are built in. `nil` if it has no name.
+  private let device: String?
+
+  /// `init(_:from:noting:)` finds the readings of a stream.
   ///
   /// The result is `nil` if there are none. Also if the stream is damaged, because nobody knows
   /// then which entry should have been the last one.
   ///
   /// - Parameters:
   ///   - content: `ByteView`. The content of an entry `STRM`.
+  ///   - device: `String?`. The name of the camera or of another device.
   ///   - problems: `inout [FileError]`. Damage is added to it.
-  init?(_ content: ByteView, noting problems: inout [FileError]) {
+  init?(_ content: ByteView, from device: String?, noting problems: inout [FileError]) {
     let known = problems.count
     let entries = content.entries(noting: &problems)
     guard problems.count == known, let last = entries.last(where: { $0.key != "FREE" }),
@@ -46,6 +52,7 @@ struct GPMFStream: Sendable {
     else { return nil }
     key = last.key
     self.entries = entries
+    self.device = device
   }
 
   /// `name` is what the camera calls the stream.
@@ -145,7 +152,9 @@ struct GPMFStream: Sendable {
     if data.type != .structure {
       let axes = try GPMFAxes(
         matrix: explanation("MTRX", before: place), sensor: explanation("ORIN", before: place),
-        camera: explanation("ORIO", before: place), count: count)
+        camera: explanation("ORIO", before: place),
+        usual: ["ACCL", "GYRO"].contains(key) ? device.flatMap { GPMFAxes.unstated[$0] } : nil,
+        count: count)
       if let axes { columns = axes.apply(to: columns) }
     }
     let units = (explanation("SIUN", before: place) ?? explanation("UNIT", before: place))?

@@ -108,6 +108,7 @@ let package = Package(
     .testTarget(
       name: "TelemetryTests",
       dependencies: ["OverlayFoundation", "MovieContainer", "Telemetry", "TestSupport"],
+      resources: [.copy("Data")],
       swiftSettings: strict
     ),
     .testTarget(

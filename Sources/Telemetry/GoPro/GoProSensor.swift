@@ -12,9 +12,10 @@ import simd
 /// Most streams are like this. A table tells what the numbers mean, so a new sensor is a new line
 /// and no new code.
 ///
-/// The directions were found by comparing the sensors of real cameras. GoPro writes orientation and
-/// gravity in the order right, up, forward. Turns that are made from these look mirrored, so the
-/// first two are exchanged.
+/// The axes of GoPro point up, left and back, as seen from behind the camera. Here they are turned
+/// around, so that they point up, right and forward. GoPro writes orientation and gravity in the
+/// order left, up, back. Turns that are made from these look mirrored, so the first two are
+/// exchanged. This was found by comparing the sensors of real cameras with their pictures.
 struct GoProSensor: GoProCollector {
   /// `Rule` tells how to get one measurement out of the columns.
   ///
@@ -38,6 +39,9 @@ struct GoProSensor: GoProCollector {
     /// `vector` is made of the first three numbers.
     case vector
 
+    /// `motion` is made of the first three numbers, which are up, left and back.
+    case motion
+
     /// `direction` is made of the first three numbers. It has no strength.
     case direction
 
@@ -53,7 +57,7 @@ struct GoProSensor: GoProCollector {
     var width: Int {
       switch self {
       case .number(let column, _, _): column + 1
-      case .vector, .direction: 3
+      case .vector, .motion, .direction: 3
       case .orientation: 4
       case .level: 2
       case .state: 1
@@ -71,8 +75,8 @@ struct GoProSensor: GoProCollector {
   /// `[FourCharacterCode: [(kind: MeasurementKind, rule: Rule)]]`. Compasses are missing, because
   /// nobody describes the directions of their axes.
   private static let rules: [FourCharacterCode: [(kind: MeasurementKind, rule: Rule)]] = [
-    "ACCL": [(.acceleration, .vector)],
-    "GYRO": [(.rotation, .vector)],
+    "ACCL": [(.acceleration, .motion)],
+    "GYRO": [(.rotation, .motion)],
     "GRAV": [(.gravity, .direction)],
     "CORI": [(.cameraOrientation, .orientation)],
     "IORI": [(.pictureOrientation, .orientation)],
@@ -173,9 +177,13 @@ struct GoProSensor: GoProCollector {
         measurements[kind] = SampleSeries(
           times: times, values: rows.map { SIMD3(columns[0][$0], columns[1][$0], columns[2][$0]) }
         ).map(MeasurementValues.vectors)
+      case .motion:
+        measurements[kind] = SampleSeries(
+          times: times, values: rows.map { SIMD3(columns[0][$0], -columns[1][$0], -columns[2][$0]) }
+        ).map(MeasurementValues.vectors)
       case .direction:
         let directions = rows.map { row -> SIMD3<Double>? in
-          let direction = SIMD3(columns[1][row], columns[0][row], columns[2][row])
+          let direction = SIMD3(columns[1][row], -columns[0][row], -columns[2][row])
           let length = simd_length(direction)
           return length > 0 && length.isFinite ? direction / length : nil
         }
@@ -184,7 +192,8 @@ struct GoProSensor: GoProCollector {
         let turns = rows.map { row in
           Orientation(
             simd_quatd(
-              ix: columns[2][row], iy: columns[1][row], iz: columns[3][row], r: columns[0][row]))
+              ix: columns[2][row], iy: -columns[1][row], iz: -columns[3][row],
+              r: columns[0][row]))
         }
         measurements[kind] = Self.series(turns, at: times).map(MeasurementValues.orientations)
       case .state:

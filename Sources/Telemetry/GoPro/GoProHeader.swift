@@ -205,7 +205,8 @@ struct GoProHeader: Sendable {
   private static func highlights(
     in content: ByteView, noting problems: inout [FileError]
   ) -> [Highlight] {
-    guard let stream = GPMFStream(content, noting: &problems), stream.key == "HLMT" else {
+    guard let stream = GPMFStream(content, from: nil, noting: &problems), stream.key == "HLMT"
+    else {
       return []
     }
     do throws(FileError) {

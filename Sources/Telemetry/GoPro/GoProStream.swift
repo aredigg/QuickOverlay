@@ -66,7 +66,7 @@ public struct GoProStream: Sendable {
     device = first.part.device
     key = first.part.sensor.key
     name = first.part.name
-    kinds = isReplaced ? [] : Self.collector(for: first.part.content)?.kinds ?? []
+    kinds = isReplaced ? [] : Self.collector(for: first.part.content, from: device)?.kinds ?? []
     self.parts = parts.map(\.part.content)
     var pieces: [GoProRhythm.Piece] = []
     var (total, latest, next) = (0, 0, first.piece)
@@ -96,8 +96,8 @@ public struct GoProStream: Sendable {
   /// `readings(noting:)` reads all values, with their time and their right size and axis.
   ///
   /// - Parameter problems: `inout [FileError]`. Damaged pieces are added to it.
-  /// - Returns: `GoProReadings`. The axes of motion sensors are always up and down, right and left,
-  ///   forward and back. Damaged pieces are left out, and also those that have another number of
+  /// - Returns: `GoProReadings`. The axes of motion sensors are always up, left and back, as GoPro
+  ///   defines them. Damaged pieces are left out, and also those that have another number of
   ///   axes than the first one. The others keep their time.
   public func readings(noting problems: inout [FileError]) -> GoProReadings {
     var readings = GoProReadings(times: [], columns: [])
@@ -113,20 +113,24 @@ public struct GoProStream: Sendable {
   public func measurements(
     noting problems: inout [FileError]
   ) -> [MeasurementKind: MeasurementValues] {
-    guard !kinds.isEmpty, var collector = Self.collector(for: parts[0]) else { return [:] }
+    guard !kinds.isEmpty, var collector = Self.collector(for: parts[0], from: device) else {
+      return [:]
+    }
     visit(noting: &problems) { stream, next, beat throws(FileError) in
       try collector.add(next, from: stream, at: beat)
     }
     return collector.measurements
   }
 
-  /// `collector(for:)` finds the code that understands a stream.
+  /// `collector(for:from:)` finds the code that understands a stream.
   ///
-  /// - Parameter part: `ByteView`. The first piece of the stream.
+  /// - Parameters:
+  ///   - part: `ByteView`. The first piece of the stream.
+  ///   - device: `String?`. The name of the camera or of another device.
   /// - Returns: `(any GoProCollector)?`. Empty. `nil` if the app does not know the stream.
-  private static func collector(for part: ByteView) -> (any GoProCollector)? {
+  private static func collector(for part: ByteView, from device: String?) -> (any GoProCollector)? {
     var problems: [FileError] = []
-    guard let stream = GPMFStream(part, noting: &problems) else { return nil }
+    guard let stream = GPMFStream(part, from: device, noting: &problems) else { return nil }
     return GoProSatellites(stream) ?? GoProPictures(stream) ?? GoProSensor(stream)
   }
 
@@ -144,7 +148,7 @@ public struct GoProStream: Sendable {
     var width: Int?
     for (part, beat) in zip(parts, beats) {
       do throws(FileError) {
-        guard let stream = GPMFStream(part, noting: &problems) else { continue }
+        guard let stream = GPMFStream(part, from: device, noting: &problems) else { continue }
         let columns = try stream.columns()
         let places = stream.count.places
         guard columns.allSatisfy({ $0.values.count == places.count }),

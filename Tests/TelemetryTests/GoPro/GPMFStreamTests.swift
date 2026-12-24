@@ -11,14 +11,16 @@ import Testing
 /// `GPMFStreamTests` guards that values get their right size, unit and direction, because a wrong
 /// scale looks like a real measurement.
 @Suite struct GPMFStreamTests {
-  /// `columns(_:)` reads a stream.
+  /// `columns(_:from:)` reads a stream.
   ///
-  /// - Parameter entries: `[UInt8]...`. All entries of the stream.
+  /// - Parameters:
+  ///   - entries: `[UInt8]...`. All entries of the stream.
+  ///   - device: `String?`. The name of the camera.
   /// - Returns: `[GoProColumn]`. Its values.
   /// - Throws: `FileError`. If a value cannot be explained, or if the stream has no readings.
-  private func columns(_ entries: [UInt8]...) throws -> [GoProColumn] {
+  private func columns(_ entries: [UInt8]..., from device: String? = nil) throws -> [GoProColumn] {
     var problems: [FileError] = []
-    let stream = GPMFStream(ByteView(Array(entries.joined())), noting: &problems)
+    let stream = GPMFStream(ByteView(Array(entries.joined())), from: device, noting: &problems)
     #expect(problems == [])
     return try #require(stream).columns()
   }
@@ -89,7 +91,7 @@ import Testing
   /// `motionHasTheAxesOfTheCamera(_:_:expected:)` fails if a camera that lies flat seems to stand
   /// on its side.
   ///
-  /// The letters are those of real models. All of them give up, right and forward.
+  /// The letters are those of real models. All of them give up, left and back.
   ///
   /// - Parameters:
   ///   - sensor: `String?`. The axes of the sensor.
@@ -111,6 +113,29 @@ import Testing
       sensor.map { .gpmf("ORIN", $0) } ?? [], camera.map { .gpmf("ORIO", $0) } ?? [],
       .gpmf("ACCL", "s", axes: 3, [Int16(1), 2, 3]))
     #expect(columns.map(\.values) == expected)
+  }
+
+  /// `silentCamerasAreKnown(_:_:expected:)` fails if up is taken for forward in cameras that do not
+  /// write how their sensors are built in, or if they are not believed when they do.
+  ///
+  /// - Parameters:
+  ///   - device: `String`. The name of the camera.
+  ///   - key: `FourCharacterCode`. The name of the stream.
+  ///   - expected: `[[Double]]`. The three axes afterwards.
+  /// - Throws: `any Error`. If a value cannot be explained.
+  @Test(
+    arguments: [
+      ("Hero6 Black", "ACCL", [[3], [-2], [1]]), ("Hero6 Black", "GYRO", [[3], [-2], [1]]),
+      ("Fusion", "ACCL", [[3], [2], [-1]]), ("Fusion", "MAGN", [[1], [2], [3]]),
+      ("Camera", "ACCL", [[1], [2], [3]]),
+    ] as [(String, FourCharacterCode, [[Double]])])
+  func silentCamerasAreKnown(
+    _ device: String, _ key: FourCharacterCode, expected: [[Double]]
+  ) throws {
+    let data: [UInt8] = .gpmf(key, "s", axes: 3, [Int16(1), 2, 3])
+    #expect(try columns(data, from: device).map(\.values) == expected)
+    let stated = try columns(.gpmf("ORIN", "ZXY"), data, from: device)
+    #expect(stated.map(\.values) == [[1], [2], [3]])
   }
 
   /// `exactMatrixReplacesTheLetters()` fails if the correction of a tilted sensor is ignored, or if
