@@ -57,9 +57,12 @@ public struct GoProRecording: Sendable {
       clocks[sensor.device] = GoProClock(
         exposures: sensors[place].map { ($0.piece, $0.part.count.stamp) }, starts: starts)
     }
+    let exact = Set(places.keys.filter { $0.key == "GPS9" }.map(\.device))
     streams = sensors.compactMap { parts in
-      GoProStream(
-        parts, starts: starts, clock: parts.first.flatMap { clocks[$0.part.sensor.device] })
+      guard let sensor = parts.first?.part.sensor else { return nil }
+      return GoProStream(
+        parts, starts: starts, clock: clocks[sensor.device],
+        isReplaced: sensor.key == "GPS5" && exact.contains(sensor.device))
     }
     self.problems = problems
   }

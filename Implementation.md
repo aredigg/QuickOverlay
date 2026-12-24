@@ -159,6 +159,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `MovieDetails` | Value | When, where and with which camera a video was recorded, as far as its file tells |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
 | `GoProRecording`, `GoProStream` | Values | Every sensor in a video from a GoPro. Values are read only when they are needed. |
+| `MeasurementKind`, `MeasurementValues` | Values | What was measured, no matter by which device, and all of its readings |
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
 | `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
@@ -250,7 +251,7 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 ### 7.2 GoPro
 
 - Complete reading of GPMF: every value type, nested structures, custom structures and compressed streams.
-- All sensors are found first, and values are read only when they are needed. Measured with a recording of 4.5 hours on an external SSD: 1.3 s to find 15 sensors, and as long again to read all of their 43 million values.
+- All sensors are found first, and values are read only when they are needed. Measured with a recording of 5.8 hours on an external SSD: 1.3 s to find 15 sensors, and as long again to read all of their 43 million values.
 - Compressed streams are read as GoPro's own program writes them. GoPro's reader shows changes a few readings too early. This was found with 1,188 recordings from their writer, and 280 depth pictures from a real camera fit only our way.
 - Scale factors, units, axis order and time stamps that apply to later samples are handled as GoPro describes them.
 - The axes of motion sensors are the same for every model: up and down, right and left, forward and back. In GoPro's sample recordings, gravity then points up with about 9.8 m/s². The scaled values are equal to those of GoPro's own reader or, where it refuses a stream, to those of a separate test program.
@@ -258,6 +259,9 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - Each reading gets its own time. Newer cameras write when they made the first reading of each second. The app compares that clock with the exposure times, which belong to the pictures. This moves slow sensors, such as GPS, by up to 0.1 s compared with the start of the second. In three recordings of up to 5.8 hours, all of these times were kept to a tenth of a millisecond, also after interruptions.
 - Older cameras write only how many readings there are. There, a line through about 30 seconds gives the time and the rate. Lists that depend on the picture, such as faces, are not forced into a steady rate.
 - Both `GPS5` and `GPS9` are read. If a file has both, `GPS9` is used, because each point has its own time and quality.
+- Places, speeds and dates count as missing while the receiver has no fix. Cameras repeat their last known place then. In one real recording this lasted for 3,532 of 3,560 seconds. The height also counts as missing if it was only assumed (2D fix).
+- Newer cameras state that heights are above sea level. Older ones give the height above the ellipsoid, which can be 100 m different. The app keeps the two apart.
+- The time in `GPS5` streams is only a rough guide. In HERO8, HERO9 and MAX recordings, it jumped by about 1.2 s after the first second, and in a HERO11 it was 1.4 s later than that of `GPS9`. Matching by clock (8) therefore compares the whole recording, never one reading.
 - Unknown streams are kept and can be used through the "Custom" class.
 - Settings and highlight marks come from the file header.
 

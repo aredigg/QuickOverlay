@@ -8,6 +8,7 @@ This module holds the common telemetry model, one reader for each file format, a
 
 | Subject | Start with |
 |---|---|
+| What was measured | ``MeasurementKind``, ``MeasurementValues``, ``SatelliteFix`` |
 | Telemetry from a GoPro | ``GoProRecording``, ``GoProStream``, ``GoProReadings``, ``GoProColumn`` |
 
 **May import:** OverlayFoundation and MovieContainer.

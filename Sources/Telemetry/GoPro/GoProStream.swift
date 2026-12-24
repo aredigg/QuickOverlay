@@ -31,6 +31,12 @@ public struct GoProStream: Sendable {
   /// `Double?`. Measured, not what the maker states. `nil` if there are no readings.
   public let rate: Double?
 
+  /// `kinds` tells what the app can show from this stream.
+  ///
+  /// `[MeasurementKind]`. Empty if the app does not know the stream, or if the camera wrote the
+  /// same measurements better in another one. The readings can be used nevertheless.
+  public let kinds: [MeasurementKind]
+
   /// `parts` holds the pieces of the stream.
   ///
   /// `[ByteView]`. In the order of the recording. Never empty.
@@ -41,7 +47,7 @@ public struct GoProStream: Sendable {
   /// `[GoProRhythm.Beat]`. One for each piece, in the same order.
   private let beats: [GoProRhythm.Beat]
 
-  /// `init(_:starts:clock:)` joins what a sensor recorded.
+  /// `init(_:starts:clock:isReplaced:)` joins what a sensor recorded.
   ///
   /// The result is `nil` if there is nothing. If the camera does not count its readings, a missing
   /// piece is believed to have had as many as the one before.
@@ -51,11 +57,16 @@ public struct GoProStream: Sendable {
   ///     the number of the piece of telemetry.
   ///   - starts: `[Double]`. When each piece of telemetry starts, in seconds.
   ///   - clock: `GoProClock?`. The clock of the device. `nil` if it wrote none.
-  init?(_ parts: [(piece: Int, part: GPMFPayload.Part)], starts: [Double], clock: GoProClock?) {
+  ///   - isReplaced: `Bool`. `true` if another stream has the same measurements, but better.
+  init?(
+    _ parts: [(piece: Int, part: GPMFPayload.Part)], starts: [Double], clock: GoProClock?,
+    isReplaced: Bool
+  ) {
     guard let first = parts.first else { return nil }
     device = first.part.device
     key = first.part.sensor.key
     name = first.part.name
+    kinds = isReplaced ? [] : GoProSatellites.kinds(of: first.part)
     self.parts = parts.map(\.part.content)
     var pieces: [GoProRhythm.Piece] = []
     var (total, latest, next) = (0, 0, first.piece)
@@ -92,24 +103,61 @@ public struct GoProStream: Sendable {
   ///   axes than the first one. The others keep their time.
   public func readings(noting problems: inout [FileError]) -> GoProReadings {
     var readings = GoProReadings(times: [], columns: [])
+    visit(noting: &problems) { _, next in
+      readings.times += next.times
+      if readings.columns.isEmpty {
+        readings.columns = next.columns
+      } else {
+        for index in next.columns.indices {
+          readings.columns[index].values += next.columns[index].values
+        }
+      }
+    }
+    return readings
+  }
+
+  /// `measurements(noting:)` reads everything that the app knows how to show.
+  ///
+  /// - Parameter problems: `inout [FileError]`. Damaged pieces are added to it.
+  /// - Returns: `[MeasurementKind: MeasurementValues]`. In standard units. Only those of `kinds`,
+  ///   and only those that were really measured.
+  public func measurements(
+    noting problems: inout [FileError]
+  ) -> [MeasurementKind: MeasurementValues] {
+    guard let height = kinds.first(where: { $0 == .height || $0 == .ellipsoidHeight }) else {
+      return [:]
+    }
+    var satellites = GoProSatellites(heightKind: height)
+    visit(noting: &problems) { stream, next throws(FileError) in
+      try satellites.add(next, from: stream)
+    }
+    return satellites.measurements
+  }
+
+  /// `visit(noting:_:)` reads one piece after the other.
+  ///
+  /// - Parameters:
+  ///   - problems: `inout [FileError]`. Damaged pieces are added to it.
+  ///   - use: `(GPMFStream, GoProReadings) throws(FileError) -> Void`. Gets each piece that is not
+  ///     damaged, with its readings. All of them have the same number of columns.
+  private func visit(
+    noting problems: inout [FileError],
+    _ use: (GPMFStream, GoProReadings) throws(FileError) -> Void
+  ) {
+    var width: Int?
     for (part, beat) in zip(parts, beats) {
       do throws(FileError) {
         guard let stream = GPMFStream(part, noting: &problems) else { continue }
         let columns = try stream.columns()
         let places = stream.count.places
         guard columns.allSatisfy({ $0.values.count == places.count }),
-          readings.columns.isEmpty || readings.columns.count == columns.count
+          columns.count == width ?? columns.count
         else { throw part.damage() }
-        if readings.columns.isEmpty {
-          readings.columns = columns
-        } else {
-          for index in columns.indices { readings.columns[index].values += columns[index].values }
-        }
-        readings.times += places.map(beat.time)
+        width = columns.count
+        try use(stream, GoProReadings(times: places.map(beat.time), columns: columns))
       } catch {
         problems.append(error)
       }
     }
-    return readings
   }
 }
