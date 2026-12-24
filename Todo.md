@@ -88,7 +88,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **2.11** Read motion, orientation, camera, face, scene and sound streams. (T1)
 - ☑ ☑ ☑ **2.12** Read settings and highlight marks from the file header. (T2)
 - ☑ ☑ ☑ **2.13** Keep unknown streams. (T3)
-- ☐ ☐ ☐ **2.14** Read saved raw GPMF files as well as videos.
+- ☑ ☑ ☑ **2.14** Read saved raw GPMF files as well as videos.
 - ☐ ☐ ☐ **2.15** Read all of GoPro's sample files correctly.
 - ☐ ☐ ☐ **2.16** Break files in thousands of ways and confirm that nothing crashes or hangs.
 - ☐ ☐ ☐ **2.17** Load several files at once, with progress and cancelling.

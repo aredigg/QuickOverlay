@@ -88,18 +88,45 @@ struct GoProHeader: Sendable {
   /// `[String: String]`. The camera writes only a letter.
   private static let views = ["L": "Linear", "W": "Wide", "S": "SuperView", "H": "HyperView"]
 
-  /// `init(_:)` reads the header.
+  /// `isHeader(_:)` tells if a device is the camera's list of settings.
+  ///
+  /// - Parameter device: `ByteView`. The content of an entry `DEVC`.
+  /// - Returns: `Bool`. `false` for devices with sensors.
+  static func isHeader(_ device: ByteView) -> Bool {
+    var problems: [FileError] = []
+    return isHeader(device.entries(noting: &problems))
+  }
+
+  /// `isHeader(_:)` tells if entries belong to the camera's list of settings.
+  ///
+  /// - Parameter entries: `[GPMFEntry]`. All entries of a device.
+  /// - Returns: `Bool`. `false` for devices with sensors.
+  private static func isHeader(_ entries: [GPMFEntry]) -> Bool {
+    entries.contains { $0.key == "DVNM" && $0.text.hasSuffix("Global Settings") }
+  }
+
+  /// `init(_:)` reads the header of a video.
+  ///
+  /// - Parameter boxes: `[Box]`. What the maker wrote beside the tracks.
+  init(_ boxes: [Box]) {
+    self.init(
+      boxes.first { $0.type == "GPMF" }?.content,
+      oldMarks: boxes.first { $0.type == "HMMT" }?.content)
+  }
+
+  /// `init(_:oldMarks:)` reads the header.
   ///
   /// A view angle of zero is left out. The MAX writes it if it records in all directions.
   ///
-  /// - Parameter boxes: `[Box]`. What the maker wrote beside the tracks of the video.
-  init(_ boxes: [Box]) {
+  /// - Parameters:
+  ///   - content: `ByteView?`. The settings and marks of a HERO6 or a newer camera.
+  ///   - oldMarks: `ByteView?`. The marks of an older one. Used if there are no others.
+  init(_ content: ByteView?, oldMarks: ByteView? = nil) {
     var problems: [FileError] = []
     var camera: String?
     var settings: [SettingKind: SettingValue] = [:]
     var otherSettings: [FourCharacterCode: String] = [:]
     var highlights: [Highlight] = []
-    let content = boxes.first { $0.type == "GPMF" }?.content
     for device in content?.entries(noting: &problems) ?? [] where device.key == "DEVC" {
       let entries = device.content.entries(noting: &problems)
       let streams = entries.filter { $0.key == "STRM" }.map(\.content)
@@ -109,8 +136,7 @@ struct GoProHeader: Sendable {
           highlights += Self.highlights(in: stream, noting: &problems)
         }
       default:
-        guard entries.contains(where: { $0.key == "DVNM" && $0.text.hasSuffix("Global Settings") })
-        else { continue }
+        guard Self.isHeader(entries) else { continue }
         for entry in entries + streams.flatMap({ $0.entries(noting: &problems) }) {
           if entry.key == "MINF", !entry.text.isEmpty { camera = entry.text }
           if let (kind, form) = Self.forms[entry.key] {
@@ -125,8 +151,8 @@ struct GoProHeader: Sendable {
       settings[.fieldOfView] = .text(name)
     }
     if settings[.viewAngle] == .number(0) { settings[.viewAngle] = nil }
-    if highlights.isEmpty, let list = boxes.first(where: { $0.type == "HMMT" })?.content {
-      highlights = Self.highlights(inOld: list)
+    if highlights.isEmpty, let oldMarks {
+      highlights = Self.highlights(inOld: oldMarks)
     }
     self.camera = camera
     self.settings = settings

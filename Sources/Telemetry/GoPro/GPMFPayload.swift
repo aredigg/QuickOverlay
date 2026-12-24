@@ -65,15 +65,26 @@ struct GPMFPayload: Sendable {
     let count: GPMFCount
   }
 
+  /// `longest` is the longest piece of telemetry that is believed.
+  ///
+  /// `Int`. In bytes. Real ones have less than 30,000. A damaged file could otherwise fill the
+  /// memory.
+  static let longest = 4_194_304
+
+  /// `devices` holds the numbers of all devices, also of those that recorded nothing.
+  ///
+  /// `Set<UInt32>`. Zero stands for a device without a number.
+  private(set) var devices: Set<UInt32> = []
+
   /// `parts` holds one part for each sensor.
   ///
   /// `[Part]`. In the order of the file.
-  let parts: [Part]
+  private(set) var parts: [Part]
 
   /// `problems` tells what is damaged.
   ///
   /// `[FileError]`. Empty if everything could be read.
-  let problems: [FileError]
+  private(set) var problems: [FileError]
 
   /// `init(_:)` finds the sensors in a piece of telemetry.
   ///
@@ -86,6 +97,7 @@ struct GPMFPayload: Sendable {
       let entries = device.content.entries(noting: &problems)
       let id = entries.first { $0.key == "DVID" }
       let number = id.flatMap { try? $0.content.number(at: 0, as: UInt32.self) } ?? 0
+      devices.insert(number)
       let name = entries.first { $0.key == "DVNM" }?.text
       for entry in entries where entry.key == "STRM" {
         guard let stream = GPMFStream(entry.content, noting: &problems) else { continue }
@@ -108,5 +120,22 @@ struct GPMFPayload: Sendable {
   init(damagedAt position: Int) {
     parts = []
     problems = [.damaged(position: position)]
+  }
+
+  /// `append(_:)` adds what other devices recorded at the same time.
+  ///
+  /// - Parameter other: `GPMFPayload`. None of its devices is in this piece already.
+  mutating func append(_ other: GPMFPayload) {
+    devices.formUnion(other.devices)
+    parts += other.parts
+    problems += other.problems
+  }
+
+  /// `count(of:)` tells how often a sensor of the camera was read.
+  ///
+  /// - Parameter key: `FourCharacterCode`. What the sensor records.
+  /// - Returns: `GPMFCount?`. That of the first such sensor. `nil` if there is none.
+  func count(of key: FourCharacterCode) -> GPMFCount? {
+    parts.first { $0.sensor.key == key }?.count
   }
 }

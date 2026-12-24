@@ -47,7 +47,7 @@ public struct GoProStream: Sendable {
   /// `[GoProRhythm.Beat]`. One for each piece, in the same order.
   private let beats: [GoProRhythm.Beat]
 
-  /// `init(_:starts:clock:isReplaced:)` joins what a sensor recorded.
+  /// `init(_:schedule:clock:isReplaced:)` joins what a sensor recorded.
   ///
   /// The result is `nil` if there is nothing. If the camera does not count its readings, a missing
   /// piece is believed to have had as many as the one before.
@@ -55,12 +55,12 @@ public struct GoProStream: Sendable {
   /// - Parameters:
   ///   - parts: `[(piece: Int, part: GPMFPayload.Part)]`. All from the same sensor, in order, with
   ///     the number of the piece of telemetry.
-  ///   - starts: `[Double]`. When each piece of telemetry starts, in seconds.
+  ///   - schedule: `GoProSchedule`. When each piece of telemetry starts.
   ///   - clock: `GoProClock?`. The clock of the device. `nil` if it wrote none.
   ///   - isReplaced: `Bool`. `true` if another stream has the same measurements, but better.
   init?(
-    _ parts: [(piece: Int, part: GPMFPayload.Part)], starts: [Double], clock: GoProClock?,
-    isReplaced: Bool
+    _ parts: [(piece: Int, part: GPMFPayload.Part)], schedule: GoProSchedule,
+    clock: GoProClock?, isReplaced: Bool
   ) {
     guard let first = parts.first else { return nil }
     device = first.part.device
@@ -71,7 +71,7 @@ public struct GoProStream: Sendable {
     var pieces: [GoProRhythm.Piece] = []
     var (total, latest, next) = (0, 0, first.piece)
     for (piece, part) in parts {
-      let start = starts[piece]
+      let start = schedule.starts[piece]
       let stamped = part.count.stamp.flatMap { clock?.time(of: $0, in: piece) }
         .flatMap { abs($0 - start) < Self.longestDelay ? $0 : nil }
       let readings = part.count.readings
@@ -83,9 +83,7 @@ public struct GoProStream: Sendable {
           count: readings))
       (total, latest, next) = (before + readings, readings, piece + 1)
     }
-    let length =
-      starts.count > 1 ? (starts[starts.count - 1] - starts[0]) / Double(starts.count - 1) : 1
-    let rhythm = GoProRhythm(pieces, length: length)
+    let rhythm = GoProRhythm(pieces, length: schedule.length)
     beats = rhythm.beats
     rate = pieces.contains { $0.count > 0 } ? 1 / rhythm.interval : nil
   }

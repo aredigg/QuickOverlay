@@ -44,25 +44,61 @@ public struct GoProRecording: Sendable {
   /// `[FileError]`. Empty for a recording without faults.
   public let problems: [FileError]
 
-  /// `longestPayload` is the longest piece of telemetry that is believed.
-  ///
-  /// `Int`. In bytes. Real ones have less than 30,000. A damaged file could otherwise fill the
-  /// memory.
-  private static let longestPayload = 4_194_304
-
   /// `init(_:)` finds the telemetry of a video, on another thread than that of the interface.
   ///
   /// - Parameter movie: `MovieFile`. The open video.
   /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled. Damage is
   ///   no reason to stop.
   @concurrent public init(_ movie: MovieFile) async throws(FileError) {
-    let header = GoProHeader(movie.userData)
+    var problems: [FileError] = []
+    let samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
+    let pieces = try await Self.payloads(at: samples.map(\.range), in: movie.file)
+    self.init(
+      pieces, schedule: GoProSchedule(samples), header: GoProHeader(movie.userData),
+      problems: problems)
+  }
+
+  /// `init(contentsOf:)` opens a video, or telemetry that another program copied out of one.
+  ///
+  /// Without the video, the times come from the camera's clock or, for older models, from the
+  /// number of pictures. The first piece then starts at zero.
+  ///
+  /// - Parameter file: `any ReadableFile`. The file.
+  /// - Throws: `MovieError`. If the file is neither of them, or cannot be read.
+  @concurrent public init(contentsOf file: any ReadableFile) async throws(MovieError) {
+    do throws(FileError) {
+      if try await GPMFFile.isTelemetry(file) {
+        let content = try await GPMFFile(file)
+        self.init(
+          content.pieces, schedule: GoProSchedule(content.pieces),
+          header: GoProHeader(content.header), problems: [content.problem].compactMap(\.self))
+        return
+      }
+    } catch {
+      throw .unreadable(error)
+    }
+    let movie = try await MovieFile(file)
+    do throws(FileError) {
+      try await self.init(movie)
+    } catch {
+      throw .unreadable(error)
+    }
+  }
+
+  /// `init(_:schedule:header:problems:)` sorts the pieces by sensors.
+  ///
+  /// - Parameters:
+  ///   - payloads: `[GPMFPayload]`. All pieces of telemetry, in order.
+  ///   - schedule: `GoProSchedule`. When each of them starts.
+  ///   - header: `GoProHeader`. What the camera wrote about the whole recording.
+  ///   - faults: `[FileError]`. What was damaged so far.
+  private init(
+    _ payloads: [GPMFPayload], schedule: GoProSchedule, header: GoProHeader,
+    problems faults: [FileError]
+  ) {
     (camera, settings, highlights) = (header.camera, header.settings, header.highlights)
     otherSettings = header.otherSettings
-    var problems = header.problems
-    let samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
-    let payloads = try await Self.payloads(at: samples.map(\.range), in: movie.file)
-    let starts = samples.map { Double($0.time.lowerBound.nanoseconds) / 1e9 }
+    var problems = header.problems + faults
     var places: [GPMFPayload.Sensor: Int] = [:]
     var sensors: [[(piece: Int, part: GPMFPayload.Part)]] = []
     for (piece, payload) in payloads.enumerated() {
@@ -79,13 +115,14 @@ public struct GoProRecording: Sendable {
     var clocks: [UInt32: GoProClock] = [:]
     for (sensor, place) in places where sensor.key == "SHUT" && sensor.number == 0 {
       clocks[sensor.device] = GoProClock(
-        exposures: sensors[place].map { ($0.piece, $0.part.count.stamp) }, starts: starts)
+        exposures: sensors[place].map { ($0.piece, $0.part.count.stamp) },
+        starts: schedule.starts)
     }
     let exact = Set(places.keys.filter { $0.key == "GPS9" }.map(\.device))
     streams = sensors.compactMap { parts in
       guard let sensor = parts.first?.part.sensor else { return nil }
       return GoProStream(
-        parts, starts: starts, clock: clocks[sensor.device],
+        parts, schedule: schedule, clock: clocks[sensor.device],
         isReplaced: sensor.key == "GPS5" && exact.contains(sensor.device))
     }
     self.problems = problems
@@ -135,7 +172,7 @@ public struct GoProRecording: Sendable {
   private static func payload(
     at range: Range<Int>, in file: any ReadableFile
   ) async -> Result<GPMFPayload, FileError> {
-    guard range.count <= longestPayload else {
+    guard range.count <= GPMFPayload.longest else {
       return .success(GPMFPayload(damagedAt: range.lowerBound))
     }
     do throws(FileError) {

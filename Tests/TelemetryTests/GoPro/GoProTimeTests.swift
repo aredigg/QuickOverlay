@@ -114,6 +114,16 @@ import Testing
     #expect(steps.allSatisfy { abs($0 * 197.3 - 1) < 0.01 })
   }
 
+  /// `shortVideosKeepTheirRate()` fails if a video of half a second is believed to last a whole
+  /// one.
+  @Test func shortVideosKeepTheirRate() async throws {
+    var video = TestVideo()
+    let sensor = stream(total: 100, from: 0, count: 100)
+    video.add([.gpmf("DEVC", holding: sensor)], lasting: 500, as: TestTrack())
+    let recording = try await GoProRecording(MovieFile(MemoryFile(video.bytes)))
+    #expect(recording.streams.first?.rate == 200)
+  }
+
   /// `clockIsUsed()` fails if slow sensors are shown up to one reading too early, although the
   /// camera wrote when it read them.
   ///

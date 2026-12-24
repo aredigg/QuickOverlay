@@ -50,10 +50,13 @@ extension [UInt8] {
   ///   - key: `FourCharacterCode`. What the entries have in common, such as `DEVC` for one device.
   ///   - entries: `[UInt8]...`. The other entries.
   /// - Returns: `[UInt8]`. The complete entry. If it is too long for bytes to be counted, groups of
-  ///   four are counted instead.
+  ///   four or more are counted instead, and zeros fill the last one.
   public static func gpmf(_ key: FourCharacterCode, holding entries: [UInt8]...) -> [UInt8] {
     let content = Array(entries.joined())
-    return gpmf(key, "\0", size: content.count > Int(UInt16.max) ? 4 : 1, content)
+    let limit = Int(UInt16.max)
+    let size = content.count > limit ? (content.count / limit / 4 + 1) * 4 : 1
+    let rest = [UInt8](repeating: 0, count: (size - content.count % size) % size)
+    return gpmf(key, "\0", size: size, content + rest)
   }
 
   /// `gpmfHeader(_:_:size:count:)` writes the start of an entry, also one with a wrong length.
