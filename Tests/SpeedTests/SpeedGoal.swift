@@ -26,12 +26,13 @@ struct SpeedGoal {
   /// - Parameters:
   ///   - pieces: `Int`. How many pieces the work consists of.
   ///   - sourceLocation: `SourceLocation`. Where a fault is shown.
-  ///   - work: `() -> Result`. Does all pieces.
+  ///   - work: `nonisolated(nonsending) () async -> Result`. Does all pieces.
   /// - Returns: `Result`. What the work gives, so that the test can check it.
   func check<Result: Equatable>(
-    pieces: Int, sourceLocation: SourceLocation = #_sourceLocation, _ work: () -> Result
-  ) -> Result {
-    let (time, result) = Stopwatch.measure(sourceLocation: sourceLocation, work)
+    pieces: Int, sourceLocation: SourceLocation = #_sourceLocation,
+    _ work: nonisolated(nonsending) () async -> Result
+  ) async -> Result {
+    let (time, result) = await Stopwatch.measure(sourceLocation: sourceLocation, work)
     let each = time / pieces
     let style = Duration.UnitsFormatStyle(
       allowedUnits: [.milliseconds, .microseconds, .nanoseconds], width: .abbreviated,

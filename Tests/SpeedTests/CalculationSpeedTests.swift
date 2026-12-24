@@ -22,11 +22,11 @@ extension SpeedTests {
     }
 
     /// `envelopeIsWorthItsPlace()` fails if a chart is drawn nearly as fast by reading all values.
-    @Test func envelopeIsWorthItsPlace() throws {
+    @Test func envelopeIsWorthItsPlace() async throws {
       let times = try #require(SampleTimes(LongRecording.steady.moments))
       let envelope = Envelope(try #require(SampleSeries(times: times, values: values)))
       let columns = (0..<2_000).map { $0 * 500..<($0 + 1) * 500 }
-      SpeedGain(name: "Envelope against reading all values", factor: 2).check {
+      await SpeedGain(name: "Envelope against reading all values", factor: 2).check {
         columns.map {
           envelope.range(in: times.moments[$0.lowerBound]...times.moments[$0.upperBound - 1])
         }
@@ -43,11 +43,12 @@ extension SpeedTests {
       }
     }
 
-    /// `medianIsWorthItsPlace()` fails if sorting is nearly as fast as the median of `Distribution`.
-    @Test func medianIsWorthItsPlace() throws {
+    /// `medianIsWorthItsPlace()` fails if sorting is nearly as fast as the median of
+    /// `Distribution`.
+    @Test func medianIsWorthItsPlace() async throws {
       let distribution = try #require(Distribution(values))
       let middle = values.count / 2
-      SpeedGain(name: "Median against sorting", factor: 4).check {
+      await SpeedGain(name: "Median against sorting", factor: 4).check {
         distribution.median
       } simple: {
         let sorted = values.sorted()
@@ -56,10 +57,10 @@ extension SpeedTests {
     }
 
     /// `stepsAreMeasured()` fails if the length of a long route takes noticeable time.
-    @Test func stepsAreMeasured() throws {
+    @Test func stepsAreMeasured() async throws {
       let route = LongRecording.route
       let goal = SpeedGoal(name: "Measuring one step of a route", limit: .nanoseconds(50))
-      let length = goal.check(pieces: route.count - 1) {
+      let length = await goal.check(pieces: route.count - 1) {
         zip(route, route.dropFirst()).reduce(0) { $0 + Geodesic(from: $1.0, to: $1.1).distance }
       }
       let direct = Geodesic(from: try #require(route.first), to: try #require(route.last)).distance
@@ -67,11 +68,11 @@ extension SpeedTests {
     }
 
     /// `numbersAreWritten()` fails if the texts of all items take a noticeable part of a frame.
-    @Test func numbersAreWritten() {
+    @Test func numbersAreWritten() async {
       let formatter = ValueFormatter(
         unit: .meters, decimals: 1, locale: Locale(identifier: "nb_NO"))
       let goal = SpeedGoal(name: "Writing a number", limit: .microseconds(3))
-      let characters = goal.check(pieces: 9_000) {
+      let characters = await goal.check(pieces: 9_000) {
         (1_000..<10_000).reduce(0) { $0 + (formatter.text(for: Double($1) / 10)?.count ?? 0) }
       }
       #expect(characters == 9_000 * "999,9".count)

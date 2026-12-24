@@ -32,9 +32,9 @@ struct SpeedGain {
   func check<Result: Equatable>(
     sourceLocation: SourceLocation = #_sourceLocation, difficult: () -> Result,
     simple: () -> Result
-  ) {
-    let ours = Stopwatch.measure(sourceLocation: sourceLocation, difficult)
-    let other = Stopwatch.measure(sourceLocation: sourceLocation, simple)
+  ) async {
+    let ours = await Stopwatch.measure(sourceLocation: sourceLocation, difficult)
+    let other = await Stopwatch.measure(sourceLocation: sourceLocation, simple)
     let gain = other.time / ours.time
     let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1))
       .locale(Locale(identifier: "en"))

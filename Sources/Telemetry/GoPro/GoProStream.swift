@@ -93,11 +93,11 @@ public struct GoProStream: Sendable {
   /// `Double`. In seconds. Real cameras stay below 0.2. The clock is damaged beyond this.
   private static let longestDelay = 2.0
 
-  /// `largestCount` is the largest number of values that are read from a stream.
+  /// `largestCount` is the largest number of values that are read from the stream.
   ///
   /// `Int`. The fastest sensor of all cameras needs seven hours for so many. A damaged file could
   /// otherwise unpack a few bytes to millions of values, again and again.
-  private static let largestCount = 250_000_000
+  var largestCount = 250_000_000
 
   /// `readings(noting:)` reads all values, with their time and their right size and axis.
   ///
@@ -163,7 +163,7 @@ public struct GoProStream: Sendable {
         else { throw part.damage() }
         width = columns.count
         total += columns.count * places.count
-        guard total <= Self.largestCount else {
+        guard total <= largestCount else {
           problems.append(part.damage())
           return
         }

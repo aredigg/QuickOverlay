@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 24 December 2026. Phases 0 and 1 are done, and phase 2 has begun. No question is open.
+**Status:** 24 December 2026. Phases 0, 1 and 2 are done. No question is open.
 
 **Contents**
 
@@ -802,11 +802,14 @@ The speed tests check these in an optimised build. Each number is the best of se
 | What | Goal | Measured on 24 December 2026 |
 |---|---|---|
 | Finding a reading among one million, in any order | Under 100 ns | 10 to 20 ns, and 40 to 50 ns in an extremely uneven recording |
-| Calculating a number between two readings | Under 100 ns | About 30 ns |
-| Calculating a position between two readings | Under 200 ns | About 100 ns |
+| Calculating a number between two readings | Under 100 ns | 30 to 50 ns |
+| Calculating a position between two readings | Under 200 ns | 100 to 170 ns |
 | Preparing the times of one million readings | Under 20 ms | 4.4 ms |
 | Distance of one GPS step | Under 50 ns | 10 ns |
 | Writing a number as text | Under 3 µs | 0.5 µs |
+| Opening a video of ten minutes with all telemetry, if macOS still has the file in memory | Under 100 ms | 27 ms |
+
+The last one uses an invented video with the sensors of a HERO9 and 36,000 listed pictures. Two real recordings of 13 and 21 minutes on an external SSD take 0.09 and 0.13 s with everything, so the goal of 1 s in section 19.1 is reached. The time of the first reading of a file from the internal disk was not measured by itself. From the network drive, chapters of 5 minutes take 3 to 6 s, and almost all of it is waiting for the drive. Asking macOS not to read ahead did not help there.
 
 Three methods are more difficult than the obvious one. They stay only as long as they are much faster.
 

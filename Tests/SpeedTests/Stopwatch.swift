@@ -17,18 +17,20 @@ enum Stopwatch {
   ///
   /// - Parameters:
   ///   - sourceLocation: `SourceLocation`. Where a fault is shown.
-  ///   - work: `() -> Result`. The work. It must give the same each time.
-  /// - Returns: `(time: Duration, result: Result)`. The time for all of the work, and what it gives.
+  ///   - work: `nonisolated(nonsending) () async -> Result`. The work. It must give the same each
+  ///     time.
+  /// - Returns: `(time: Duration, result: Result)`. The time for all of the work, and what it
+  ///   gives.
   static func measure<Result: Equatable>(
-    sourceLocation: SourceLocation, _ work: () -> Result
-  ) -> (time: Duration, result: Result) {
+    sourceLocation: SourceLocation, _ work: nonisolated(nonsending) () async -> Result
+  ) async -> (time: Duration, result: Result) {
     let clock = ContinuousClock()
     var start = clock.now
-    let first = work()
+    let first = await work()
     var time = start.duration(to: clock.now)
     for _ in 0..<6 {
       start = clock.now
-      let next = work()
+      let next = await work()
       time = min(time, start.duration(to: clock.now))
       #expect(next == first, sourceLocation: sourceLocation)
     }

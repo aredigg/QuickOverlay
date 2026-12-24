@@ -104,6 +104,25 @@ import Testing
     #expect(file.reads.reduce(0) { $0 + $1.count } < 3 * bytes.count)
   }
 
+  /// `endlessStreamsAreCut()` fails if a small file can fill the memory with unpacked values, or if
+  /// everything is lost when there are too many.
+  @Test func endlessStreamsAreCut() async throws {
+    let piece: [UInt8] = .gpmf(
+      "DEVC", holding: .gpmf("STRM", holding: .gpmf("GYRO", "s", axes: 3, [Int16](1...12))))
+    var video = TestVideo()
+    video.add([piece, piece, piece, piece], lasting: 1000, as: TestTrack())
+    let recording = try await GoProRecording(from: MemoryFile(video.bytes))
+    var stream = try #require(recording.streams.first)
+    stream.largestCount = 24
+    var problems: [FileError] = []
+    #expect(stream.readings(noting: &problems).times.count == 8 && problems.count == 1)
+    guard case .vectors(let turns)? = stream.measurements(noting: &problems)[.rotation] else {
+      Issue.record("The rotation was not found.")
+      return
+    }
+    #expect(turns.values.count == 8 && problems.count == 2)
+  }
+
   /// `nothingCannotBeCounted()` fails if an entry without content promises thousands of readings,
   /// which would need memory.
   @Test func nothingCannotBeCounted() throws {
