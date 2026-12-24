@@ -92,6 +92,22 @@ struct SampleRun {
     return (length, end)
   }
 
+  /// `add(to:defaults:)` counts how long the samples are.
+  ///
+  /// - Parameters:
+  ///   - rhythm: `inout Rhythm`. Gets the length of every sample.
+  ///   - defaults: `SampleDefaults`. What applies if the row does not state it.
+  func add(to rhythm: inout Rhythm, defaults: SampleDefaults) {
+    guard let duration = column(0x100) else {
+      rhythm.add(count, duration: defaults.duration)
+      return
+    }
+    let width = (flags & 0xF00).nonzeroBitCount
+    for place in stride(from: duration, to: numbers.count, by: width) {
+      rhythm.add(1, duration: numbers[place])
+    }
+  }
+
   /// `size(defaults:)` tells how many bytes all samples have together.
   ///
   /// A row in which all samples have the same size is only multiplied too.

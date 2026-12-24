@@ -13,26 +13,36 @@ import OverlayFoundation
 ///
 /// Our own files could hide a fault, because we would make the same mistake twice. The pictures are
 /// invented bytes, so no encoder is needed. Every fourth picture is stored earlier than it is
-/// shown.
+/// shown, and every picture is shown wider than it is stored.
 enum SystemVideo {
-  /// `write(to:fragments:)` writes the video.
+  /// `write(to:fragments:details:turn:)` writes the video.
   ///
   /// - Parameters:
   ///   - place: `URL`. Where the file is written. Its extension decides between MOV and MP4.
   ///   - fragments: `Int`. Zero for a finished file. Otherwise the file is as a crash leaves it:
   ///     the first second is in the index, and each fragment after it describes one more.
+  ///   - details: `[AVMetadataIdentifier: String]`. What the file says about itself.
+  ///   - turn: `CGAffineTransform`. How the pictures are turned when they are shown.
   /// - Throws: An error from the Mac if the video cannot be written.
-  static func write(to place: URL, fragments: Int) async throws {
+  static func write(
+    to place: URL, fragments: Int, details: [AVMetadataIdentifier: String] = [:],
+    turn: CGAffineTransform = .identity
+  ) async throws {
     let isInterrupted = fragments > 0
     let output =
       isInterrupted ? place.deletingPathExtension().appendingPathExtension("part") : place
     let writer = try AVAssetWriter(
       outputURL: output, fileType: place.pathExtension == "mov" ? .mov : .mp4)
     writer.movieFragmentInterval = isInterrupted ? CMTime(value: 1, timescale: 1) : .invalid
-    let format = try CMFormatDescription(videoCodecType: .jpeg, width: 64, height: 64)
+    writer.metadata = details.map(item)
+    var wide = CMFormatDescription.Extensions()
+    wide[.pixelAspectRatio] = .pixelAspectRatio(horizontalSpacing: 4, verticalSpacing: 3)
+    let format = try CMFormatDescription(
+      videoCodecType: .jpeg, width: 64, height: 48, extensions: wide)
     let input = AVAssetWriterInput(
       mediaType: .video, outputSettings: nil, sourceFormatHint: format)
     input.mediaTimeScale = 30_000
+    input.transform = turn
     let receiver = writer.inputReceiver(for: input)
     try writer.start()
     writer.startSession(atSourceTime: .zero)
@@ -49,6 +59,22 @@ enum SystemVideo {
       receiver.finish()
       await writer.finishWriting()
     }
+  }
+
+  /// `item(_:_:)` creates one fact about the video.
+  ///
+  /// - Parameters:
+  ///   - identifier: `AVMetadataIdentifier`. What the text is about. It also decides in which of
+  ///     several ways macOS writes it.
+  ///   - text: `String`. The text.
+  /// - Returns: `AVMetadataItem`. The fact, in no special language.
+  private static func item(_ identifier: AVMetadataIdentifier, _ text: String) -> AVMetadataItem {
+    let item = AVMutableMetadataItem()
+    item.identifier = identifier
+    item.value = text as NSString
+    item.dataType = kCMMetadataBaseDataType_UTF8 as String
+    item.extendedLanguageTag = "und"
+    return item
   }
 
   /// `picture(_:format:)` creates one picture.

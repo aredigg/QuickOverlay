@@ -31,6 +31,11 @@ public struct MovieFile: Sendable {
   /// `[MovieTrack]`. Pictures, sound, timecode and telemetry, in the order of the file.
   public let tracks: [MovieTrack]
 
+  /// `details` tells when, where and with which camera the video was recorded.
+  ///
+  /// `MovieDetails`. As far as the file tells.
+  public let details: MovieDetails
+
   /// `problems` holds what was wrong, although the file can be used.
   ///
   /// `[FileError]`. Empty for a file without faults.
@@ -54,6 +59,7 @@ public struct MovieFile: Sendable {
     self.file = file
     self.index = index.boxes
     tracks = index.tracks
+    details = MovieDetails(index.boxes)
     problems = [outline.problem].compactMap(\.self) + index.problems
     outerBoxes = outline.boxes
   }

@@ -29,6 +29,11 @@ public struct MovieTrack: Sendable {
   /// if the file does not tell. If there are several formats, this is the first one.
   public let format: FourCharacterCode?
 
+  /// `picture` tells how large the pictures are, and how many there are in a second.
+  ///
+  /// `PictureFormat?`. `nil` for sound and other data, and if the file does not tell the size.
+  public let picture: PictureFormat?
+
   /// `segments` tells when each part of the track is shown.
   ///
   /// `[TrackSegment]`. In the order in which they are shown. Mostly only one, for the whole track.
@@ -66,9 +71,13 @@ public struct MovieTrack: Sendable {
     let time = try TimeHeader(times)
     number = try header.number(at: isLong ? 20 : 12, as: UInt32.self)
     kind = try handler.code(at: 8)
-    format = try formats?.rest(from: 8).boxes(noting: &problems).first?.type
+    let entry = try formats?.rest(from: 8).boxes(noting: &problems).first
+    format = entry?.type
     reader = SampleReader(
       time: time, tables: tables, fragments: fragments[number] ?? [], fileSize: fileSize)
+    picture =
+      kind == "vide" ? PictureFormat(boxes, entry: entry?.content, rate: reader.rate) : nil
+
     segments = try EditList(edits, track: time, movie: movie, end: reader.end).segments
   }
 

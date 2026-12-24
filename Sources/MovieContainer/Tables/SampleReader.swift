@@ -44,6 +44,20 @@ struct SampleReader {
     return TrackTime(count: Int64(clamping: end), timescale: time.timescale)
   }
 
+  /// `rate` is how many samples there are in a second.
+  ///
+  /// `FrameRate?`. `nil` if there are no samples.
+  var rate: FrameRate? {
+    var rhythm = Rhythm()
+    if let table = tables.boxes()["stts"], let lengths = try? RunList(table) {
+      lengths.add(to: &rhythm)
+    }
+    for fragment in fragments {
+      fragment.add(to: &rhythm)
+    }
+    return rhythm.rate(timescale: time.timescale)
+  }
+
   /// `samples(noting:)` finds all samples.
   ///
   /// - Parameter problems: `inout [FileError]`. What is wrong with the tables is added to it.
@@ -69,8 +83,7 @@ struct SampleReader {
   /// - Throws: `FileError`. `damaged` if a table is missing, shorter than it says, or shorter than
   ///   the others. In a file with fragments, tables can be missing.
   private func addTables(to list: inout SampleList) throws(FileError) {
-    var known: [FileError] = []
-    let boxes = tables.boxes(noting: &known)
+    let boxes = tables.boxes()
     guard let size = boxes.first(where: { ["stsz", "stz2"].contains($0.type) }),
       let place = boxes.first(where: { ["stco", "co64"].contains($0.type) }),
       let rules = boxes["stsc"], let lengths = boxes["stts"]

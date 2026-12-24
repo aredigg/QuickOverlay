@@ -35,6 +35,22 @@ public struct TestTrack {
   /// `UInt32`. In parts of a second.
   public var length: UInt32 = 0
 
+  /// `shape` tells how the pictures are turned, and how large they are shown.
+  ///
+  /// `[UInt32]`. Nine numbers for the turn, then width and height. Nothing if the file does not
+  /// tell.
+  public var shape: [UInt32] = []
+
+  /// `extras` holds other boxes of the track.
+  ///
+  /// `[UInt8]`. They follow after its header.
+  public var extras: [UInt8] = []
+
+  /// `entry` holds the details of the format.
+  ///
+  /// `[UInt8]`. For pictures, the size of a stored one is at the 25th byte.
+  public var entry: [UInt8] = []
+
   /// `edits` tells when the track is shown.
   ///
   /// `[UInt8]`. The box `elst`, or nothing.
@@ -54,9 +70,11 @@ public struct TestTrack {
   public var box: [UInt8] {
     let times: [UInt8] = .table("mdhd", [0, 0, timescale, length, 0])
     let handler: [UInt8] = .table("hdlr", [0, kind.number, 0, 0, 0, 0])
-    let formats: [UInt8] = .box("stsd", .number(UInt32(0)), .number(UInt32(1)), .box(format))
+    let formats: [UInt8] = .box("stsd", .number(UInt64(1)), .box(format, entry))
+    let shape = self.shape.isEmpty ? [] : [0, 0, 0, 0] + self.shape
     return .box(
-      "trak", .table("tkhd", [0, 0, number, 0, length]), edits.isEmpty ? [] : .box("edts", edits),
+      "trak", .table("tkhd", [0, 0, number, 0, length] + shape), extras,
+      edits.isEmpty ? [] : .box("edts", edits),
       .box("mdia", times, handler, .box("minf", .box("stbl", formats, tables))))
   }
 }

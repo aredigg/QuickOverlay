@@ -66,6 +66,66 @@ import Testing
     }
   }
 
+  /// `detailsAreTheSame(name:facts:camera:)` fails if a video has another date, place, size or
+  /// frame rate than in Apple's programs.
+  ///
+  /// - Parameters:
+  ///   - name: `String`. The name of the file.
+  ///   - facts: `[AVMetadataIdentifier]`. How macOS writes date, place, maker and model. There are
+  ///     three ways. In MP4 files it leaves out the camera.
+  ///   - camera: `String?`. The camera that we should find.
+  /// - Throws: An error from the Mac if the video cannot be written or read.
+  @Test(
+    arguments: [
+      (
+        "video.mov",
+        [
+          .quickTimeMetadataCreationDate, .quickTimeMetadataLocationISO6709,
+          .quickTimeMetadataMake, .quickTimeMetadataModel,
+        ], "Maker Model"
+      ),
+      (
+        "video.mov",
+        [
+          .quickTimeUserDataCreationDate, .quickTimeUserDataLocationISO6709,
+          .quickTimeUserDataMake, .quickTimeUserDataModel,
+        ], "Maker Model"
+      ),
+      ("video.mp4", [.quickTimeMetadataCreationDate, .quickTimeMetadataLocationISO6709], nil),
+      ("video.mov", [], nil), ("video.mp4", [], nil),
+    ] as [(String, [AVMetadataIdentifier], String?)])
+  func detailsAreTheSame(
+    name: String, facts: [AVMetadataIdentifier], camera: String?
+  ) async throws {
+    try await TemporaryFolder.use { folder in
+      let place = folder.appending(path: name)
+      let texts = ["2026-07-24T14:03:12+0200", "+59.9139-010.7522/", "Maker", "Model"]
+      try await SystemVideo.write(
+        to: place, fragments: 0, details: Dictionary(uniqueKeysWithValues: zip(facts, texts)),
+        turn: CGAffineTransform(rotationAngle: .pi / 2))
+      let movie = try await MovieFile(DiskFile(place))
+      let asset = AVURLAsset(url: place)
+
+      let date = try #require(try await asset.load(.creationDate)?.load(.dateValue))
+      #expect(movie.details.date?.time == ClockTime(date))
+      #expect(movie.details.date?.offset == (facts.isEmpty ? nil : .seconds(7200)))
+      #expect(movie.details.camera == camera)
+      let distance = movie.details.place.map {
+        max(abs($0.latitude - 59.9139), abs($0.longitude + 10.7522))
+      }
+      #expect(facts.isEmpty ? distance == nil : distance ?? 1 < 0.0001)
+
+      let picture = try #require(movie.tracks.first?.picture)
+      let track = try #require(try await asset.load(.tracks).first)
+      let (size, turn, rate) = try await track.load(
+        .naturalSize, .preferredTransform, .nominalFrameRate)
+      let shown = CGRect(origin: .zero, size: size).applying(turn).size
+      #expect(picture.width == Int(shown.width.rounded()) && picture.width == 48)
+      #expect(picture.height == Int(shown.height.rounded()) && picture.height == 85)
+      #expect(abs((picture.rate?.perSecond ?? 0) - Double(rate)) < 0.001)
+    }
+  }
+
   /// `lostFragmentsAreTreatedTheSame(_:pictures:)` fails if telemetry does not fit to the pictures
   /// that Apple's player shows after a part of a recording was lost.
   ///

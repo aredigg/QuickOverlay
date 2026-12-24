@@ -42,6 +42,15 @@ struct RunList {
     entries = [.max, value]
   }
 
+  /// `add(to:)` counts all values at once, if they are the lengths of samples.
+  ///
+  /// - Parameter rhythm: `inout Rhythm`. Gets every entry of the table.
+  func add(to rhythm: inout Rhythm) {
+    for place in stride(from: 0, to: entries.count, by: 2) {
+      rhythm.add(Int(entries[place]), duration: entries[place + 1])
+    }
+  }
+
   /// `next()` gives the value for the next sample.
   ///
   /// - Returns: `UInt32?`. `nil` after the last one.

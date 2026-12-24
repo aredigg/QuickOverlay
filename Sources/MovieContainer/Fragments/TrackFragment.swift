@@ -97,6 +97,15 @@ struct TrackFragment {
     }
   }
 
+  /// `add(to:)` counts how long the samples are.
+  ///
+  /// - Parameter rhythm: `inout Rhythm`. The lengths of the samples before this fragment.
+  func add(to rhythm: inout Rhythm) {
+    for run in runs {
+      run.add(to: &rhythm, defaults: defaults)
+    }
+  }
+
   /// `advance(_:)` counts the time of all samples, without looking for their places.
   ///
   /// - Parameter clock: `inout Int128`. When the samples before this fragment end. Afterwards, when

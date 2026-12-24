@@ -33,6 +33,14 @@ extension [Box] {
 }
 
 extension ByteView {
+  /// `boxes()` divides this part of a file into its boxes, without telling what is wrong with it.
+  ///
+  /// - Returns: `[Box]`. In the order of the file, up to the first one with an impossible length.
+  func boxes() -> [Box] {
+    var unused: [FileError] = []
+    return boxes(noting: &unused)
+  }
+
   /// `boxes(noting:)` divides this part of a file into its boxes.
   ///
   /// A rest that is too short for a box is left out. QuickTime writes four zeros there.

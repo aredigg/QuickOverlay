@@ -49,4 +49,41 @@ import Testing
   func impossibleDatesAreRefused(_ date: Date) {
     #expect(ClockTime(date) == nil)
   }
+
+  /// `everyDayIsCounted()` fails if a recording gets the date of another day, for example around a
+  /// leap day.
+  ///
+  /// After 400 years, all rules of the calendar have been used. The other side is Apple's.
+  @Test func everyDayIsCounted() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .gmt
+    let start = Date(timeIntervalSince1970: -5_364_662_400)
+    let wrong = (0..<146_097).filter { day in
+      let date = start.addingTimeInterval(Double(day) * 86_400)
+      let parts = calendar.dateComponents([.year, .month, .day], from: date)
+      guard let year = parts.year, let month = parts.month, let day = parts.day else { return true }
+      return ClockTime(year: year, month: month, day: day, hour: 0, minute: 0, second: 0)
+        != ClockTime(date)
+    }
+    #expect(wrong.isEmpty)
+  }
+
+  /// `impossibleDaysAreRefused(_:)` fails if a damaged date is taken for a real one.
+  ///
+  /// - Parameter parts: `[Int]`. Year, month, day, hour, minute and second.
+  @Test(
+    arguments: [
+      [2023, 2, 29, 0, 0, 0], [1900, 2, 29, 0, 0, 0], [2026, 4, 31, 0, 0, 0],
+      [2026, 12, 32, 0, 0, 0], [2026, 0, 1, 0, 0, 0], [2026, 13, 1, 0, 0, 0],
+      [2026, 1, 0, 0, 0, 0], [2026, 1, 1, 24, 0, 0], [2026, 1, 1, 0, 60, 0],
+      [2026, 1, 1, 0, 0, 61], [2026, 1, 1, -1, 0, 0], [2026, 1, 1, 0, -1, 0],
+      [2026, 1, 1, 0, 0, -1], [1600, 1, 1, 0, 0, 0], [2300, 1, 1, 0, 0, 0],
+      [.max, 1, 1, 0, 0, 0], [.min, 1, 1, 0, 0, 0],
+    ])
+  func impossibleDaysAreRefused(_ parts: [Int]) {
+    let time = ClockTime(
+      year: parts[0], month: parts[1], day: parts[2], hour: parts[3], minute: parts[4],
+      second: parts[5])
+    #expect(time == nil)
+  }
 }

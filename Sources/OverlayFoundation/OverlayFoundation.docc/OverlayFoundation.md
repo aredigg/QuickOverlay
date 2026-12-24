@@ -8,7 +8,7 @@ This module answers questions such as how far it is between two places, or what 
 
 | Subject | Start with |
 |---|---|
-| Time | ``TimePoint``, ``VideoTime``, ``SourceTime``, ``ClockTime`` |
+| Time | ``TimePoint``, ``VideoTime``, ``SourceTime``, ``ClockTime``, ``StatedTime``, ``FrameRate`` |
 | Units | ``Quantity``, ``MeasurementUnit``, ``ValueFormatter`` |
 | Positions | ``Coordinate``, ``Geodesic``, ``Direction``, ``Orientation`` |
 | Recorded values | ``SampleSeries``, ``SampleTimes``, ``Interpolatable``, ``Envelope`` |

@@ -155,10 +155,13 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
 | `MovieTrack`, `MovieSample` | Values | One track, such as pictures or telemetry, and one piece of it: where it is in the file, and when it is valid |
 | `TrackSegment` | Value | A part of a track, and when it is shown in the video |
+| `PictureFormat`, `FrameRate` | Values | The size that a video has on the screen, and exactly how many pictures it has in a second |
+| `MovieDetails` | Value | When, where and with which camera a video was recorded, as far as its file tells |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
 | `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
+| `StatedTime` | Value | A date as a file states it: with its time zone, or with the doubt about it |
 | `Quantity`, `MeasurementUnit` | Values | What can be measured, the units it can be shown in, and exact conversion |
 | `ValueFormatter` | Value | Writes a value as text in one unit, in the way of the user's region |
 | `Coordinate` | Value | A place on Earth. Impossible places cannot be created. |
@@ -237,6 +240,10 @@ Every fragment has to be visited. An artificial recording of four hours with one
 
 **Cut videos keep their telemetry in step.** Some programs cut a video without encoding it again. They only add an edit list, which says what to show and when. The app follows it exactly as Apple's player does, which was tried with 16 different lists. There are two differences, both on purpose: a list without entries is ignored, because it says nothing, and the start-up delay of AAC sound, which macOS skips by itself, is left to macOS.
 
+**Size and frame rate are those on the screen.** Phones store upright videos lying on their side, and some cameras store narrow pictures that are shown wider. Both are taken into account by the same rules as in macOS. The frame rate is exact, such as 60000/1001, if at least nine of ten pictures last equally long. Otherwise it is the average. In 189 real recordings, size, frame rate and date were the same as in macOS.
+
+**Date, camera and place are hints.** Makers write them in several ways, and the app reads the common ones: those of Apple, Android and GoPro. A date comes from the clock of the camera, which is often wrong. Many cameras do not tell the time zone, so the app keeps this doubt and shows it. A GoPro writes the start of the whole recording into every chapter, and other devices write the end. Latitude and longitude of exactly zero are ignored, because cameras write them when they do not know where they are.
+
 AVFoundation is still used for what it does well: decoding, playing and encoding.
 
 ### 7.2 GoPro
@@ -305,7 +312,7 @@ A `ClockMapping` connects source time to video time with a shift and a speed. Th
 
 Data stored in the video is already matched. A separate file is matched like this:
 
-1. **By clock.** GPS time is compared with the video's GPS time, or with its date if there is no GPS. If the times do not overlap, all time zone offsets are tried. This gives a first answer.
+1. **By clock.** GPS time is compared with the video's GPS time, or with its date if there is no GPS. If the times do not overlap, all time zone offsets are tried. For a later chapter of a GoPro recording, the length of the chapters before it is added to its date (7.1). This gives a first answer.
 2. **By signal.** The same quantity in both sources is compared at every possible shift: speed first, then turning, altitude or G-force. Two cameras can also be compared by motion sensors and sound. This refines and confirms the first answer.
 3. **By hand.** Drag the curve, match a moment, line up start or end, or move one frame at a time. Two matched moments also correct the speed.
 
