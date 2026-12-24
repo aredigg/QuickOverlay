@@ -1,0 +1,22 @@
+name: Suggest an idea
+description: Something new, or something that could be better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for your idea. It may be planned already, so please look in the [work list](https://github.com/aredigg/QuickOverlay/blob/production/Todo.md) first.
+
+        Would you like to build it yourself? Then read [how to contribute](https://github.com/aredigg/QuickOverlay/blob/production/CONTRIBUTING.md) too.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: The result that you want is more useful to know than how the app should do it.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: Also with other programs.

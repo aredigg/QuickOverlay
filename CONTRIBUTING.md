@@ -10,14 +10,24 @@ The rules are strict, because the app should be fast, safe and easy to look afte
 
 | You want to | Do this |
 |---|---|
-| Report a fault | Open an issue. Say what you did, what happened and what you expected. |
-| Correct something small | Send a pull request at once |
+| Report a fault | [Open an issue](https://github.com/aredigg/QuickOverlay/issues/new/choose), and choose the form for faults. See [below](#report-a-fault). |
+| Suggest an idea | Look in the [work list](Todo.md) first. It may be planned already. If not, open an issue with the form for ideas. |
+| Ask a question | Open a blank issue |
+| Correct something small | Send a [pull request](#pull-requests) at once |
 | Add or change something larger | Open an issue first, so that nobody works in vain |
-| Suggest an idea | Look in the [work list](Todo.md) first. It may be planned already. |
 
-**Never share recordings or tracks that show where you live.** Everything you send here is public, and these files contain positions.
+**Never share recordings, tracks or pictures that show where you live.** Everything you send here is public, and these files contain positions.
 
 The [plan](Implementation.md) explains how the app is built.
+
+### Report a fault
+
+A fault can be corrected much sooner if others can see it for themselves. The form asks for this:
+
+- **What you did**, step by step.
+- **What happened, and what you expected instead.** Copy the text of an error message, if there was one.
+- **Versions** of QuickOverlay and macOS, and the model of your Mac.
+- **Camera or type of file**, if the fault has to do with one. Do not attach the file. If it is needed, we find a way to make a similar one without your places.
 
 ## Get the code
 
@@ -175,7 +185,7 @@ swift test -c release --filter SpeedTests
 
 1. Start your branch from `development`, and send the pull request to `development`.
 2. Keep to one topic. Small pull requests are quicker to review.
-3. Say what you changed, why, and how you tested it.
+3. Say what you changed, why, and how you tested it. GitHub shows a short template for this.
 4. Update the documents that your change affects.
 
 Every line is reviewed. Questions and requests for changes are normal, and they are about the code, never about you. If a pull request is not accepted, you will be told why.

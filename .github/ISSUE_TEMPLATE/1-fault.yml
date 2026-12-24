@@ -1,0 +1,50 @@
+name: Report a fault
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. Please read [how to report a fault](https://github.com/aredigg/QuickOverlay/blob/production/CONTRIBUTING.md#report-a-fault) first.
+
+        **Everything you write or attach here is public.** Never share recordings, tracks or pictures that show where you live.
+  - type: textarea
+    id: actions
+    attributes:
+      label: What did you do?
+      description: Step by step, so that others can try the same.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expectation
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: QuickOverlay, macOS and the model of your Mac.
+      placeholder: QuickOverlay 1.0.0, macOS 27.3, MacBook Air M4
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Camera or type of file
+      description: Only if the fault has to do with a video or another file.
+      placeholder: GoPro HERO9 Black
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: Nothing in this report shows where somebody lives.
+          required: true

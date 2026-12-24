@@ -57,6 +57,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **0.19** Rename the guide for developers to `CONTRIBUTING.md`, the name that GitHub looks for.
 - ☑ ☑ ☑ **0.20** Show the state after each finished phase on `production`, and explain how it differs from `development`.
 - ☑ ☑ ☑ **0.21** Let `ProjectChecks` accept the version while something in an earlier phase is improved.
+- ☑ ☑ ☑ **0.22** Add forms for reporting faults and ideas, and a template for pull requests, that point to `CONTRIBUTING.md`.
 
 ## Phase 1: Foundation
 
@@ -188,6 +189,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **6.21** Confirm that exported frames equal the preview.
 - ☐ ☐ ☐ **6.22** Measure the export speed of each format.
 - ☐ ☐ ☐ **6.23** Try the files in QuickTime Player and in the editing programs you use.
+- ☐ ☐ ☐ **6.24** Add `SECURITY.md`, so that security faults can be reported privately.
 
 ## Phase 7: More data files
 
@@ -216,6 +218,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **7.23** Test each format there and back.
 - ☐ ☐ ☐ **7.24** Test each reader with damaged files.
 - ☐ ☐ ☐ **7.25** Read real files from Bosch's bike app. (D5)
+- ☐ ☐ ☐ **7.26** Find out what the files of Bosch's older bike app hold, from your real ones. (D5)
 
 ## Phase 8: Time and timecode
 

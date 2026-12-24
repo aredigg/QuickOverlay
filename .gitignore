@@ -1,4 +1,5 @@
-# Your own Git settings may ignore all files that start with a dot. These two belong to the project.
+# Your own Git settings may ignore all files that start with a dot. These belong to the project.
+!.github/
 !.gitignore
 !.swift-format
 

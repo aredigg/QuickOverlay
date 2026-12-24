@@ -122,6 +122,7 @@ Real video gives larger files. ProRes 4444 is six to ten times faster than trans
 QuickOverlay/
 ├── README.md  CONTRIBUTING.md  LICENSE  Notices.md
 ├── Inspiration.md  Implementation.md  Todo.md
+├── .github/                 forms for issues and pull requests; the rules are in CONTRIBUTING.md
 ├── Package.swift            all shared code
 ├── QuickOverlay.xcodeproj   the Mac app
 ├── App/                     start-up, menus, Mac-only parts
