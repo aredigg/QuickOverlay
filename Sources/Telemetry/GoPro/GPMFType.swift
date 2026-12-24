@@ -85,6 +85,26 @@ enum GPMFType: Character, Sendable {
     }
   }
 
+  /// `isValue` tells if this can be one of several values in a reading.
+  ///
+  /// `Bool`. `false` for entries that have to be divided or unpacked first.
+  var isValue: Bool {
+    switch self {
+    case .entries, .structure, .compressed: false
+    default: true
+    }
+  }
+
+  /// `isNumber` tells if the values can be used for calculations.
+  ///
+  /// `Bool`. `false` for texts, dates and identifiers, and for everything that is no single value.
+  var isNumber: Bool {
+    switch self {
+    case .utf8, .date, .identifier: false
+    default: isValue
+    }
+  }
+
   /// `numbers(in:at:step:count:)` reads values that lie at equal distances.
   ///
   /// - Parameters:
@@ -92,9 +112,9 @@ enum GPMFType: Character, Sendable {
   ///   - offset: `Int`. Where the first value starts.
   ///   - step: `Int`. How many bytes there are from one value to the next.
   ///   - count: `Int`. How many values to read.
-  /// - Returns: `[Double]`. The values. Codes and characters are given as whole numbers.
-  /// - Throws: `FileError`. `damaged` if a value is not inside of the content, or if it is no
-  ///   number.
+  /// - Returns: `[Double]`. The values. Codes and characters are given as whole numbers, and
+  ///   everything else that is no number as `Double.nan`.
+  /// - Throws: `FileError`. `damaged` if a value is not inside of the content.
   func numbers(
     in content: ByteView, at offset: Int, step: Int, count: Int
   ) throws(FileError) -> [Double] {
@@ -116,7 +136,7 @@ enum GPMFType: Character, Sendable {
         case .float64: Double(bitPattern: try content.number(at: place, as: UInt64.self))
         case .fixed32: Double(try content.number(at: place, as: Int32.self)) / 0x1p16
         case .fixed64: Double(try content.number(at: place, as: Int64.self)) / 0x1p32
-        case .entries, .structure, .compressed, .utf8, .date, .identifier: throw content.damage()
+        case .entries, .structure, .compressed, .utf8, .date, .identifier: .nan
         }
       numbers.append(number)
     }

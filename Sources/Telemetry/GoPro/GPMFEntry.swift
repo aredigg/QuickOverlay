@@ -37,21 +37,6 @@ struct GPMFEntry: Sendable {
   /// `ByteView`. Exactly `size` times `count` bytes.
   let content: ByteView
 
-  /// `init(_:)` reads the entry that starts here.
-  ///
-  /// - Parameter bytes: `ByteView`. The entry, and everything after it.
-  /// - Throws: `FileError`. `damaged` if it is longer than the bytes, or if its key has other
-  ///   characters than letters, digits and spaces. GoPro does not allow others.
-  init(_ bytes: ByteView) throws(FileError) {
-    key = try bytes.code(at: 0)
-    guard key.isAllowedInTelemetry else { throw bytes.damage() }
-    let letter = Unicode.Scalar(try bytes.number(at: 4, as: UInt8.self))
-    type = GPMFType(rawValue: Character(letter))
-    size = Int(try bytes.number(at: 5, as: UInt8.self))
-    count = Int(try bytes.number(at: 6, as: UInt16.self))
-    content = try bytes.part(at: 8, count: size * count)
-  }
-
   /// `length` is how many bytes the whole entry has.
   ///
   /// `Int`. With its start, and with the zeros after it.
@@ -63,7 +48,7 @@ struct GPMFEntry: Sendable {
   /// - Throws: `FileError`. `damaged` if these are no numbers, or if a reading does not consist of
   ///   whole values.
   func numbers() throws(FileError) -> [Double] {
-    guard let type, size > 0, size % type.width == 0 else { throw content.damage() }
+    guard let type, type.isNumber, size > 0, size % type.width == 0 else { throw content.damage() }
     return try type.numbers(
       in: content, at: 0, step: type.width, count: content.count / type.width)
   }
@@ -114,6 +99,23 @@ struct GPMFEntry: Sendable {
     return type == .utf8
       ? String(decoding: used, as: UTF8.self)
       : String(String.UnicodeScalarView(used.map { Unicode.Scalar($0) }))
+  }
+}
+
+extension GPMFEntry {
+  /// `init(_:)` reads the entry that starts here.
+  ///
+  /// - Parameter bytes: `ByteView`. The entry, and everything after it.
+  /// - Throws: `FileError`. `damaged` if it is longer than the bytes, or if its key has other
+  ///   characters than letters, digits and spaces. GoPro does not allow others.
+  init(_ bytes: ByteView) throws(FileError) {
+    key = try bytes.code(at: 0)
+    guard key.isAllowedInTelemetry else { throw bytes.damage() }
+    let letter = Unicode.Scalar(try bytes.number(at: 4, as: UInt8.self))
+    type = GPMFType(rawValue: Character(letter))
+    size = Int(try bytes.number(at: 5, as: UInt8.self))
+    count = Int(try bytes.number(at: 6, as: UInt16.self))
+    content = try bytes.part(at: 8, count: size * count)
   }
 }
 

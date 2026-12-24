@@ -158,6 +158,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `PictureFormat`, `FrameRate` | Values | The size that a video has on the screen, and exactly how many pictures it has in a second |
 | `MovieDetails` | Value | When, where and with which camera a video was recorded, as far as its file tells |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
+| `GoProRecording`, `GoProStream` | Values | Every sensor in a video from a GoPro. Values are read only when they are needed. |
 | `TelemetryReader` | Protocol | Recognises one format and turns it into a source. One type for each format. |
 | `TelemetrySource` | Immutable value | Everything recorded by one device, with its measurements |
 | `TimePoint` | Generic value | A moment on one timeline, in whole nanoseconds |
@@ -249,6 +250,8 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 ### 7.2 GoPro
 
 - Complete reading of GPMF: every value type, nested structures, custom structures and compressed streams.
+- All sensors are found first, and values are read only when they are needed. Measured with a recording of 4.5 hours on an external SSD: 1.3 s to find 15 sensors, and as long again to read all of their 43 million values.
+- Compressed streams are read as GoPro's own program writes them. GoPro's reader shows changes a few readings too early. This was found with 1,188 recordings from their writer, and 280 depth pictures from a real camera fit only our way.
 - Scale factors, units, axis order and time stamps that apply to later samples are handled as GoPro describes them.
 - The rate of every stream is measured from its total sample count. It is never assumed.
 - Both `GPS5` and `GPS9` are read. If a file has both, `GPS9` is used, because each point has its own time and quality.

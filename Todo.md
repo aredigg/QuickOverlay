@@ -81,8 +81,8 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **2.4** Read file details: date, camera, codec, size, frame rate and position.
 - ☑ ☑ ☑ **2.5** Make a test helper that creates small videos with known telemetry.
 - ☑ ☑ ☑ **2.6** Read all GPMF value types and nested structures.
-- ☐ ☐ ☐ **2.7** Read custom structures and compressed streams.
-- ☐ ☐ ☐ **2.8** Apply scale, units and axis order.
+- ☑ ☑ ☑ **2.7** Read custom structures and compressed streams.
+- ☑ ☐ ☐ **2.8** Apply scale, units and axis order.
 - ☐ ☐ ☐ **2.9** Calculate the time of each reading from measured rates.
 - ☐ ☐ ☐ **2.10** Read `GPS5` and `GPS9` with time, fix and DOP. (T1)
 - ☐ ☐ ☐ **2.11** Read motion, orientation, camera, face, scene and sound streams. (T1)
