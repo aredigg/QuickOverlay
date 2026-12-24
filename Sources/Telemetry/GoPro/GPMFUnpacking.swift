@@ -5,6 +5,14 @@
 import OverlayFoundation
 
 extension GPMFEntry {
+  /// `unpackedCount` is how many readings the entry has, also if it is packed.
+  ///
+  /// `Int`. Zero if the packing is damaged.
+  var unpackedCount: Int {
+    guard type == .compressed else { return count }
+    return (try? content.number(at: 2, as: UInt16.self)).map(Int.init) ?? 0
+  }
+
   /// `unpacked()` gives the readings of a packed entry.
   ///
   /// GoPro writes the first reading, and then the changes of each axis. They can be rounded to

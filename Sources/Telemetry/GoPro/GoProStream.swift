@@ -26,45 +26,90 @@ public struct GoProStream: Sendable {
   /// `String?`. In English, such as "Accelerometer". `nil` if it has no name.
   public let name: String?
 
+  /// `rate` is how many readings the sensor makes in a second.
+  ///
+  /// `Double?`. Measured, not what the maker states. `nil` if there are no readings.
+  public let rate: Double?
+
   /// `parts` holds the pieces of the stream.
   ///
   /// `[ByteView]`. In the order of the recording. Never empty.
   private let parts: [ByteView]
 
-  /// `init(_:)` joins what a sensor recorded.
+  /// `beats` tells when the readings of each piece were made.
   ///
-  /// The result is `nil` if there is nothing.
+  /// `[GoProRhythm.Beat]`. One for each piece, in the same order.
+  private let beats: [GoProRhythm.Beat]
+
+  /// `init(_:starts:clock:)` joins what a sensor recorded.
   ///
-  /// - Parameter parts: `[GPMFPayload.Part]`. All from the same sensor, in order.
-  init?(_ parts: [GPMFPayload.Part]) {
+  /// The result is `nil` if there is nothing. If the camera does not count its readings, a missing
+  /// piece is believed to have had as many as the one before.
+  ///
+  /// - Parameters:
+  ///   - parts: `[(piece: Int, part: GPMFPayload.Part)]`. All from the same sensor, in order, with
+  ///     the number of the piece of telemetry.
+  ///   - starts: `[Double]`. When each piece of telemetry starts, in seconds.
+  ///   - clock: `GoProClock?`. The clock of the device. `nil` if it wrote none.
+  init?(_ parts: [(piece: Int, part: GPMFPayload.Part)], starts: [Double], clock: GoProClock?) {
     guard let first = parts.first else { return nil }
-    device = first.device
-    key = first.sensor.key
-    name = first.name
-    self.parts = parts.map(\.content)
+    device = first.part.device
+    key = first.part.sensor.key
+    name = first.part.name
+    self.parts = parts.map(\.part.content)
+    var pieces: [GoProRhythm.Piece] = []
+    var (total, latest, next) = (0, 0, first.piece)
+    for (piece, part) in parts {
+      let start = starts[piece]
+      let stamped = part.count.stamp.flatMap { clock?.time(of: $0, in: piece) }
+        .flatMap { abs($0 - start) < Self.longestDelay ? $0 : nil }
+      let readings = part.count.readings
+      let missing = (piece - next) * latest
+      let before = part.count.total.map { $0 - readings } ?? total + missing
+      pieces.append(
+        GoProRhythm.Piece(
+          time: (stamped ?? start) - part.count.delay, isExact: stamped != nil, first: before,
+          count: readings))
+      (total, latest, next) = (before + readings, readings, piece + 1)
+    }
+    let length =
+      starts.count > 1 ? (starts[starts.count - 1] - starts[0]) / Double(starts.count - 1) : 1
+    let rhythm = GoProRhythm(pieces, length: length)
+    beats = rhythm.beats
+    rate = pieces.contains { $0.count > 0 } ? 1 / rhythm.interval : nil
   }
 
-  /// `columns(noting:)` reads all values, with their right size and axis.
+  /// `longestDelay` is how far the clock of the camera can be from the time of the video.
+  ///
+  /// `Double`. In seconds. Real cameras stay below 0.2. The clock is damaged beyond this.
+  private static let longestDelay = 2.0
+
+  /// `readings(noting:)` reads all values, with their time and their right size and axis.
   ///
   /// - Parameter problems: `inout [FileError]`. Damaged pieces are added to it.
-  /// - Returns: `[GoProColumn]`. One column for each axis, with one value for each reading. The
-  ///   axes of motion sensors are always up and down, right and left, forward and back. Damaged
-  ///   pieces are left out, and also those that have another number of axes than the first one.
-  public func columns(noting problems: inout [FileError]) -> [GoProColumn] {
-    var columns: [GoProColumn] = []
-    for part in parts {
+  /// - Returns: `GoProReadings`. The axes of motion sensors are always up and down, right and left,
+  ///   forward and back. Damaged pieces are left out, and also those that have another number of
+  ///   axes than the first one. The others keep their time.
+  public func readings(noting problems: inout [FileError]) -> GoProReadings {
+    var readings = GoProReadings(times: [], columns: [])
+    for (part, beat) in zip(parts, beats) {
       do throws(FileError) {
-        guard let next = try GPMFStream(part, noting: &problems)?.columns() else { continue }
-        guard !columns.isEmpty else {
-          columns = next
-          continue
+        guard let stream = GPMFStream(part, noting: &problems) else { continue }
+        let columns = try stream.columns()
+        let places = stream.count.places
+        guard columns.allSatisfy({ $0.values.count == places.count }),
+          readings.columns.isEmpty || readings.columns.count == columns.count
+        else { throw part.damage() }
+        if readings.columns.isEmpty {
+          readings.columns = columns
+        } else {
+          for index in columns.indices { readings.columns[index].values += columns[index].values }
         }
-        guard next.count == columns.count else { throw part.damage() }
-        for index in next.indices { columns[index].values += next[index].values }
+        readings.times += places.map(beat.time)
       } catch {
         problems.append(error)
       }
     }
-    return columns
+    return readings
   }
 }

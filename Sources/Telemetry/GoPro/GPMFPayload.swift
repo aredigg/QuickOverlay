@@ -58,6 +58,11 @@ struct GPMFPayload: Sendable {
     ///
     /// `ByteView`. The content of the entry `STRM`.
     let content: ByteView
+
+    /// `count` tells how many readings there are, and when they were made.
+    ///
+    /// `GPMFCount`. As stated by the camera.
+    let count: GPMFCount
   }
 
   /// `parts` holds one part for each sensor.
@@ -90,7 +95,7 @@ struct GPMFPayload: Sendable {
         parts.append(
           Part(
             sensor: Sensor(device: number, key: stream.key, number: same), device: name,
-            name: stream.name, content: entry.content))
+            name: stream.name, content: entry.content, count: stream.count))
       }
     }
     self.parts = parts

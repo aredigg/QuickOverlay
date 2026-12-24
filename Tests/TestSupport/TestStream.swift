@@ -27,6 +27,16 @@ public struct TestStream {
   /// readings that are stored together changes.
   public var delays = [0.0]
 
+  /// `clock` is what the clock of the camera shows when the video starts.
+  ///
+  /// `Double?`. In seconds. `nil` for a camera that does not write the time of its readings.
+  public var clock: Double?
+
+  /// `first` is the number of the first reading in the video.
+  ///
+  /// `Int`. Not zero for a later chapter of a long recording.
+  public var first = 0
+
   /// `write` writes the entry with the readings.
   ///
   /// `([Double]) -> [UInt8]`. Gets the times at which they were made, in seconds from the start of
@@ -55,11 +65,15 @@ public struct TestStream {
   /// `entry(second:)` writes what was stored during one second.
   ///
   /// - Parameter second: `Int`. The first one is zero.
-  /// - Returns: `[UInt8]`. The entry `STRM`, with the number of readings since the start.
+  /// - Returns: `[UInt8]`. The entry `STRM`, with the number of readings since the start, and with
+  ///   the time of the first one if the camera has a clock.
   public func entry(second: Int) -> [UInt8] {
     let total = count(before: second + 1)
     let times = (count(before: second)..<total).map(time)
-    return .gpmf("STRM", holding: .gpmf("TSMP", "L", [UInt32(total)]), write(times))
+    let stamp: [UInt8] =
+      clock.map { .gpmf("STMP", "J", [UInt64((((times.first ?? 0) + $0) * 1e6).rounded())]) } ?? []
+    return .gpmf(
+      "STRM", holding: .gpmf("TSMP", "L", [UInt32(first + total)]), stamp, write(times))
   }
 
   /// `count(before:)` tells how many readings were stored before a second starts.

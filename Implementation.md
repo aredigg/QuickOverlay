@@ -255,6 +255,8 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - Scale factors, units, axis order and time stamps that apply to later samples are handled as GoPro describes them.
 - The axes of motion sensors are the same for every model: up and down, right and left, forward and back. In GoPro's sample recordings, gravity then points up with about 9.8 m/s². The scaled values are equal to those of GoPro's own reader or, where it refuses a stream, to those of a separate test program.
 - The rate of every stream is measured from its total sample count. It is never assumed.
+- Each reading gets its own time. Newer cameras write when they made the first reading of each second. The app compares that clock with the exposure times, which belong to the pictures. This moves slow sensors, such as GPS, by up to 0.1 s compared with the start of the second. In three recordings of up to 5.8 hours, all of these times were kept to a tenth of a millisecond, also after interruptions.
+- Older cameras write only how many readings there are. There, a line through about 30 seconds gives the time and the rate. Lists that depend on the picture, such as faces, are not forced into a steady rate.
 - Both `GPS5` and `GPS9` are read. If a file has both, `GPS9` is used, because each point has its own time and quality.
 - Unknown streams are kept and can be used through the "Custom" class.
 - Settings and highlight marks come from the file header.

@@ -38,20 +38,29 @@ public struct GoProRecording: Sendable {
     var problems: [FileError] = []
     let samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
     let payloads = try await Self.payloads(at: samples.map(\.range), in: movie.file)
+    let starts = samples.map { Double($0.time.lowerBound.nanoseconds) / 1e9 }
     var places: [GPMFPayload.Sensor: Int] = [:]
-    var sensors: [[GPMFPayload.Part]] = []
-    for payload in payloads {
+    var sensors: [[(piece: Int, part: GPMFPayload.Part)]] = []
+    for (piece, payload) in payloads.enumerated() {
       problems += payload.problems
       for part in payload.parts {
         if let place = places[part.sensor] {
-          sensors[place].append(part)
+          sensors[place].append((piece, part))
         } else {
           places[part.sensor] = sensors.count
-          sensors.append([part])
+          sensors.append([(piece, part)])
         }
       }
     }
-    streams = sensors.compactMap { GoProStream($0) }
+    var clocks: [UInt32: GoProClock] = [:]
+    for (sensor, place) in places where sensor.key == "SHUT" && sensor.number == 0 {
+      clocks[sensor.device] = GoProClock(
+        exposures: sensors[place].map { ($0.piece, $0.part.count.stamp) }, starts: starts)
+    }
+    streams = sensors.compactMap { parts in
+      GoProStream(
+        parts, starts: starts, clock: parts.first.flatMap { clocks[$0.part.sensor.device] })
+    }
     self.problems = problems
   }
 

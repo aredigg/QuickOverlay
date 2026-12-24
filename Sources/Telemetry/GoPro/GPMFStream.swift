@@ -53,6 +53,29 @@ struct GPMFStream: Sendable {
   /// `String?`. In English. `nil` if it has no name.
   var name: String? { explanation("STNM", before: entries.count)?.text }
 
+  /// `count` tells how many readings there are, and when they were made.
+  ///
+  /// `GPMFCount`. Packed values are not unpacked for this.
+  var count: GPMFCount {
+    let places = entries.indices.filter { entries[$0].key == key }
+    let first = places.first ?? 0
+    let total = number("TSMP", before: first).flatMap { UInt32(exactly: $0) }.map(Int.init)
+    let delay = number("TIMO", before: first) ?? 0
+    return GPMFCount(
+      rows: places.map { entries[$0].unpackedCount }, total: total,
+      stamp: number("STMP", before: first).map { $0 / 1e6 }, delay: abs(delay) < 10 ? delay : 0)
+  }
+
+  /// `number(_:before:)` reads an explanation that is a single number.
+  ///
+  /// - Parameters:
+  ///   - name: `FourCharacterCode`. The name of the explanation, such as `TSMP`.
+  ///   - place: `Int`. The place of the readings.
+  /// - Returns: `Double?`. `nil` if there is none, or if it is damaged.
+  private func number(_ name: FourCharacterCode, before place: Int) -> Double? {
+    (try? explanation(name, before: place)?.numbers())?.first
+  }
+
   /// `columns()` reads all values, with their right size, unit and axis.
   ///
   /// - Returns: `[GoProColumn]`. One column for each axis or member, with one value for each
