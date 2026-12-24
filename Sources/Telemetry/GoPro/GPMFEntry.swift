@@ -56,13 +56,23 @@ struct GPMFEntry: Sendable {
   /// `text` is the whole content as one text.
   ///
   /// `String`. Without the zeros at its end.
-  var text: String { text(at: 0, count: content.count) }
+  var text: String { text(at: 0, count: content.count, as: type) }
 
   /// `texts` is the content with one text for each reading.
   ///
   /// `[String]`. Such as one unit for each axis. Without the zeros at their ends.
   var texts: [String] {
-    (0..<count).map { text(at: $0 * size, count: size) }
+    (0..<count).map { text(at: $0 * size, count: size, as: type) }
+  }
+
+  /// `texts(at:as:)` reads one member of every reading as text.
+  ///
+  /// - Parameters:
+  ///   - offset: `Int`. Where it starts inside of a reading.
+  ///   - type: `GPMFType`. How it is written.
+  /// - Returns: `[String]`. One for each reading. Without the zeros at their ends.
+  func texts(at offset: Int, as type: GPMFType) -> [String] {
+    (0..<count).map { text(at: $0 * size + offset, count: type.width, as: type) }
   }
 
   /// `date` is the content as a date.
@@ -81,14 +91,15 @@ struct GPMFEntry: Sendable {
     return second?.advanced(by: .milliseconds(rest))
   }
 
-  /// `text(at:count:)` reads a part of the content as text.
+  /// `text(at:count:as:)` reads a part of the content as text.
   ///
   /// - Parameters:
   ///   - offset: `Int`. Where the text starts.
   ///   - length: `Int`. How many bytes it has.
-  /// - Returns: `String`. In Latin-1, unless the entry says that it is UTF-8. The groups of an
-  ///   identifier are divided by lines, as everywhere else.
-  private func text(at offset: Int, count length: Int) -> String {
+  ///   - type: `GPMFType?`. How it is written.
+  /// - Returns: `String`. In Latin-1, unless it is written in UTF-8. The groups of an identifier
+  ///   are divided by lines, as everywhere else.
+  private func text(at offset: Int, count length: Int, as type: GPMFType?) -> String {
     let bytes = (try? content.numbers(at: offset, count: length, as: UInt8.self)) ?? []
     guard type != .identifier else {
       let digits = bytes.map { String($0 >> 4, radix: 16) + String($0 & 15, radix: 16) }
@@ -106,11 +117,9 @@ extension GPMFEntry {
   /// `init(_:)` reads the entry that starts here.
   ///
   /// - Parameter bytes: `ByteView`. The entry, and everything after it.
-  /// - Throws: `FileError`. `damaged` if it is longer than the bytes, or if its key has other
-  ///   characters than letters, digits and spaces. GoPro does not allow others.
+  /// - Throws: `FileError`. `damaged` if it is longer than the bytes.
   init(_ bytes: ByteView) throws(FileError) {
     key = try bytes.code(at: 0)
-    guard key.isAllowedInTelemetry else { throw bytes.damage() }
     let letter = Unicode.Scalar(try bytes.number(at: 4, as: UInt8.self))
     type = GPMFType(rawValue: Character(letter))
     size = Int(try bytes.number(at: 5, as: UInt8.self))
@@ -122,8 +131,11 @@ extension GPMFEntry {
 extension ByteView {
   /// `entries(noting:)` divides this part of a recording into its entries.
   ///
-  /// - Parameter problems: `inout [FileError]`. The first damaged entry is added to it. Those
-  ///   before it can still be used, but nothing after it can be found.
+  /// GoPro allows only letters, digits and spaces in names. An entry with another name is left out.
+  /// If the next entry follows where it should, only the name was wrong, and the rest can be used.
+  ///
+  /// - Parameter problems: `inout [FileError]`. Damaged entries are added to it. After an entry
+  ///   with a wrong length, nothing more can be found.
   /// - Returns: `[GPMFEntry]`. In the order of the file. Zeros between them are skipped, and a rest
   ///   that is too short for an entry is left out.
   func entries(noting problems: inout [FileError]) -> [GPMFEntry] {
@@ -136,7 +148,13 @@ extension ByteView {
           continue
         }
         let entry = try GPMFEntry(rest(from: offset))
-        entries.append(entry)
+        if entry.key.isAllowedInTelemetry {
+          entries.append(entry)
+        } else {
+          problems.append(damage(at: offset))
+          let next = offset + entry.length
+          guard next == count || (try? code(at: next).isAllowedInTelemetry) == true else { break }
+        }
         offset += entry.length
       }
     } catch {

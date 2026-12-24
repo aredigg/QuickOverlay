@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Foundation
 import MovieContainer
 import OverlayFoundation
 
@@ -21,6 +22,11 @@ struct GoProHeader: Sendable {
   ///
   /// `[SettingKind: SettingValue]`. Only those that the camera wrote.
   let settings: [SettingKind: SettingValue]
+
+  /// `otherSettings` holds everything that the app does not understand.
+  ///
+  /// `[FourCharacterCode: String]`. By the names of the maker. Without empty ones.
+  let otherSettings: [FourCharacterCode: String]
 
   /// `highlights` are the marked moments.
   ///
@@ -65,6 +71,18 @@ struct GoProHeader: Sendable {
     "TZON": (.timeZone, .number(factor: 60)),
   ]
 
+  /// `identifiers` are the entries that tell which camera it was, or which recording.
+  ///
+  /// `Set<FourCharacterCode>`. They are left out, and also the date, which is in the video too.
+  private static let identifiers: Set<FourCharacterCode> = [
+    "CASN", "CDAT", "CINF", "CPID", "LINF", "LPID", "MUID", "PRNA", "PRNU",
+  ]
+
+  /// `structure` are the entries that only hold or name others.
+  ///
+  /// `Set<FourCharacterCode>`. They are no settings.
+  private static let structure: Set<FourCharacterCode> = ["DVID", "DVNM", "MINF", "STRM", "STNM"]
+
   /// `views` are the names of the shapes of the picture.
   ///
   /// `[String: String]`. The camera writes only a letter.
@@ -79,6 +97,7 @@ struct GoProHeader: Sendable {
     var problems: [FileError] = []
     var camera: String?
     var settings: [SettingKind: SettingValue] = [:]
+    var otherSettings: [FourCharacterCode: String] = [:]
     var highlights: [Highlight] = []
     let content = boxes.first { $0.type == "GPMF" }?.content
     for device in content?.entries(noting: &problems) ?? [] where device.key == "DEVC" {
@@ -94,8 +113,11 @@ struct GoProHeader: Sendable {
         else { continue }
         for entry in entries + streams.flatMap({ $0.entries(noting: &problems) }) {
           if entry.key == "MINF", !entry.text.isEmpty { camera = entry.text }
-          guard let (kind, form) = Self.forms[entry.key] else { continue }
-          settings[kind] = Self.value(of: entry, as: form)
+          if let (kind, form) = Self.forms[entry.key] {
+            settings[kind] = Self.value(of: entry, as: form)
+          } else if !Self.identifiers.contains(entry.key), !Self.structure.contains(entry.key) {
+            otherSettings[entry.key] = Self.text(of: entry)
+          }
         }
       }
     }
@@ -108,6 +130,7 @@ struct GoProHeader: Sendable {
     }
     self.camera = camera
     self.settings = settings
+    self.otherSettings = otherSettings
     self.highlights = highlights.sorted { $0.time < $1.time }
     self.problems = problems
   }
@@ -128,6 +151,25 @@ struct GoProHeader: Sendable {
     }
   }
 
+  /// `text(of:)` writes a setting that nobody knows.
+  ///
+  /// - Parameter entry: `GPMFEntry`. The entry with the setting.
+  /// - Returns: `String?`. Its text, or its numbers with spaces between them. `nil` if it is empty,
+  ///   or neither text nor numbers.
+  private static func text(of entry: GPMFEntry) -> String? {
+    guard let type = entry.type, type.isValue else { return nil }
+    let text =
+      type.isScaled
+      ? ((try? entry.numbers()) ?? []).map { $0.formatted(.number.locale(neutral)) }
+        .joined(separator: " ") : entry.text
+    return text.isEmpty ? nil : text
+  }
+
+  /// `neutral` writes numbers in the same way everywhere.
+  ///
+  /// `Locale`. With a point, and without marks for thousands.
+  private static let neutral = Locale(identifier: "en_US_POSIX")
+
   /// `highlights(in:noting:)` reads the marks of a HERO6 or a newer camera.
   ///
   /// - Parameters:
@@ -141,9 +183,9 @@ struct GoProHeader: Sendable {
       return []
     }
     do throws(FileError) {
-      let columns = try stream.columns().map(\.values)
-      let kinds = try stream.codes(at: 24)
-      guard columns.count >= 3 else { throw stream.damage() }
+      let content = try stream.columns()
+      let columns = content.map(\.values)
+      guard content.count >= 7, let kinds = content[6].texts else { throw stream.damage() }
       return kinds.indices.map { row in
         let start = min(columns[0][row], columns[1][row])
         let end = max(columns[0][row], columns[2][row])

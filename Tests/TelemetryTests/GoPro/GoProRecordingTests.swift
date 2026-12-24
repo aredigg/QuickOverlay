@@ -117,6 +117,40 @@ import Testing
     #expect(problems == [])
   }
 
+  /// `unknownStreamsAreKept()` fails if the user cannot see what a new camera records, because this
+  /// app is older than the camera.
+  @Test func unknownStreamsAreKept() async throws {
+    let mixed =
+      Array("GOOD".utf8) + [UInt8].number(Int16(-5)) + Array("260101120000.250".utf8)
+      + [0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF, 0, 1, 2, 3, 4, 5, 6, 7]
+    let recording = try await GoProRecording(
+      movie([
+        device(
+          1, "Camera",
+          stream(
+            "New sensor", .gpmf("UNIT", "bar"), .gpmf("SCAL", "s", [Int16(10)]),
+            .gpmf("NEW1", "S", [UInt16(15), 25])),
+          stream("Mixed", .gpmf("TYPE", "FsUG"), .gpmf("NEW2", "?", size: 38, mixed)),
+          stream("Log", .gpmf("NEW3", "All is well")), stream("Quiet", .gpmf("NEW4", "")),
+          stream("Lines", .gpmf("NEW5", "c", size: 4, Array("one\0two\0".utf8)))),
+        device(1, "Camera", stream("Log", .gpmf("NEW3", "Too warm"))),
+      ]))
+    var problems = recording.problems
+    let readings = recording.streams.map { $0.readings(noting: &problems) }
+    #expect(problems == [] && recording.streams.allSatisfy(\.kinds.isEmpty))
+    #expect(recording.streams.map(\.key) == ["NEW1", "NEW2", "NEW3", "NEW4", "NEW5"])
+    #expect(recording.streams[0].rate == 2)
+    #expect(readings[0].columns == [GoProColumn(unit: "bar", values: [1.5, 2.5], texts: nil)])
+    #expect(
+      readings[1].columns.map(\.texts) == [
+        ["GOOD"], nil, ["260101120000.250"], ["01234567-89AB-CDEF-0001-020304050607"],
+      ])
+    #expect(readings[1].columns[1].values == [-5])
+    #expect(readings[2].columns.map(\.texts) == [["All is well", "Too warm"]])
+    #expect(readings[2].times.map(\.nanoseconds) == [0, 1_000_000_000])
+    #expect(readings[3].times.isEmpty && readings[4].columns.map(\.texts) == [["one", "two"]])
+  }
+
   /// `damageStaysInItsPlace()` fails if one damaged second makes the others unusable, if nobody is
   /// told about it, or if the damage gives wrong values.
   @Test func damageStaysInItsPlace() async throws {

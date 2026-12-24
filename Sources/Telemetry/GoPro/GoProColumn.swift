@@ -18,4 +18,17 @@ public struct GoProColumn: Equatable, Sendable {
   ///
   /// `[Double]`. In the unit of the camera. `Double.nan` for everything that is no number.
   public internal(set) var values: [Double]
+
+  /// `texts` holds the same as text, if it is not something that was measured.
+  ///
+  /// `[String]?`. One for each reading: names, dates and identifiers. `nil` for numbers.
+  public internal(set) var texts: [String]?
+
+  /// `append(_:)` adds the readings of the next piece of telemetry.
+  ///
+  /// - Parameter next: `GoProColumn`. The same column there.
+  mutating func append(_ next: GoProColumn) {
+    values += next.values
+    texts = texts.flatMap { texts in next.texts.map { texts + $0 } }
+  }
 }

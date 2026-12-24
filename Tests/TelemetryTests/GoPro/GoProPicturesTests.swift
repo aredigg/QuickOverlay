@@ -136,6 +136,25 @@ import Testing
     #expect(seconds(series) == [0, 0.5])
   }
 
+  /// `numbersAreNoScenes()` fails if a list without names stops the app, or if nobody is told that
+  /// it cannot be used.
+  @Test func numbersAreNoScenes() async throws {
+    var video = TestVideo()
+    let shares = [Float(0.5), 0.25].flatMap { [UInt8].number($0.bitPattern) }
+    video.add(
+      [
+        .gpmf(
+          "DEVC",
+          holding: .gpmf(
+            "STRM", holding: .gpmf("TYPE", "ff") + .gpmf("SCEN", "?", size: 8, shares)))
+      ], lasting: 1000, as: TestTrack())
+    let recording = try await GoProRecording(MovieFile(MemoryFile(video.bytes)))
+    let stream = try #require(recording.streams.first)
+    var problems = recording.problems
+    #expect(stream.measurements(noting: &problems).isEmpty)
+    #expect(problems.count == 1)
+  }
+
   /// `colorsStayTogether()` fails if the colors of two pictures are mixed, or if a color is not at
   /// its place in the circle.
   @Test func colorsStayTogether() async throws {

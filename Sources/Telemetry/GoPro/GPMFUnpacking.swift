@@ -7,8 +7,9 @@ import OverlayFoundation
 extension GPMFEntry {
   /// `unpackedCount` is how many readings the entry has, also if it is packed.
   ///
-  /// `Int`. Zero if the packing is damaged.
+  /// `Int`. Zero if the packing is damaged. Characters that are written one by one are one text.
   var unpackedCount: Int {
+    if type?.isText == true, size == 1 { return min(count, 1) }
     guard type == .compressed else { return count }
     return (try? content.number(at: 2, as: UInt16.self)).map(Int.init) ?? 0
   }

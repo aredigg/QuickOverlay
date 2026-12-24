@@ -138,6 +138,19 @@ import Testing
     #expect(entry.date == nanoseconds.map { ClockTime(nanoseconds: $0) })
   }
 
+  /// `oddNamesHideNothing(_:)` fails if everything after an entry is lost, only because its name
+  /// has a character that should not be there.
+  ///
+  /// - Parameter after: `[UInt8]`. What follows after the entry with the odd name.
+  @Test(arguments: [.gpmf("GPS5", "S", [UInt16(1), 2]), []] as [[UInt8]])
+  func oddNamesHideNothing(_ after: [UInt8]) {
+    let bytes = .gpmf("TSMP", "L", [UInt32(1)]) + .gpmf("L\u{1}GS", "S", [UInt16(3), 4]) + after
+    var problems: [FileError] = []
+    let entries = ByteView(bytes, position: 1000).entries(noting: &problems)
+    #expect(entries.map(\.key) == (after.isEmpty ? ["TSMP"] : ["TSMP", "GPS5"]))
+    #expect(problems == [.damaged(position: 1012)])
+  }
+
   /// `damageDoesNotSpread(_:position:)` fails if what was recorded before a damaged place is lost,
   /// if the damage is not mentioned, or if the app crashes.
   ///
@@ -150,6 +163,7 @@ import Testing
       (.gpmfHeader("ACCL", "s", size: 255, count: 65_535) + [1, 2, 3, 4], 8),
       (.gpmfHeader("STRM", "\0", size: 4, count: 3) + [UInt8](repeating: 0, count: 8), 8),
       (.gpmf("AC\u{1}L", "s", [Int16(1), 2]), 0), (.gpmf("AC_L", "s", [Int16(1), 2]), 0),
+      (.gpmf("AC_L", "s", [Int16(1), 2]) + [1, 2, 3, 4] + .gpmf("GPS5", "s", [Int16(1), 2]), 0),
       ([0, 0, 0, 0] + .gpmfHeader("ACCL", "s", size: 6, count: 1), 12),
     ] as [([UInt8], Int)])
   func damageDoesNotSpread(_ bytes: [UInt8], position: Int) {

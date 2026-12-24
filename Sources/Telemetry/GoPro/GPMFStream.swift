@@ -80,23 +80,6 @@ struct GPMFStream: Sendable {
     (try? explanation(name)?.numbers())?.first
   }
 
-  /// `codes(at:)` reads a part of every reading as a name.
-  ///
-  /// - Parameter offset: `Int`. Where the name starts inside of a reading. In bytes.
-  /// - Returns: `[FourCharacterCode]`. One for each row of values.
-  /// - Throws: `FileError`. `damaged` if the readings are too short.
-  func codes(at offset: Int) throws(FileError) -> [FourCharacterCode] {
-    var codes: [FourCharacterCode] = []
-    for entry in entries where entry.key == key {
-      for row in 0..<entry.count {
-        codes.append(
-          FourCharacterCode(
-            try entry.content.number(at: row * entry.size + offset, as: UInt32.self)))
-      }
-    }
-    return codes
-  }
-
   /// `damage()` tells that the readings are not what their name promises.
   ///
   /// - Returns: `FileError`. With the place in the file.
@@ -117,7 +100,7 @@ struct GPMFStream: Sendable {
         columns = next
       } else {
         guard next.count == columns.count else { throw entries[place].content.damage() }
-        for index in next.indices { columns[index].values += next[index].values }
+        for index in next.indices { columns[index].append(next[index]) }
       }
     }
     return columns
@@ -140,6 +123,11 @@ struct GPMFStream: Sendable {
   /// - Throws: `FileError`. `damaged` if the values do not fit to their explanations.
   private func columns(at place: Int) throws(FileError) -> [GoProColumn] {
     let data = try entries[place].unpacked()
+    if data.type?.isText == true {
+      let texts = data.size == 1 ? Array([data.text].prefix(data.count)) : data.texts
+      let values = [Double](repeating: .nan, count: texts.count)
+      return [GoProColumn(unit: nil, values: values, texts: texts)]
+    }
     let layout = try GPMFLayout(of: data, describedBy: explanation("TYPE", before: place))
     var columns = try layout.columns(of: data)
     let count = columns.count
@@ -162,7 +150,14 @@ struct GPMFStream: Sendable {
     }
     let units = (explanation("SIUN", before: place) ?? explanation("UNIT", before: place))?
       .units(count: count)
-    return columns.enumerated().map { GoProColumn(unit: units?[$0], values: $1) }
+    var offset = 0
+    return zip(layout.members, columns).enumerated().map { index, column in
+      let (member, values) = column
+      defer { offset += member.width }
+      return GoProColumn(
+        unit: units?[index], values: values,
+        texts: member.isScaled ? nil : data.texts(at: offset, as: member))
+    }
   }
 }
 

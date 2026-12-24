@@ -28,6 +28,12 @@ public struct GoProRecording: Sendable {
   /// `[SettingKind: SettingValue]`. Only those that the camera wrote.
   public let settings: [SettingKind: SettingValue]
 
+  /// `otherSettings` holds the settings that this app does not understand.
+  ///
+  /// `[FourCharacterCode: String]`. By the names of the maker. Known identifiers of the camera and
+  /// the recording are left out.
+  public let otherSettings: [FourCharacterCode: String]
+
   /// `highlights` are the moments that were marked while recording.
   ///
   /// `[Highlight]`. In the order of time. Empty if there are none.
@@ -52,6 +58,7 @@ public struct GoProRecording: Sendable {
   @concurrent public init(_ movie: MovieFile) async throws(FileError) {
     let header = GoProHeader(movie.userData)
     (camera, settings, highlights) = (header.camera, header.settings, header.highlights)
+    otherSettings = header.otherSettings
     var problems = header.problems
     let samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
     let payloads = try await Self.payloads(at: samples.map(\.range), in: movie.file)

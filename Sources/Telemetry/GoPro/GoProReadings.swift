@@ -31,6 +31,6 @@ public struct GoProReadings: Equatable, Sendable {
       columns = next.columns
       return
     }
-    for index in next.columns.indices { columns[index].values += next.columns[index].values }
+    for index in next.columns.indices { columns[index].append(next.columns[index]) }
   }
 }

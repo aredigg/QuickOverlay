@@ -121,6 +121,26 @@ import Testing
     #expect(round.settings.isEmpty)
   }
 
+  /// `newSettingsAreKept()` fails if a setting of a new camera disappears, or if one that
+  /// identifies the camera or the recording is among them.
+  @Test func newSettingsAreKept() async throws {
+    let recording = try await recording(
+      .box(
+        "GPMF",
+        device(
+          .gpmf("DVID", "L", [UInt32(1)]), "Global Settings", settings,
+          .gpmf("VERS", "B", [UInt8(8), 1, 2]), .gpmf("HCTL", "Locked"), .gpmf("BROD", "\0"),
+          .gpmf("SOFF", "L", [UInt32(1_234_567)]), .gpmf("EXMN", "f", [Float(0.125).bitPattern]),
+          .gpmf("CINF", "B", [UInt8(1)]), .gpmf("LINF", "A"), .gpmf("CPID", "B"),
+          .gpmf("PRNA", "C"), .gpmf("PRNU", "D"), .gpmf("LPID", "E"),
+          .gpmf("CDAT", "J", [UInt64(1)]),
+          .gpmf("PACK", "#", size: 1, [1, 2, 3, 4]))))
+    #expect(
+      recording.otherSettings == [
+        "VERS": "8 1 2", "HCTL": "Locked", "SOFF": "1234567", "EXMN": "0.125",
+      ])
+  }
+
   /// `marksTellWhoMadeThem()` fails if a mark is at the wrong time or in the wrong order, or if one
   /// that the camera made itself is shown as made by hand.
   @Test func marksTellWhoMadeThem() async throws {

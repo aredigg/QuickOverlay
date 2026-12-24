@@ -267,8 +267,9 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - Faces, scenes and colours are kept as one list for each picture, also if it is empty, so that a face disappears when the person leaves. All four known forms of faces are read. Only the one from the HERO6 could be checked with real faces.
 - Values that cannot be true are left out. Real cameras write some: a HERO8 an average sound louder than its peak, and a MAX huge numbers for the evenness of the picture.
 - Compasses (`MAGN`, `MNOR`) stay unknown streams for now, because the direction of their axes is not described. A compass that points the wrong way would be worse than none.
-- Unknown streams are kept and can be used through the "Custom" class.
-- Settings and highlight marks come from the file header. The app tells marks that were made by hand from those of the camera itself. Serial numbers and other identifiers are never read, so nobody publishes them by mistake. No recording with marks in a second chapter was found, so it is not known if their time starts again in each chapter.
+- Unknown streams are kept with their numbers, texts, units, times and rate, and can be used through the "Custom" class. Unknown settings are kept too, under the names that GoPro gave them.
+- An entry with a damaged name is left out and reported. If the next entry follows where it should, everything after it is still read.
+- Settings and highlight marks come from the file header. The app tells marks that were made by hand from those of the camera itself. The known serial numbers and other identifiers are left out, so nobody publishes them by mistake. No recording with marks in a second chapter was found, so it is not known if their time starts again in each chapter.
 
 ### 7.3 DJI
 

@@ -67,10 +67,14 @@ struct GoProPictures: GoProCollector {
     _ readings: GoProReadings, from stream: GPMFStream, at beat: GoProRhythm.Beat
   ) throws(FileError) {
     let columns = readings.columns.map(\.values)
-    let codes = kinds == [.scenes] ? try stream.codes(at: 0) : []
-    guard kinds == [.faces] ? [5, 7, 9, 23].contains(columns.count) : columns.count == 2 else {
-      throw stream.damage()
-    }
+    let names = readings.columns.first?.texts
+    let isKnown =
+      switch stream.key {
+      case "FACE": [5, 7, 9, 23].contains(columns.count)
+      case "SCEN": columns.count == 2 && names != nil
+      default: columns.count == 2
+      }
+    guard isKnown else { throw stream.damage() }
     var start = 0
     for (picture, count) in stream.count.rows.enumerated() {
       let time = beat.time(of: picture)
@@ -79,7 +83,9 @@ struct GoProPictures: GoProCollector {
       switch stream.key {
       case "FACE": faces.add(rows.compactMap { Face(columns.map(at: $0)) }, at: time)
       case "SCEN":
-        let shares = rows.compactMap { row in Scene(codes[row]).map { ($0, columns[1][row]) } }
+        let shares = rows.compactMap { row in
+          names.flatMap { Scene($0[row]) }.map { ($0, columns[1][row]) }
+        }
         scenes.add(Dictionary(shares) { first, _ in first }, at: time)
       default:
         hues.add(
@@ -126,9 +132,9 @@ extension Face {
 extension Scene {
   /// `init(_:)` reads the name that GoPro uses.
   ///
-  /// - Parameter code: `FourCharacterCode`. The result is `nil` if it is unknown.
-  fileprivate init?(_ code: FourCharacterCode) {
-    switch code {
+  /// - Parameter name: `String`. Four letters. The result is `nil` if it is unknown.
+  fileprivate init?(_ name: String) {
+    switch name {
     case "SNOW": self = .snow
     case "URBA": self = .urban
     case "INDO": self = .indoor

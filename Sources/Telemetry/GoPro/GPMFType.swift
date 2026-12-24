@@ -105,6 +105,11 @@ enum GPMFType: Character, Sendable {
     }
   }
 
+  /// `isText` tells if several values together are one text.
+  ///
+  /// `Bool`. `true` only for characters.
+  var isText: Bool { self == .latin || self == .utf8 }
+
   /// `isScaled` tells if a scale changes the values.
   ///
   /// `Bool`. `false` for names and characters. They can be read as numbers, but do not measure
