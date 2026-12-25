@@ -6,13 +6,13 @@ public import Foundation
 public import MovieContainer
 public import OverlayFoundation
 
-/// `TelemetryLoader` opens many files at the same time.
+/// `VideoLoader` opens many videos at the same time.
 ///
 /// ## Purpose
 ///
-/// People drop a whole folder on the app. Each recording can be used as soon as it is ready, and a
+/// People drop a whole folder on the app. Each video can be used as soon as it is ready, and a
 /// damaged file does not stop the others.
-public struct TelemetryLoader: Sendable {
+public struct VideoLoader: Sendable {
   /// `LoadedFile` is a file that is finished.
   ///
   /// ## Purpose
@@ -26,8 +26,8 @@ public struct TelemetryLoader: Sendable {
 
     /// `result` is what the app found.
     ///
-    /// `Result<GoProRecording, MovieError>`. The recording, or the reason why there is none.
-    public let result: Result<GoProRecording, MovieError>
+    /// `Result<RecordedVideo, MovieError>`. The video, or the reason why there is none.
+    public let result: Result<RecordedVideo, MovieError>
   }
 
   /// `largestCount` is how many files are read at the same time.
@@ -59,8 +59,8 @@ public struct TelemetryLoader: Sendable {
   ///
   /// - Parameters:
   ///   - places: `[URL]`. Where the files are. The first ones are started first.
-  ///   - progress: `consuming Subprogress`. Told how much is done. All files count the same, and
-  ///     one that cannot be opened is done too.
+  ///   - progress: `consuming Subprogress`. Told how much is done, and how many of the files. All
+  ///     files count the same, and one that cannot be opened is done too.
   ///   - use: `nonisolated(nonsending) (LoadedFile) async -> Void`. Gets each file, one after the
   ///     other. Runs where this function was called, for example on the main actor.
   public nonisolated(nonsending) func load(
@@ -68,11 +68,13 @@ public struct TelemetryLoader: Sendable {
     use: nonisolated(nonsending) (LoadedFile) async -> Void
   ) async {
     let total = progress.start(totalCount: places.count)
+    total.totalFileCount = places.count
     await withTaskGroup(of: LoadedFile.self) { group in
       var waiting = places[...]
       for _ in 0..<Self.largestCount { start(&waiting, in: &group, of: total) }
       while let file = await group.next(), !Task.isCancelled {
         start(&waiting, in: &group, of: total)
+        total.completedFileCount += 1
         await use(file)
       }
       group.cancelAll()
@@ -93,20 +95,19 @@ public struct TelemetryLoader: Sendable {
     group.addTask {
       LoadedFile(
         place: place,
-        result: await recording(at: place, progress: total.subprogress(assigningCount: 1)))
+        result: await video(at: place, progress: total.subprogress(assigningCount: 1)))
     }
   }
 
-  /// `recording(at:progress:)` opens one file.
+  /// `video(at:progress:)` opens one file.
   ///
   /// - Parameters:
   ///   - place: `URL`. Where the file is.
   ///   - progress: `consuming Subprogress`. Told how much is done.
-  /// - Returns: `Result<GoProRecording, MovieError>`. The recording, or the reason why there is
-  ///   none.
-  private func recording(
+  /// - Returns: `Result<RecordedVideo, MovieError>`. The video, or the reason why there is none.
+  private func video(
     at place: URL, progress: consuming Subprogress
-  ) async -> Result<GoProRecording, MovieError> {
+  ) async -> Result<RecordedVideo, MovieError> {
     let file: any ReadableFile
     do throws(FileError) {
       file = try await open(place)
@@ -114,7 +115,7 @@ public struct TelemetryLoader: Sendable {
       return .failure(.unreadable(error))
     }
     do throws(MovieError) {
-      return .success(try await GoProRecording(from: file, progress: progress))
+      return .success(try await RecordedVideo(file, progress: progress))
     } catch {
       return .failure(error)
     }

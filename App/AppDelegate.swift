@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import OverlayInterface
 
 /// `AppDelegate` does what concerns the whole app, and not only one project.
 ///
@@ -17,6 +18,24 @@ import AppKit
   /// - Parameter notification: `Notification`. Says that the app starts.
   func applicationWillFinishLaunching(_ notification: Notification) {
     MenuBar().install(in: NSApplication.shared)
+  }
+
+  /// `application(_:open:)` adds the videos that were dropped on the symbol of the app, or that
+  /// were opened with it in the Finder.
+  ///
+  /// They get a new project, unless there is one that is still empty. Projects do not end up here,
+  /// because macOS opens them as documents.
+  ///
+  /// - Parameters:
+  ///   - application: `NSApplication`. This app.
+  ///   - urls: `[URL]`. Videos, and folders with videos.
+  func application(_ application: NSApplication, open urls: [URL]) {
+    let controller = NSDocumentController.shared
+    let projects = controller.documents.compactMap { $0 as? ProjectDocument }
+    let project =
+      projects.first(where: \.workspace.isUnused)
+      ?? (try? controller.openUntitledDocumentAndDisplay(true)) as? ProjectDocument
+    project?.workspace.add(urls)
   }
 
   /// `applicationSupportsSecureRestorableState(_:)` lets macOS open the same windows again after a

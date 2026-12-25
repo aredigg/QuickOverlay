@@ -69,10 +69,12 @@ public enum FileError: ExplainedError, Equatable {
 
   /// `init(_:)` finds the reason behind an error from the Mac.
   ///
-  /// - Parameter error: `any Error`. What the Mac reported when a file was opened or read.
+  /// - Parameter error: `any Error`. What the Mac reported when a file or a folder was opened or
+  ///   read. Foundation wraps the reason in an error of its own.
   init(_ error: any Error) {
+    let reason = ((error as NSError).underlyingErrors.first as? POSIXError)?.errorCode
     self =
-      switch error as? Errno ?? .ioError {
+      switch error as? Errno ?? reason.map({ Errno(rawValue: Int32($0)) }) ?? .ioError {
       case .noSuchFileOrDirectory, .notDirectory: .missing
       case .permissionDenied, .notPermitted: .forbidden
       case let code: .unreadable(code)

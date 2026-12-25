@@ -10,15 +10,23 @@ import Telemetry
 import TestSupport
 import Testing
 
-/// `TelemetryLoaderTests` guards that many files can be opened together, without waiting for the
-/// slowest one or stopping at the first damaged one.
-@Suite(.timeLimit(.minutes(1))) struct TelemetryLoaderTests {
-  /// `piece` is one second of telemetry.
+/// `VideoLoaderTests` guards that many videos can be opened together, without waiting for the slowest
+/// one or stopping at the first damaged one.
+@Suite(.timeLimit(.minutes(1))) struct VideoLoaderTests {
+  /// `video(seconds:readings:)` creates a video that has nothing but telemetry.
   ///
-  /// `[UInt8]`. From one sensor.
-  private static let piece: [UInt8] = .gpmf(
-    "DEVC", holding: .gpmf("DVID", "L", [UInt32(1)]),
-    .gpmf("STRM", holding: .gpmf("HEAT", "B", [UInt8(1), 2, 3])))
+  /// - Parameters:
+  ///   - seconds: `Int`. How long it is. It has one piece of telemetry for each second.
+  ///   - readings: `Int`. How many readings one sensor makes in a second.
+  /// - Returns: `[UInt8]`. The whole file.
+  private static func video(seconds: Int = 1, readings: Int = 3) -> [UInt8] {
+    var video = TestVideo()
+    let piece: [UInt8] = .gpmf(
+      "DEVC", holding: .gpmf("DVID", "L", [UInt32(1)]),
+      .gpmf("STRM", holding: .gpmf("HEAT", "B", [UInt8](repeating: 1, count: readings))))
+    video.add([[UInt8]](repeating: piece, count: seconds), lasting: 1000, as: TestTrack())
+    return video.bytes
+  }
 
   /// `places(_:)` invents addresses of files.
   ///
@@ -31,33 +39,36 @@ import Testing
   /// `everyFileIsHandedOver()` fails if a damaged or missing file hides the others, or if the app
   /// seems to work forever because of it.
   @Test func everyFileIsHandedOver() async {
-    let loader = TelemetryLoader { (place) async throws(FileError) in
+    let loader = VideoLoader { (place) async throws(FileError) in
       switch place.lastPathComponent {
       case "1": throw .missing
       case "2": MemoryFile(Array("This is no video.".utf8))
-      default: MemoryFile(Self.piece)
+      default: MemoryFile(Self.video())
       }
     }
     let progress = ProgressManager(totalCount: 1)
-    var streams: [URL: Int] = [:]
+    var counts: [URL: [Int]] = [:]
     var errors: [URL: MovieError] = [:]
     let places = places(9)
     await loader.load(places, progress: progress.subprogress(assigningCount: 1)) { file in
       switch file.result {
-      case .success(let recording): streams[file.place] = recording.streams.count
+      case .success(let video):
+        counts[file.place] = [video.movie.tracks.count, video.telemetry.streams.count]
       case .failure(let error): errors[file.place] = error
       }
     }
     #expect(errors == [places[1]: .unreadable(.missing), places[2]: .notAMovie])
-    #expect(streams.count == 7 && streams.values.allSatisfy { $0 == 1 })
+    #expect(counts.count == 7 && counts.values.allSatisfy { $0 == [1, 1] })
     #expect(progress.isFinished && progress.fractionCompleted == 1)
+    #expect(progress.summary(of: \.totalFileCount) == 9)
+    #expect(progress.summary(of: \.completedFileCount) == 9)
   }
 
   /// `fourFilesAreReadTogether()` fails if files are read one after the other, or if a folder with
   /// a thousand videos opens all of them at once.
   @Test func fourFilesAreReadTogether() async {
     let state = Mutex((started: 0, open: 0, most: 0))
-    let loader = TelemetryLoader { (_) async throws(FileError) in
+    let loader = VideoLoader { (_) async throws(FileError) in
       state.withLock {
         $0.started += 1
         $0.open += 1
@@ -66,7 +77,7 @@ import Testing
       while state.withLock({ $0.started < 4 }) { await Task.yield() }
       for _ in 0..<100 { await Task.yield() }
       state.withLock { $0.open -= 1 }
-      return MemoryFile(Self.piece)
+      return MemoryFile(Self.video())
     }
     let progress = ProgressManager(totalCount: 1)
     var count = 0
@@ -79,9 +90,9 @@ import Testing
   /// `readyFilesDoNotWait()` fails if a file on a slow disk holds up all others.
   @Test func readyFilesDoNotWait() async {
     let count = Mutex(0)
-    let loader = TelemetryLoader { (place) async throws(FileError) in
+    let loader = VideoLoader { (place) async throws(FileError) in
       while place.lastPathComponent == "0", count.withLock({ $0 < 9 }) { await Task.yield() }
-      return MemoryFile(Self.piece)
+      return MemoryFile(Self.video())
     }
     let progress = ProgressManager(totalCount: 1)
     var names: [String] = []
@@ -96,14 +107,14 @@ import Testing
   /// a message about files that nobody wants any more.
   @Test func cancellingStopsEverything() async {
     let started = Mutex(0)
-    let loader = TelemetryLoader { (_) async throws(FileError) in
+    let loader = VideoLoader { (_) async throws(FileError) in
       started.withLock { $0 += 1 }
       do {
         try await Task.sleep(for: .seconds(3600))
       } catch {
         throw .cancelled
       }
-      return MemoryFile(Self.piece)
+      return MemoryFile(Self.video())
     }
     let places = places(10)
     let handedOver = Mutex(0)
@@ -119,21 +130,13 @@ import Testing
     #expect(handedOver.withLock { $0 } == 0 && started.withLock { $0 } == 4)
   }
 
-  /// `progressIsShownWhileReading(isVideo:)` fails if the bar jumps from empty to full, although a
-  /// long recording takes a while.
-  ///
-  /// - Parameter isVideo: `Bool`. `false` for telemetry that was copied out of a video.
-  @Test(arguments: [true, false]) func progressIsShownWhileReading(isVideo: Bool) async {
-    var video = TestVideo()
-    let piece: [UInt8] = .gpmf(
-      "DEVC", holding: .gpmf("DVID", "L", [UInt32(1)]),
-      .gpmf("STRM", holding: .gpmf("HEAT", "B", [UInt8](repeating: 1, count: 3000))))
-    let pieces = [[UInt8]](repeating: piece, count: 1200)
-    video.add(pieces, lasting: 1000, as: TestTrack())
-    let bytes = isVideo ? video.bytes : Array(pieces.joined())
+  /// `progressIsShownWhileReading()` fails if the bar jumps from empty to full, although a long
+  /// recording takes a while.
+  @Test func progressIsShownWhileReading() async {
+    let bytes = Self.video(seconds: 1200, readings: 3000)
     let progress = ProgressManager(totalCount: 1)
     let seen = Mutex<[Double]>([])
-    let loader = TelemetryLoader { (_) async throws(FileError) in
+    let loader = VideoLoader { (_) async throws(FileError) in
       MemoryFile(size: bytes.count) { range in
         seen.withLock { $0.append(progress.fractionCompleted) }
         return Array(bytes[range])
@@ -143,5 +146,17 @@ import Testing
     let steps = seen.withLock { $0 }
     #expect(steps.first == 0 && steps.contains { (0.2...0.8).contains($0) })
     #expect(progress.isFinished)
+  }
+
+  /// `finishedFilesAreCounted()` fails if the user cannot see how many of the chosen files are
+  /// open.
+  @Test func finishedFilesAreCounted() async {
+    let loader = VideoLoader { (_) async throws(FileError) in MemoryFile(Self.video()) }
+    let progress = ProgressManager(totalCount: 1)
+    var counts: [Int] = []
+    await loader.load(places(6), progress: progress.subprogress(assigningCount: 1)) { _ in
+      counts.append(progress.summary(of: \.completedFileCount))
+    }
+    #expect(counts == [1, 2, 3, 4, 5, 6])
   }
 }

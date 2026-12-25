@@ -8,14 +8,23 @@ import SwiftUI
 ///
 /// ## Purpose
 ///
-/// Tells that nothing is wrong. An empty window would look like a fault.
+/// Tells that nothing is wrong, and how to begin. An empty window would look like a fault.
 struct NoVideoView: View {
-  /// `body` is a symbol with a short text.
+  /// `choose` opens the panel with files.
+  ///
+  /// `() -> Void`. Called when the button is clicked.
+  let choose: () -> Void
+
+  /// `body` is a symbol with a short text and a button.
   ///
   /// `some View`. Placed in the middle of the space it is given.
   var body: some View {
     ContentUnavailableView {
       Label(.noVideo, systemImage: "video")
+    } description: {
+      Text(.noVideoHint)
+    } actions: {
+      Button(.addVideos, action: choose)
     }
   }
 }

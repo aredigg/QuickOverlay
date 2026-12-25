@@ -1,6 +1,90 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "add" : {
+      "comment" : "Button that adds the chosen videos to the project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "addVideos" : {
+      "comment" : "Button that lets the user choose videos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Videos…"
+          }
+        }
+      }
+    },
+    "cancel" : {
+      "comment" : "Button that stops opening videos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "chooseVideos" : {
+      "comment" : "Shown above the files, while the user is choosing some.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose videos, or folders with videos."
+          }
+        }
+      }
+    },
+    "itemsNotAdded" : {
+      "comment" : "Title of a list with files and folders that cannot be used.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$(count)lld item was not added"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$(count)lld items were not added"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookingForVideos" : {
+      "comment" : "Shown while folders are searched.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for videos…"
+          }
+        }
+      }
+    },
     "noVideo" : {
       "comment" : "Shown in the middle of the window while no video is open.",
       "extractionState" : "manual",
@@ -9,6 +93,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Video"
+          }
+        }
+      }
+    },
+    "noVideoHint" : {
+      "comment" : "Shown below “No Video”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop videos or folders here."
+          }
+        }
+      }
+    },
+    "ok" : {
+      "comment" : "Button that closes a message.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "openingVideos" : {
+      "comment" : "Shown while videos are being opened, such as “Opening videos: 3 of 12”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening videos: %1$(opened)lld of %2$(total)lld"
           }
         }
       }

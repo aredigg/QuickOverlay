@@ -1,0 +1,174 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "addVideos" : {
+      "comment" : "What the user did. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add Video"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %1$(count)lld Videos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "alreadyAddedAdvice" : {
+      "comment" : "What to do about “The video is already in the project.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use it another time, create a new project."
+          }
+        }
+      }
+    },
+    "alreadyAddedProblem" : {
+      "comment" : "Title of a message about files that were added.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video is already in the project."
+          }
+        }
+      }
+    },
+    "alreadyAddedReason" : {
+      "comment" : "The reason behind “The video is already in the project.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A project can hold each video only once."
+          }
+        }
+      }
+    },
+    "closedFolderAdvice" : {
+      "comment" : "What to do about “The folder cannot be opened.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change its permissions in the Finder, or choose the videos themselves."
+          }
+        }
+      }
+    },
+    "closedFolderProblem" : {
+      "comment" : "Title of a message about files that were added.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder cannot be opened."
+          }
+        }
+      }
+    },
+    "closedFolderReason" : {
+      "comment" : "The reason behind “The folder cannot be opened.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac does not allow QuickOverlay to look into it."
+          }
+        }
+      }
+    },
+    "noPicturesAdvice" : {
+      "comment" : "What to do about “This file has no pictures.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a video."
+          }
+        }
+      }
+    },
+    "noPicturesProblem" : {
+      "comment" : "Title of a message about files that were added.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file has no pictures."
+          }
+        }
+      }
+    },
+    "noPicturesReason" : {
+      "comment" : "The reason behind “This file has no pictures.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It holds only sound or other data."
+          }
+        }
+      }
+    },
+    "noVideosAdvice" : {
+      "comment" : "What to do about “There are no videos here.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another folder, or choose the videos themselves."
+          }
+        }
+      }
+    },
+    "noVideosProblem" : {
+      "comment" : "Title of a message about a folder that was added.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no videos here."
+          }
+        }
+      }
+    },
+    "noVideosReason" : {
+      "comment" : "The reason behind “There are no videos here.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay looks for MP4 and MOV files, also in the folders inside."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}

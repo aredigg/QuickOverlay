@@ -16,6 +16,7 @@ This module answers questions such as how far it is between two places, or what 
 | Errors | ``ExplainedError``, ``ErrorExplanation``, ``FileError``, ``WebError`` |
 | Content of files | ``ByteView``, ``FourCharacterCode`` |
 | Values that are used again and again | ``RecentValues`` |
+| Files that the user has chosen | ``FileSearch``, ``FileAccess`` |
 | Files, internet and time of day | ``ReadableFile``, ``DiskFile``, ``WebClient``, ``HTTPSClient``, ``WallClock``, ``SystemClock`` |
 
 **May import:** nothing. It is the bottom of the project.

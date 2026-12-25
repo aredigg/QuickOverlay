@@ -36,6 +36,14 @@ public struct MovieFile: Sendable {
   /// `[MovieTrack]`. Pictures, sound, timecode and telemetry, in the order of the file.
   public let tracks: [MovieTrack]
 
+  /// `length` is how long the video is.
+  ///
+  /// `Duration`. Until all tracks have ended. Zero if there is nothing to show.
+  public var length: Duration {
+    let start = VideoTime(nanoseconds: 0)
+    return start.duration(to: tracks.flatMap(\.segments).map(\.video.upperBound).max() ?? start)
+  }
+
   /// `details` tells when, where and with which camera the video was recorded.
   ///
   /// `MovieDetails`. As far as the file tells.

@@ -73,7 +73,6 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 | `@inlinable` | Generic code that other modules call for every value. Measured: up to twice as fast. |
 | `Mutex`, `Atomic` | Small shared values where an actor would be too slow |
 | `@Observable` and observation sequences | The interface follows the project without manual updates |
-| SwiftUI `Document` (macOS 27) | Projects opened and saved in the background |
 | `AVPlayerVideoOutput` samples (macOS 27) | Each video frame delivered with its exact time |
 | `AVAssetWritingPlanner` (macOS 27) | Exports that can continue after an interruption |
 | Metal 4 | All drawing |
@@ -155,8 +154,12 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 |---|---|---|
 | `ProjectDocument` | Class on the main actor, only on the Mac | A project that is open, with its window and its file |
 | `MenuBar` | Value, only on the Mac | All commands of the app, with their keys |
+| `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
+| `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of |
+| `ProjectMedia` | Observable class on the main actor | Opens the videos of a project in the background, keeps them open, and tells how far it is |
+| `MediaError`, `RejectedFile` | Values | Why something that was chosen is not added, and which file it is |
 | `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
 | `MovieTrack`, `MovieSample` | Values | One track, such as pictures or telemetry, and one piece of it: where it is in the file, and when it is valid |
 | `TrackSegment` | Value | A part of a track, and when it is shown in the video |
@@ -184,9 +187,12 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ReadableFile`, `DiskFile` | Protocol and class | A file of which any part can be read, and the one on a real disk |
 | `ByteView` | Value | A part of a file in memory. Numbers can only be read through it, and it checks every place and length. |
 | `FourCharacterCode` | Value | A name of four characters, which camera files use for everything they hold |
+| `FileSearch` | Value | Finds the videos in the folders that the user has chosen |
+| `FileAccess` | Class | Keeps the right to read what the user has chosen, as long as it is needed |
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
-| `TelemetryLoader` | Value | Opens many files at the same time, with progress, and hands over each one as soon as it is ready |
+| `RecordedVideo` | Immutable value | An open video together with its telemetry |
+| `VideoLoader` | Value | Opens many videos at the same time, with progress, and hands over each one as soon as it is ready |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
@@ -840,6 +846,17 @@ Every command is in the menu bar. The standard keys are used: Space for play, J 
 A message says what happened, why, and what can be done. For example: "This video has no GPS data. HERO12 has no GPS receiver. Add a GPX file from a watch or phone to show speed and maps."
 
 Every error in the app follows the protocol `ExplainedError`, which asks for all three parts. `ProjectChecks` demands it in every module, and demands that public functions state which errors they have. Cancelling is not a fault, so it gives no message.
+
+### 16.10 Adding videos
+
+- There are five ways: the menu, the button in the window, dropping files and folders anywhere on the window, dropping them on the symbol of the app in the Dock, and "Open With" in the Finder. The last two start a new project, unless one is still empty.
+- Folders are searched with everything inside. Hidden files, and the content of apps, projects and photo libraries, are left out. A file that the user has chosen directly is always tried, whatever its name is.
+- Videos are sorted by name, as in the Finder. The order does not depend on how they were selected.
+- A project has each video only once. If a folder is dropped again, only its new videos are added.
+- All videos are added in one step, which can be undone. If the user cancels, none is added.
+- Files that cannot be used do not stop the others. The app lists them with the reason, and files with the same fault share one message.
+- **A video is never a document of the app.** macOS would otherwise save the project into it.
+- The right to read a file is given back as soon as nothing uses the file any more. macOS gives an app only a limited number of such rights.
 
 ---
 

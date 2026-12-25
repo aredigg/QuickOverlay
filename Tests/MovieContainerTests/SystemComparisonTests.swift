@@ -55,6 +55,8 @@ import Testing
       #expect(movie.outerBoxes.count { $0.type == "moof" } == fragments)
       let other = try #require(try await AVURLAsset(url: place).load(.tracks).first)
       try compare(samples, with: other)
+      let last = try #require(VideoTime(try await other.load(.timeRange).end)).nanoseconds
+      #expect((last - 1...last + 1).contains(Int64(movie.length / .nanoseconds(1))))
 
       let segment = try #require(track.segments.first)
       let mapping = try #require(try await other.load(.segments).last?.timeMapping)

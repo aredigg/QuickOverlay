@@ -48,6 +48,8 @@ import AppKit
     let file = NSMenu(title: String(localized: .fileMenu))
     file.add(.newProject, #selector(NSDocumentController.newDocument(_:)), "n")
     file.addItem(.separator())
+    file.add(.addVideos, #selector(ProjectDocument.addVideos(_:)), "i")
+    file.addItem(.separator())
     file.add(.close, #selector(NSWindow.performClose(_:)), "w")
 
     let edit = NSMenu(title: String(localized: .editMenu))

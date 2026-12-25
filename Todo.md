@@ -123,7 +123,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.2** Build the main window and the menu bar.
 - ☐ ☐ ☐ **4.3** Open, save and automatically save projects in the background.
 - ☐ ☐ ☐ **4.4** Find videos again after they are moved.
-- ☐ ☐ ☐ **4.5** Open one or several videos from the menu, a button, or by dropping files and folders. (O1, O2)
+- ☑ ☑ ☑ **4.5** Open one or several videos from the menu, a button, or by dropping files and folders. (O1, O2)
 - ☐ ☐ ☐ **4.6** Recognise and join chapter files. (O3)
 - ☐ ☐ ☐ **4.7** Show rotated, vertical and non-square pixel video correctly. (O4, O5)
 - ☐ ☐ ☐ **4.8** Support video with varying frame rate. (O5)

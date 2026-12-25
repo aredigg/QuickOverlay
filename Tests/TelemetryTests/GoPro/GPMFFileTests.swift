@@ -2,8 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Foundation
 import MovieContainer
 import OverlayFoundation
+import Synchronization
 import TestSupport
 import Testing
 
@@ -210,6 +212,23 @@ import Testing
     await #expect(throws: MovieError.notAMovie) {
       try await GoProRecording(from: MemoryFile(Array(text.utf8)))
     }
+  }
+
+  /// `progressIsShownWhileReading()` fails if the bar jumps from empty to full, although a long
+  /// file takes a while.
+  @Test func progressIsShownWhileReading() async throws {
+    let piece = device(1, stream("HEAT", 5, count: 30_000))
+    let bytes = Array([[UInt8]](repeating: piece, count: 60).joined())
+    let progress = ProgressManager(totalCount: 1)
+    let seen = Mutex<[Double]>([])
+    let file = MemoryFile(size: bytes.count) { range in
+      seen.withLock { $0.append(progress.fractionCompleted) }
+      return Array(bytes[range])
+    }
+    _ = try await GoProRecording(from: file, progress: progress.subprogress(assigningCount: 1))
+    let steps = seen.withLock { $0 }
+    #expect(steps.first == 0 && steps.contains { (0.2...0.8).contains($0) })
+    #expect(progress.isFinished)
   }
 
   /// `brokenDisksAreReported()` fails if a file seems to be shorter because the disk failed.

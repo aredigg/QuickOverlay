@@ -35,7 +35,7 @@ Are you a developer? Then see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### 1. Add your video
 
-Drag one or more videos to the window, or choose **File > Add Media**. Parts of the same GoPro recording are joined automatically.
+Drag one or more videos, or a folder with videos, to the window, or choose **File > Add Videos**. Parts of the same GoPro recording are joined automatically.
 
 Below the video you see three fields:
 

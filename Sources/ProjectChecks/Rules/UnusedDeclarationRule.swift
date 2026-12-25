@@ -69,6 +69,12 @@ struct UnusedDeclarationRule: ProjectRule {
     "NSApplicationDelegate": [
       "applicationSupportsSecureRestorableState", "applicationWillFinishLaunching",
     ],
+    "NSDraggingInfo": [
+      "animatesToDestination", "draggedImage", "draggedImageLocation", "draggingDestinationWindow",
+      "draggingFormation", "draggingLocation", "draggingSequenceNumber", "draggingSource",
+      "draggingSourceOperationMask", "enumerateDraggingItems", "numberOfValidItemsForDrop",
+      "resetSpringLoading", "slideDraggedImage", "springLoadingHighlight",
+    ],
     "View": ["body"],
   ]
 

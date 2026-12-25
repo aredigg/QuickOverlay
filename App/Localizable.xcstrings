@@ -13,6 +13,18 @@
         }
       }
     },
+    "addVideos" : {
+      "comment" : "Command in the File menu. The user then chooses videos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Videos…"
+          }
+        }
+      }
+    },
     "bringAllToFront" : {
       "comment" : "Command in the Window menu, as in every Mac app.",
       "extractionState" : "manual",

@@ -55,6 +55,17 @@ import Testing
     #expect(movie.problems == [])
   }
 
+  /// `theLongestTrackDecides()` fails if a video seems to end before its last track, or if a file
+  /// with nothing to show seems to last.
+  @Test func theLongestTrackDecides() async throws {
+    var video = TestVideo()
+    #expect(try await MovieFile(MemoryFile(video.bytes)).length == .zero)
+    video.add([[1], [2]], lasting: 1000, as: TestTrack())
+    video.add([[1], [2], [3]], lasting: 1500, as: TestTrack())
+    video.add([[1]], lasting: 3000, as: TestTrack())
+    #expect(try await MovieFile(MemoryFile(video.bytes)).length == .milliseconds(4500))
+  }
+
   /// `longVideosAreOpenedAtOnce()` fails if places above four gigabytes are wrong, or if more is
   /// read than the headers and the index.
   @Test func longVideosAreOpenedAtOnce() async throws {
