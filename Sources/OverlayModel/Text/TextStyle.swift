@@ -44,6 +44,9 @@ public struct TextStyle: Sendable, Hashable {
   ///
   /// `Double`. In units of 1/1080 of the picture's shorter side. Capital letters are about 0.7
   /// times as high.
+  ///
+  /// Every size of a font has letters of its own, and preparing them takes time. A text that grows
+  /// or shrinks while it is shown should therefore keep its size, and its group should be scaled.
   public let size: Double
 
   /// `weight` is how thick the lines are.
