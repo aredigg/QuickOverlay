@@ -113,7 +113,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **3.13** Build picture tests with a small tolerance and a clear way to approve references.
 - ☑ ☑ ☑ **3.14** Confirm that the same input always gives the same picture. (V1)
 - ☑ ☑ ☑ **3.15** Measure the drawing time for twelve items in 3840×2160.
-- ☐ ☐ ☐ **3.16** Get your approval of the pictures.
+- ☑ ☐ ☐ **3.16** Get your approval of the pictures.
 - ☑ ☑ ☑ **3.17** Draw pictures with their own colours, and emoji in texts.
 - ☑ ☑ ☑ **3.18** Make `ProjectChecks` read the full type of pointers in Metal code.
 

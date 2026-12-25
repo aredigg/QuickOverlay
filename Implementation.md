@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 25 December 2026. Phases 0, 1 and 2 are done, and phase 3 has begun. No question is open.
+**Status:** 25 December 2026. Phases 0, 1 and 2 are done. Phase 3 is built, and its pictures wait for approval. No other question is open.
 
 **Contents**
 
