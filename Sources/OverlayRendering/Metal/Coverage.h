@@ -103,16 +103,14 @@ inline float needleCoverage(float2 place, float4 numbers) {
   return band(distance, mix(numbers.x, numbers.y, part));
 }
 
-/// `coverage(_:_:)` tells how much of a pixel an element covers.
+/// `coverage(_:_:)` tells how much of a pixel a simple shape covers.
 ///
 /// - Parameters:
-///   - element: `constant Element &`. The element.
+///   - element: `constant Element &`. The shape. Outlines cover nothing here.
 ///   - pixel: `float2`. The middle of the pixel in the picture.
 /// - Returns: `float`. From 0 to 1.
 inline float coverage(constant Element &element, float2 pixel) {
-  float2 away = pixel - element.origin;
-  float2 down = float2(-element.direction.y, element.direction.x);
-  float2 place = float2(dot(away, element.direction), dot(away, down));
+  float2 place = placeIn(element, pixel);
   switch (element.kind) {
     case everything:
       return 1;
@@ -124,5 +122,7 @@ inline float coverage(constant Element &element, float2 pixel) {
       return roundRingCoverage(place, element.numbers);
     case needle:
       return needleCoverage(place, element.numbers);
+    case outline:
+      return 0;
   }
 }

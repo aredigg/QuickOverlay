@@ -4,23 +4,6 @@
 
 #include "Coverage.h"
 
-/// `ShapePoint` is a corner of the rectangle around a shape.
-///
-/// ## Purpose
-///
-/// Carries the number of the element from the corners to the pixels between them.
-struct ShapePoint {
-  /// `position` is where the corner is.
-  ///
-  /// `float4`. For the pixels between the corners, it is the middle of the pixel in the picture.
-  float4 position [[position]];
-
-  /// `number` is the place of the element in the list.
-  ///
-  /// `uint`. The same for all four corners.
-  uint number [[flat]];
-};
-
 /// `shapeVertex(_:_:_:_:)` finds a corner of the rectangle around a shape.
 ///
 /// The rectangle is half a pixel larger on all sides, because edges are softened.

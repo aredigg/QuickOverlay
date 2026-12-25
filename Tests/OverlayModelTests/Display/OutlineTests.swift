@@ -87,6 +87,57 @@ import simd
     #expect(abs(area(of: outline) - (24 + 24)) < 1e-6)
   }
 
+  /// `piecesNeverTurnBack()` fails if a line across a piece can meet it twice, or if the shape
+  /// changes when pieces are divided.
+  @Test func piecesNeverTurnBack() {
+    let path = CGMutablePath()
+    path.move(to: .zero)
+    path.addQuadCurve(to: CGPoint(x: 3, y: 1), control: CGPoint(x: 10, y: -7))
+    path.addQuadCurve(to: CGPoint(x: 1, y: 9), control: CGPoint(x: -8, y: 6))
+    path.addCurve(
+      to: .zero, control1: CGPoint(x: 9, y: 20), control2: CGPoint(x: -20, y: -9))
+    let outline = Outline(path)
+    for curve in outline.curves {
+      let (before, after) = (curve.control - curve.start, curve.end - curve.control)
+      #expect((before * after).min() >= 0)
+    }
+    let points = (0..<200).flatMap { x in
+      (0..<200).map { CGPoint(x: Double(x) / 10 - 10.03, y: Double($0) / 10 - 5.07) }
+    }
+    let inside = points.count { path.normalized(using: .winding).contains($0) }
+    #expect(abs(area(of: outline) - Double(inside) / 100) < 0.5)
+  }
+
+  /// `sizeIsKnown()` fails if a letter is placed or cut off by a rectangle that is too large or too
+  /// small.
+  @Test func sizeIsKnown() {
+    let path = CGMutablePath()
+    path.move(to: CGPoint(x: 1, y: 2))
+    path.addQuadCurve(to: CGPoint(x: 9, y: 2), control: CGPoint(x: 5, y: -4))
+    path.addLine(to: CGPoint(x: 4, y: 7))
+    let outline = Outline(path)
+    #expect(simd_distance(outline.topLeft, [1, -1]) < 1e-9)
+    #expect(simd_distance(outline.bottomRight, [9, 7]) < 1e-9)
+  }
+
+  /// `areasComeFromCorners()` fails if an area is not closed, or if a hole in it is filled.
+  @Test func areasComeFromCorners() {
+    let hole: [SIMD2<Double>] = [[2, 2], [2, 4], [4, 4], [4, 2]]
+    let outline = Outline(corners: [[[0, 0], [10, 0], [10, 5], [0, 5]], hole, [], [[20, 1]]])
+    #expect(abs(area(of: outline) - 46) < 1e-6)
+    #expect(simd_distance(outline.bottomRight, [10, 5]) < 1e-9)
+  }
+
+  /// `shapesWithoutSurfaceAreEmpty()` fails if something is prepared that nobody can see, such as
+  /// the area below a chart that is still zero.
+  @Test func shapesWithoutSurfaceAreEmpty() {
+    for corners in [[], [[3, 3]], [[0, 5], [9, 5], [4, 5]]] as [[SIMD2<Double>]] {
+      let outline = Outline(corners: [corners])
+      #expect(outline.curves.isEmpty)
+      #expect(outline.topLeft == .zero && outline.bottomRight == .zero)
+    }
+  }
+
   /// `impossiblePlacesGiveNothing(place:)` fails if a missing value in a chart stops the app, or
   /// if a part of the chart is shown as if it were all of it.
   ///
@@ -103,8 +154,11 @@ import simd
     let end = CGPoint(x: 28, y: 20)
     paths[0].addQuadCurve(to: end, control: place)
     paths[1].addCurve(to: end, control1: CGPoint(x: 22, y: 9), control2: place)
-    for path in paths {
-      #expect(Outline(path).curves.isEmpty)
-    }
+    let part = SIMD2<Double>(place.x, place.y)
+    let outlines =
+      paths.map(Outline.init(_:)) + [
+        Outline(corners: [[[0, 0], [4, 0], [4, 4]], [[8, 8], part, [9, 9]]])
+      ]
+    #expect(outlines.allSatisfy { $0.curves.isEmpty })
   }
 }

@@ -37,6 +37,26 @@ enum ElementKind : uint {
 
   /// `needle` is a line that begins and ends round, with two different widths.
   needle = 4,
+
+  /// `outline` is any other shape. It is drawn by a program of its own.
+  outline = 5,
+};
+
+/// `Cell` is a small part of the rectangle around an outline.
+///
+/// ## Purpose
+///
+/// The same as `OutlineCells.Cell` in Swift. A test compares both.
+struct Cell {
+  /// `first` is the place of its first piece.
+  ///
+  /// `uint`. Its pieces end where those of the next cell begin.
+  uint first;
+
+  /// `winding` tells if the upper left corner is inside of the shape.
+  ///
+  /// `int`. 0 means outside.
+  int winding;
 };
 
 /// `Element` is one thing to draw.
@@ -74,4 +94,38 @@ struct Element {
   ///
   /// `ElementKind`. Stored as a whole number of 32 bits.
   ElementKind kind;
+
+  /// `cells` is where the cells of an outline are in memory.
+  ///
+  /// `const device Cell *`. Their pieces follow after them. Not used for other elements.
+  const device Cell *cells;
 };
+
+/// `ShapePoint` is a corner of the rectangle around a shape.
+///
+/// ## Purpose
+///
+/// Carries the number of the element from the corners to the pixels between them.
+struct ShapePoint {
+  /// `position` is where the corner is.
+  ///
+  /// `float4`. For the pixels between the corners, it is the middle of the pixel in the picture.
+  float4 position [[position]];
+
+  /// `number` is the place of the element in the list.
+  ///
+  /// `uint`. The same for all four corners.
+  uint number [[flat]];
+};
+
+/// `placeIn(_:_:)` finds a pixel in an element that can be turned.
+///
+/// - Parameters:
+///   - element: `constant Element &`. The element.
+///   - pixel: `float2`. The middle of the pixel in the picture.
+/// - Returns: `float2`. The same place from the zero point of the element, along its own directions.
+inline float2 placeIn(constant Element &element, float2 pixel) {
+  float2 away = pixel - element.origin;
+  float2 down = float2(-element.direction.y, element.direction.x);
+  return float2(dot(away, element.direction), dot(away, down));
+}

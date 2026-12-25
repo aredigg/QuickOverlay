@@ -70,6 +70,24 @@ struct ShapePlacer {
     }
   }
 
+  /// `element(for:at:in:)` prepares an outline for the graphics processor.
+  ///
+  /// - Parameters:
+  ///   - outline: `Outline`. The shape in units of its group.
+  ///   - place: `SIMD2<Double>`. Where its zero point goes.
+  ///   - grid: `OutlineGrid`. Its cells.
+  /// - Returns: `DrawnElement`. The outline in pixels. Where the cells are in memory is still
+  ///   missing.
+  func element(
+    for outline: Outline, at place: SIMD2<Double>, in grid: OutlineGrid
+  ) -> DrawnElement {
+    let scale = transform.scale
+    let area = SIMD4(lowHalf: outline.topLeft, highHalf: outline.bottomRight) * scale
+    return element(
+      .outline, origin: transform.place(of: place), right: turned([1, 0]), area: area,
+      numbers: SIMD4(Double(grid.columns), Double(grid.rows), grid.margin * scale, 0))
+  }
+
   /// `box(center:half:radius:right:)` prepares a rectangle whose corners can be round.
   ///
   /// The graphics processor calculates places far away less exactly. A side that is far outside of

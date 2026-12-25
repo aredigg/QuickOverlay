@@ -49,6 +49,10 @@ import simd
     let away = DisplayShape.rectangle(center: [-300, 50], size: [100, 100], cornerRadius: 0)
     let nothing = DrawingPlan(DisplayList([.group(DisplayGroup(row, clip: away))]), size: size)
     #expect(nothing.steps.isEmpty)
+    let square = Outline(corners: [[[-10, -10], [10, -10], [10, 10], [-10, 10]]])
+    let squares = DisplayList([-20, 50, 1950].map { .outline(square, at: [$0, 50], .white) })
+    let only = DrawingPlan(squares, size: size)
+    #expect(only.elements.count == 1 && only.outlines.map(\.element) == [0])
   }
 
   /// `layersAreSmall()` fails if a small group that is half transparent costs as much as the whole

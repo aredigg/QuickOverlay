@@ -12,6 +12,6 @@ This is the lowest module that uses Metal. Preview and export both draw through 
 | Pictures | ``PictureSize``, ``DrawnPicture`` |
 | Errors | ``RenderingError`` |
 
-Inside the module, `DrawingPlan` decides what is drawn, and `FrameSlot` tells the graphics processor. The folder `Metal` holds the programs that run there.
+Inside the module, `DrawingPlan` decides what is drawn, `OutlineStore` keeps letters and free shapes ready, and `FrameSlot` tells the graphics processor. The folder `Metal` holds the programs that run there.
 
 **May import:** OverlayFoundation, MovieContainer, Telemetry, Cartography and OverlayModel.

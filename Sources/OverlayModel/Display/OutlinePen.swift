@@ -61,11 +61,24 @@ struct OutlinePen {
 
   /// `curve(to:control:)` adds a piece that is already of the right kind.
   ///
+  /// A piece that turns back is divided where it turns.
+  ///
   /// - Parameters:
   ///   - next: `SIMD2<Double>`. Where it ends. A piece without length is left out.
   ///   - control: `SIMD2<Double>`. Where it bends towards.
   private mutating func curve(to next: SIMD2<Double>, control: SIMD2<Double>) {
     guard next != place else { return }
+    let (before, after) = (control - place, next - control)
+    for axis in 0..<2 where before[axis] * after[axis] < 0 {
+      let part = before[axis] / (before[axis] - after[axis])
+      var (first, second) = (mix(place, control, t: part), mix(control, next, t: part))
+      let middle = mix(first, second, t: part)
+      first[axis] = middle[axis]
+      second[axis] = middle[axis]
+      curve(to: middle, control: first)
+      curve(to: next, control: second)
+      return
+    }
     curves.append(Outline.Curve(start: place, control: control, end: next))
     place = next
   }

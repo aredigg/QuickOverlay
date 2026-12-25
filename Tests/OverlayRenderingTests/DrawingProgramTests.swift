@@ -49,6 +49,7 @@ import Testing
       "color": MemoryLayout<DrawnElement>.offset(of: \.color),
       "numbers": MemoryLayout<DrawnElement>.offset(of: \.numbers),
       "kind": MemoryLayout<DrawnElement>.offset(of: \.kind),
+      "cells": MemoryLayout<DrawnElement>.offset(of: \.cells),
     ]
     #expect(metal.offsets == swift)
     #expect(metal.size == MemoryLayout<DrawnElement>.stride)

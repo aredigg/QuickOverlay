@@ -44,6 +44,11 @@ public actor FrameRenderer {
   /// `[FrameSlot]`. As many as ``slotCount``.
   private let slots: [FrameSlot]
 
+  /// `outlines` keeps the letters and shapes that were drawn last.
+  ///
+  /// `OutlineStore`. Shared by all slots.
+  private var outlines: OutlineStore
+
   /// `free` tells which slots are not used.
   ///
   /// `[Int]`. Places in ``slots``.
@@ -63,6 +68,7 @@ public actor FrameRenderer {
     var slots: [FrameSlot] = []
     for _ in 0..<Self.slotCount { slots.append(try FrameSlot(on: processor)) }
     self.slots = slots
+    outlines = OutlineStore(on: processor.device)
     free = Array(slots.indices)
   }
 
@@ -81,7 +87,7 @@ public actor FrameRenderer {
     defer { giveBack(number) }
     let target = try processor.picture(
       width: size.width, height: size.height, storage: .shared)
-    try slots[number].prepare(plan, into: target)
+    try slots[number].prepare(plan, with: &outlines, into: target)
     if let error = await run(slots[number].commands) { throw error }
     return DrawnPicture(size: size, pixels: Self.pixels(of: target))
   }

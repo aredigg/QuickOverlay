@@ -41,6 +41,12 @@ struct DrawnElement: Equatable {
     /// Numbers: half of the width where it begins, half of the width where it ends, its length, and
     /// how much its sides lean.
     case needle = 4
+
+    /// `outline` is any other shape. It is drawn by a program of its own.
+    ///
+    /// Numbers: how many cells are next to each other, how many are below each other, and how far a
+    /// cell also sees what is around it.
+    case outline = 5
   }
 
   /// `origin` is where the zero point of the element is.
@@ -73,6 +79,12 @@ struct DrawnElement: Equatable {
   ///
   /// `UInt32`. The number of a ``Kind``.
   let kind: UInt32
+
+  /// `cells` is where the cells of an outline are in memory.
+  ///
+  /// `UInt64`. An address for the graphics processor. 0 for simple shapes, and as long as the
+  /// address is not known.
+  var cells: UInt64 = 0
 
   /// `region` is the part of the picture that the element can change.
   ///

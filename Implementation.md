@@ -197,6 +197,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `FrameRenderer` | Actor | Turns display lists into pictures, several at the same time |
 | `DrawingPlan` | Value | A display list in pixels, without what nobody would see, as a few steps for the graphics processor |
 | `ShapePlacer` | Value | Turns a simple shape into the few numbers that the graphics processor needs |
+| `OutlineCells`, `OutlineStore` | Values | An outline cut into small cells, and the memory that keeps those that were used last |
 | `PictureSize`, `DrawnPicture` | Values | How many pixels a picture has, and a finished picture that the app itself looks at |
 | `TileStore` | Actor | Map tiles from memory, disk or network |
 | `PreviewPlayer` | Class on the main actor | Play, pause, jump, and the time of the shown frame |
@@ -556,13 +557,13 @@ Rings, bars, needles, panels and lines are calculated for each pixel on the grap
 
 The graphics processor has to know how much of a pixel a shape covers. An exact answer would take too long, so it uses short formulas with the distance to the edge. A test compares them with a slow but exact count, for random shapes of every kind. At the edges, the difference is about 2 % on average and less than 12 % in the worst pixel, which nobody can see. Lines and dots that are smaller than a pixel become fainter by the right amount.
 
-Map areas are divided into triangles and smoothed with four samples per pixel.
+Everything else, such as icons, the area below a chart, and later the surfaces of a map, is an outline. It is drawn in the same way as letters, which is explained in 12.4. We first planned to divide areas into triangles and to smooth them with four samples per pixel. That would need four times the memory and give coarser edges.
 
 ### 12.4 Text
 
 - Core Text chooses and places the letters, so all languages work.
-- Letters are drawn from their outlines. The graphics processor calculates exactly how much of each pixel a letter covers, so text is sharp at every size and angle, and it can move by any fraction of a pixel.
-- Each letter is prepared once and reused. Its area is divided into small cells, so that each pixel only looks at the few curves near it.
+- Letters are drawn from their outlines. The graphics processor calculates exactly how much of each pixel a letter covers, so text is sharp at every size and angle, and it can move by any fraction of a pixel. A test compares this with Core Graphics, and no pixel differs by more than 2 %.
+- Each letter is prepared once and reused. Its area is divided into cells of 6 to 12 pixels, so that each pixel only looks at the few curves near it. This takes 10 to 40 µs, and is only done again when the letter is drawn at twice or half the size.
 - Digits have equal width, so numbers do not shift sideways.
 
 The usual way is to draw every letter once as a small picture and copy it from there. We compared both with twelve large items in 3840×2160. All text of a frame took 0.13 ms from outlines and 0.02 ms from pictures, and the goal for the whole frame is 4 ms. Pictures have to be made again for every size, angle and fraction of a pixel, and this work would come in the middle of playback. Outlines never cause such a stop, so they are the better choice for us.

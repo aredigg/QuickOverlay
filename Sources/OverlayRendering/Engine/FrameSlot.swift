@@ -63,7 +63,8 @@ final class FrameSlot {
 
   /// `residency` names all memory that must stay in place while the frame is drawn.
   ///
-  /// `any MTLResidencySet`. Metal does not find that out by itself.
+  /// `any MTLResidencySet`. Metal does not find that out by itself. It also holds on to the memory,
+  /// so the cells of an outline stay until the graphics processor is done with them.
   private let residency: any MTLResidencySet
 
   /// `canvas` holds the size of the picture.
@@ -103,21 +104,31 @@ final class FrameSlot {
     elements = try SharedValues(on: device, count: 256)
   }
 
-  /// `prepare(_:into:)` writes all commands for a frame.
+  /// `prepare(_:with:into:)` writes all commands for a frame.
   ///
   /// The graphics processor must be done with the last frame of this slot.
   ///
   /// - Parameters:
   ///   - plan: `DrawingPlan`. What to draw.
+  ///   - store: `inout OutlineStore`. Knows the cells of the outlines, or prepares them.
   ///   - target: `any MTLTexture`. The picture to fill. What it shows before does not matter.
   /// - Throws: `RenderingError`. If there is not enough memory.
-  func prepare(_ plan: DrawingPlan, into target: any MTLTexture) throws(RenderingError) {
+  func prepare(
+    _ plan: DrawingPlan, with store: inout OutlineStore, into target: any MTLTexture
+  ) throws(RenderingError) {
+    var drawn = plan.elements
+    var outlines: [any MTLBuffer] = []
+    for used in plan.outlines {
+      let memory = try store.cells(of: used)
+      drawn[used.element].cells = memory.gpuAddress
+      outlines.append(memory)
+    }
     try canvas.store([Canvas(size: SIMD2(Float(target.width), Float(target.height)))])
-    try elements.store(plan.elements)
+    try elements.store(drawn)
     table.setAddress(canvas.buffer.gpuAddress, index: Table.canvas.rawValue)
     table.setAddress(elements.buffer.gpuAddress, index: Table.elements.rawValue)
     residency.removeAllAllocations()
-    residency.addAllocations([canvas.buffer, elements.buffer, target])
+    residency.addAllocations([canvas.buffer, elements.buffer, target] + outlines)
     residency.commit()
     let pass = try pass(with: plan.depth, into: target)
     allocator.reset()

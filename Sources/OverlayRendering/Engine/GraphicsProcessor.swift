@@ -26,6 +26,11 @@ public struct GraphicsProcessor: Sendable {
   /// `any MTLRenderPipelineState`. Ready to run.
   private let shapes: any MTLRenderPipelineState
 
+  /// `outlines` is the program for ``DrawingProgram/outlines``.
+  ///
+  /// `any MTLRenderPipelineState`. Ready to run.
+  private let outlines: any MTLRenderPipelineState
+
   /// `layers` is the program for ``DrawingProgram/layers``.
   ///
   /// `any MTLRenderPipelineState`. Ready to run.
@@ -44,8 +49,10 @@ public struct GraphicsProcessor: Sendable {
       let library = try DrawingProgram.library(on: device)
       let compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
       async let shapes = Self.prepare(.shapes, from: library, with: compiler)
+      async let outlines = Self.prepare(.outlines, from: library, with: compiler)
       async let layers = Self.prepare(.layers, from: library, with: compiler)
-      (self.shapes, self.layers) = (try await shapes, try await layers)
+      (self.shapes, self.outlines) = (try await shapes, try await outlines)
+      self.layers = try await layers
     } catch {
       throw .missingPrograms
     }
@@ -58,6 +65,7 @@ public struct GraphicsProcessor: Sendable {
   func state(for program: DrawingProgram) -> any MTLRenderPipelineState {
     switch program {
     case .shapes: shapes
+    case .outlines: outlines
     case .layers: layers
     }
   }

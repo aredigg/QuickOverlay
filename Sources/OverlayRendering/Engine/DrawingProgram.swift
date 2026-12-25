@@ -13,6 +13,9 @@ enum DrawingProgram {
   /// `shapes` draws the simple shapes.
   case shapes
 
+  /// `outlines` draws letters and free shapes.
+  case outlines
+
   /// `layers` puts a layer onto the one below it, and empties it for the next use.
   case layers
 
@@ -21,7 +24,7 @@ enum DrawingProgram {
   /// `String`. The name of the function in Metal.
   private var vertexFunction: String {
     switch self {
-    case .shapes: "shapeVertex"
+    case .shapes, .outlines: "shapeVertex"
     case .layers: "layerVertex"
     }
   }
@@ -32,6 +35,7 @@ enum DrawingProgram {
   private var fragmentFunction: String {
     switch self {
     case .shapes: "shapeFragment"
+    case .outlines: "outlineFragment"
     case .layers: "layerFragment"
     }
   }
@@ -67,7 +71,7 @@ enum DrawingProgram {
     let color = descriptor.colorAttachments[0]
     color?.pixelFormat = FrameSlot.pixelFormat
     switch self {
-    case .shapes:
+    case .shapes, .outlines:
       color?.blendingState = .enabled
       color?.destinationRGBBlendFactor = .oneMinusSourceAlpha
       color?.destinationAlphaBlendFactor = .oneMinusSourceAlpha

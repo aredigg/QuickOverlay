@@ -50,6 +50,11 @@ struct DrawingPlan {
   /// `[DrawnElement]`. From back to front.
   private(set) var elements: [DrawnElement] = []
 
+  /// `outlines` names the outlines whose cells must be in memory.
+  ///
+  /// `[UsedOutline]`. One for each element that is an outline.
+  private(set) var outlines: [UsedOutline] = []
+
   /// `steps` says what is done with the elements.
   ///
   /// `[DrawingStep]`. In the order they must be done.
@@ -87,9 +92,11 @@ struct DrawingPlan {
       switch element {
       case .shape(let shape, let color):
         changed = changed.union(add(shape, color, in: surroundings))
+      case .outline(let outline, let place, let color):
+        changed = changed.union(add(outline, at: place, color, in: surroundings))
       case .group(let group):
         changed = changed.union(add(group, in: surroundings))
-      case .outline, .text, .picture:
+      case .text, .picture:
         break
       }
     }
@@ -106,14 +113,45 @@ struct DrawingPlan {
   private mutating func add(
     _ shape: DisplayShape, _ color: DisplayColor, in surroundings: Surroundings
   ) -> PixelRegion {
-    let opacity = color.opacity * surroundings.opacity
-    let light = SIMD4(color.light * opacity, opacity)
-    let element = ShapePlacer(
-      transform: surroundings.transform, region: surroundings.region, color: light
-    ).element(for: shape)
+    let element = placer(for: color, in: surroundings).element(for: shape)
     let region = element.region.intersection(surroundings.region)
     if !region.isEmpty { append(element, drawnBy: .shapes) }
     return region
+  }
+
+  /// `add(_:at:_:in:)` adds an outline, unless it is outside of the region.
+  ///
+  /// - Parameters:
+  ///   - outline: `Outline`. The shape. It must not be empty.
+  ///   - place: `SIMD2<Double>`. Where its zero point goes.
+  ///   - color: `DisplayColor`. Its color.
+  ///   - surroundings: `Surroundings`. What is done to it.
+  /// - Returns: `PixelRegion`. The part of the picture that it changes. Empty if it was left out.
+  private mutating func add(
+    _ outline: Outline, at place: SIMD2<Double>, _ color: DisplayColor,
+    in surroundings: Surroundings
+  ) -> PixelRegion {
+    let grid = OutlineGrid(around: outline, scale: surroundings.transform.scale)
+    let element = placer(for: color, in: surroundings).element(for: outline, at: place, in: grid)
+    let region = element.region.intersection(surroundings.region)
+    if !region.isEmpty {
+      outlines.append(UsedOutline(element: elements.count, outline: outline, grid: grid))
+      append(element, drawnBy: .outlines)
+    }
+    return region
+  }
+
+  /// `placer(for:in:)` finds out where shapes are, and how strong their color is.
+  ///
+  /// - Parameters:
+  ///   - color: `DisplayColor`. The color of the shapes.
+  ///   - surroundings: `Surroundings`. What is done to them.
+  /// - Returns: `ShapePlacer`. For all shapes with this color.
+  private func placer(for color: DisplayColor, in surroundings: Surroundings) -> ShapePlacer {
+    let opacity = color.opacity * surroundings.opacity
+    return ShapePlacer(
+      transform: surroundings.transform, region: surroundings.region,
+      color: SIMD4(color.light * opacity, opacity))
   }
 
   /// `append(_:drawnBy:)` adds an element, together with the one before it if possible.

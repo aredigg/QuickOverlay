@@ -70,4 +70,16 @@ import Testing
     }
     #expect(count.alive >= 10)
   }
+
+  /// `largeValuesCountMore()` fails if a few large values can fill the memory, or if one that is
+  /// larger than the limit is made again each time.
+  @Test func largeValuesCountMore() {
+    var values = RecentValues<Int, Made>(limit: 100) { _ in 30 }
+    let count = Made.Count()
+    for key in 0..<100 { _ = values.value(for: key) { Made(count: count) } }
+    #expect((3...6).contains(count.alive))
+    var huge = RecentValues<Int, Made>(limit: 100) { _ in 1_000 }
+    let first = huge.value(for: 1) { Made(count: count) }
+    #expect(huge.value(for: 1) { Made(count: count) } === first)
+  }
 }

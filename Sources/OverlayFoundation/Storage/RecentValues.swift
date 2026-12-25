@@ -14,27 +14,41 @@
 /// the old half is thrown away, and the new half takes its place. This is much faster than keeping
 /// track of when each value was used.
 public struct RecentValues<Key: Hashable, Value> {
-  /// `limit` is how many values one half can hold.
+  /// `limit` is how much one half can hold.
   ///
-  /// `Int`. At least 1.
+  /// `Int`. In the same unit as ``cost``.
   @usableFromInline let limit: Int
+
+  /// `cost` tells how much of the limit a value takes.
+  ///
+  /// `(Value) -> Int`. 1 for each value, unless their size matters.
+  @usableFromInline let cost: (Value) -> Int
+
+  /// `used` is how much the new half holds.
+  ///
+  /// `Int`. Not more than ``limit``, unless a single value is larger than that.
+  @usableFromInline var used = 0
 
   /// `recent` holds the values that were used last.
   ///
-  /// `[Key: Value]`. Never more than ``limit``.
+  /// `[Key: Value]`. The new half.
   @usableFromInline var recent: [Key: Value] = [:]
 
   /// `older` holds values that are thrown away soon, unless they are used again.
   ///
-  /// `[Key: Value]`. Never more than ``limit``.
+  /// `[Key: Value]`. The old half.
   @usableFromInline var older: [Key: Value] = [:]
 
-  /// `init(limit:)` creates an empty storage.
+  /// `init(limit:cost:)` creates an empty storage.
   ///
-  /// - Parameter limit: `Int`. How many different values are surely kept after their last use. At
-  ///   most twice as many are in memory. Numbers below 1 count as 1.
-  public init(limit: Int) {
-    self.limit = max(limit, 1)
+  /// - Parameters:
+  ///   - limit: `Int`. How many different values are surely kept after their last use. At most
+  ///     twice as many are in memory. The last one is always kept.
+  ///   - cost: `(Value) -> Int`. How much each value counts. Can be its size in bytes, and the
+  ///     limit is then in bytes as well. Every value counts as 1 if this is left out.
+  public init(limit: Int, cost: @escaping (Value) -> Int = { _ in 1 }) {
+    self.limit = limit
+    self.cost = cost
   }
 
   /// `value(for:orMake:)` finds a value, or makes and keeps it.
@@ -43,17 +57,23 @@ public struct RecentValues<Key: Hashable, Value> {
   ///
   /// - Parameters:
   ///   - key: `Key`. What the value belongs to.
-  ///   - make: `() -> Value`. Makes the value if it is not here.
+  ///   - make: `() throws(Failure) -> Value`. Makes the value if it is not here.
   /// - Returns: `Value`. The value for `key`.
+  /// - Throws: `Failure`. If the value cannot be made. Nothing is kept then.
   @inlinable
-  public mutating func value(for key: Key, orMake make: () -> Value) -> Value {
+  public mutating func value<Failure>(
+    for key: Key, orMake make: () throws(Failure) -> Value
+  ) throws(Failure) -> Value {
     if let value = recent[key] { return value }
-    let value = older.removeValue(forKey: key) ?? make()
-    if recent.count >= limit {
+    let value = if let kept = older.removeValue(forKey: key) { kept } else { try make() }
+    let cost = cost(value)
+    if used + cost > limit {
       older = recent
       recent = [:]
+      used = 0
     }
     recent[key] = value
+    used += cost
     return value
   }
 }
