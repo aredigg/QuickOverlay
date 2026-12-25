@@ -118,16 +118,13 @@ struct ShapePlacer {
 
   /// `circle(center:radius:)` prepares a filled circle.
   ///
-  /// Soft edges make every circle a quarter of a pixel too large in area, which matters for a small
-  /// one. A slightly smaller radius makes up for it.
-  ///
   /// - Parameters:
   ///   - center: `SIMD2<Double>`. The middle, in pixels.
   ///   - radius: `Double`. In pixels.
   /// - Returns: `DrawnElement`. A rectangle that is as round as possible, or a small square.
   private func circle(center: SIMD2<Double>, radius: Double) -> DrawnElement {
     let isSquare = radius < Self.smallestCircle
-    let half = isSquare ? radius * Double.pi.squareRoot() / 2 : radius - 1 / (24 * radius)
+    let half = isSquare ? radius * Double.pi.squareRoot() / 2 : radius
     return box(
       center: center, half: SIMD2(repeating: half), radius: isSquare ? 0 : half, right: [1, 0])
   }

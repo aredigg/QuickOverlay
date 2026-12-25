@@ -6,7 +6,8 @@
 
 /// `shapeVertex(_:_:_:_:)` finds a corner of the rectangle around a shape.
 ///
-/// The rectangle is half a pixel larger on all sides, because edges are softened.
+/// The rectangle is larger by as much as a pixel reaches in its directions. It then contains the
+/// middle of every pixel that the shape touches.
 ///
 /// - Parameters:
 ///   - corner: `uint`. From 0 to 3.
@@ -20,10 +21,9 @@
 ) {
   constant Element &element = elements[number];
   float2 side = float2(corner & 1, corner >> 1);
-  float2 place = mix(element.area.xy - 0.51f, element.area.zw + 0.51f, side);
-  float2 down = float2(-element.direction.y, element.direction.x);
-  float2 pixel = element.origin + place.x * element.direction + place.y * down;
-  float2 part = pixel / canvas.size;
+  float margin = 0.5f * (abs(element.direction.x) + abs(element.direction.y)) + 0.01f;
+  float2 place = mix(element.area.xy - margin, element.area.zw + margin, side);
+  float2 part = (element.origin + inPicture(place, element.direction)) / canvas.size;
   return {float4(2 * part.x - 1, 1 - 2 * part.y, 0, 1), number};
 }
 

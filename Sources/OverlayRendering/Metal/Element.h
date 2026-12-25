@@ -128,6 +128,16 @@ struct ShapePoint {
   uint number [[flat]];
 };
 
+/// `inPicture(_:_:)` turns a way along the directions of an element into one in the picture.
+///
+/// - Parameters:
+///   - way: `float2`. To the element's own right and down.
+///   - direction: `float2`. Where its own direction to the right points in the picture.
+/// - Returns: `float2`. To the right and down in the picture.
+inline float2 inPicture(float2 way, float2 direction) {
+  return way.x * direction + way.y * float2(-direction.y, direction.x);
+}
+
 /// `placeIn(_:_:)` finds a pixel in an element that can be turned.
 ///
 /// - Parameters:

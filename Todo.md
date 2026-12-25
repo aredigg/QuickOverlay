@@ -108,7 +108,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **3.8** Draw text that stays sharp when it turns or changes size.
 - ☑ ☑ ☑ **3.9** Give all digits the same width. (L5)
 - ☑ ☑ ☑ **3.10** Draw in linear light with wide colour and both kinds of transparency.
-- ☐ ☐ ☐ **3.11** Move items by fractions of a pixel. (L8)
+- ☑ ☑ ☑ **3.11** Move items by fractions of a pixel. (L8)
 - ☐ ☐ ☐ **3.12** Build the first three styles: digits, dial and bar. (G1, G2, G3)
 - ☐ ☐ ☐ **3.13** Build picture tests with a small tolerance and a clear way to approve references.
 - ☐ ☐ ☐ **3.14** Confirm that the same input always gives the same picture. (V1)

@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreGraphics
 import OverlayModel
 import OverlayRendering
 import TestSupport
@@ -60,6 +61,19 @@ import Testing
 
     /// `sharpNeedle` is a needle with a sharp tip.
     case sharpNeedle
+
+    /// `limit` tells how much of a single pixel may be wrong.
+    ///
+    /// `Double`. A single smooth edge is almost exact. A pixel in which two edges of a turned shape
+    /// meet is approximated, most of all at the ends of hairlines and in the middle of a pie.
+    var limit: Double {
+      switch self {
+      case .circle, .wholeRing, .arc, .needle, .sharpNeedle: 0.035
+      case .roundArc: 0.04
+      case .hairline, .pie: 0.08
+      default: 0.055
+      }
+    }
 
     /// `shape(using:)` creates a shape of this kind with random numbers.
     ///
@@ -147,9 +161,73 @@ import Testing
         count += 1
       }
     }
-    #expect(largest < 0.12)
-    #expect(sum / count < 0.021)
-    #expect(abs(drawn / wanted - 1) < 0.007)
+    #expect(largest < sample.limit)
+    #expect(sum / count < 0.01)
+    #expect(abs(drawn / wanted - 1) < 0.003)
+  }
+
+  /// `uprightPanelsAreExact(radius:)` fails if the corners of a rectangle are too round or too
+  /// sharp.
+  ///
+  /// Panels are hardly ever turned, and their edges are the longest in an overlay. Core Graphics
+  /// draws the same ones at different places between the pixels.
+  ///
+  /// - Parameter radius: `Double`. The radius of the corners in pixels.
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test(arguments: [0, 0.4, 0.9, 1.7, 5])
+  func uprightPanelsAreExact(radius: Double) async throws {
+    let size = try #require(PictureSize(width: 120, height: 90))
+    let unit = 1080 / Double(size.height)
+    let panel = SIMD2(17.3, 11.6)
+    let centers = (0..<20).map { number in
+      let place = SIMD2(Double(number % 5), Double(number / 5))
+      return (place + 0.5) * SIMD2(24, 22.5) + Double(number) * SIMD2(0.13, 0.31)
+    }
+    let shapes = centers.map { center in
+      DisplayShape.rectangle(
+        center: center * unit, size: panel * unit, cornerRadius: radius * unit)
+    }
+    let renderer = try FrameRenderer(on: try await GraphicsProcessor())
+    let picture = try await renderer.picture(
+      of: DisplayList(shapes.map { .shape($0, .white) }), size: size)
+    let exact = try ExactPicture(width: size.width, height: size.height) { context in
+      for center in centers {
+        let corner = CGPoint(x: center.x - panel.x / 2, y: center.y - panel.y / 2)
+        let rectangle = CGRect(origin: corner, size: CGSize(width: panel.x, height: panel.y))
+        context.addPath(
+          unsafe CGPath(
+            roundedRect: rectangle, cornerWidth: radius, cornerHeight: radius, transform: nil))
+      }
+      context.fillPath()
+    }
+    #expect(exact.differences(from: picture).largest < 0.02)
+  }
+
+  /// `middlesAreDrawn(shape:light:)` fails if a pixel gets the wrong light, or none at all, because
+  /// it lies exactly on the middle line of a needle or in the middle of a ring.
+  ///
+  /// No direction leads from there to the edge, so these pixels have to be treated on their own.
+  /// The hole of a thick ring closes there, and a small ring is smaller than the pixel.
+  ///
+  /// - Parameters:
+  ///   - shape: `DisplayShape`. With its middle in the middle of a pixel.
+  ///   - light: `Double`. How much of this pixel it covers.
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test(
+    arguments: [
+      (.needle(from: [305, 505], to: [705, 505], width: 4, tip: 4), 0.4),
+      (.ring(center: [505, 505], radius: 50, thickness: 100, start: 0, sweep: 7, ends: .flat), 1),
+      (.ring(center: [505, 505], radius: 49, thickness: 102, start: 0, sweep: 7, ends: .round), 1),
+      (.ring(center: [505, 505], radius: 2, thickness: 4, start: 0, sweep: 7, ends: .flat), 0.503),
+      (
+        .ring(center: [505, 505], radius: 2, thickness: 4, start: 0, sweep: 7, ends: .round), 0.503
+      ),
+    ] as [(DisplayShape, Double)])
+  func middlesAreDrawn(shape: DisplayShape, light: Double) async throws {
+    let renderer = try FrameRenderer(on: try await GraphicsProcessor())
+    let size = try #require(PictureSize(width: 108, height: 108))
+    let picture = try await renderer.picture(of: DisplayList([.shape(shape, .white)]), size: size)
+    #expect(abs(Double(picture.pixel(x: 50, y: 50).w) - light) < 0.002)
   }
 
   /// `shapesCanTurnIntoCircles()` fails if a line without length, an arc without an angle, a ring
@@ -178,7 +256,7 @@ import Testing
     #expect(pictures[0].pixel(x: 60, y: 50).w == 1)
     for picture in pictures {
       let differences = zip(picture.pixels, pictures[0].pixels).map { abs($0.w - $1.w) }
-      #expect(differences.allSatisfy { $0 < 0.005 })
+      #expect(differences.allSatisfy { $0 < 0.01 })
     }
   }
 

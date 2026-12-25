@@ -88,9 +88,9 @@ struct DrawnElement: Equatable {
 
   /// `region` is the part of the picture that the element can change.
   ///
-  /// `PixelRegion`. Can be larger than the picture, and is empty if the place is not known. Edges
-  /// are softened, so a pixel changes if its middle is less than half a pixel away, measured along
-  /// the element's own directions.
+  /// `PixelRegion`. Can be larger than the picture, and is empty if the place is not known. An
+  /// element can touch a pixel whose middle is outside of it, so half a pixel is added on all
+  /// sides, measured along the element's own directions.
   var region: PixelRegion {
     let (origin, direction) = (SIMD2<Double>(origin), SIMD2<Double>(direction))
     let (low, high) = (SIMD2<Double>(area.lowHalf), SIMD2<Double>(area.highHalf))

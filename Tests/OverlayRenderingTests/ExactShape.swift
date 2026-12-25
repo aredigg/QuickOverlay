@@ -29,10 +29,12 @@ struct ExactShape {
   /// - Parameters:
   ///   - x: `Int`. The column of the pixel.
   ///   - y: `Int`. The row of the pixel.
-  /// - Returns: `Double`. From 0 to 1. Asks 256 points, or only 25 if they all agree.
+  /// - Returns: `Double`. From 0 to 1. Asks 256 points, or only 25 if they all agree. Some of these
+  ///   are on the border, so a shape that hardly touches the pixel is noticed.
   func coverage(x: Int, y: Int) -> Double {
-    let first = share(x: x, y: y, steps: 5)
-    return first == 0 || first == 1 ? first : share(x: x, y: y, steps: 16)
+    let first = share(x: x, y: y, steps: (0...4).map { Double($0) / 4 })
+    guard first > 0, first < 1 else { return first }
+    return share(x: x, y: y, steps: (0..<16).map { (Double($0) + 0.5) / 16 })
   }
 
   /// `share(x:y:steps:)` tells how many points of a pixel are inside.
@@ -40,21 +42,20 @@ struct ExactShape {
   /// - Parameters:
   ///   - x: `Int`. The column of the pixel.
   ///   - y: `Int`. The row of the pixel.
-  ///   - steps: `Int`. How many points there are in each direction.
+  ///   - steps: `[Double]`. Where the points are in each direction, from 0 to 1.
   /// - Returns: `Double`. From 0 to 1.
-  private func share(x: Int, y: Int, steps: Int) -> Double {
+  private func share(x: Int, y: Int, steps: [Double]) -> Double {
     let size = transform.scale * transform.scale
+    let down = SIMD2(-transform.direction.y, transform.direction.x)
     var count = 0
-    for row in 0..<steps {
-      for column in 0..<steps {
-        let part = (SIMD2(Double(column), Double(row)) + 0.5) / Double(steps)
-        let away = SIMD2(Double(x), Double(y)) + part - transform.offset
-        let down = SIMD2(-transform.direction.y, transform.direction.x)
+    for row in steps {
+      for column in steps {
+        let away = SIMD2(Double(x) + column, Double(y) + row) - transform.offset
         let place = SIMD2(dot(away, transform.direction), dot(away, down)) / size
         if contains(place) { count += 1 }
       }
     }
-    return Double(count) / Double(steps * steps)
+    return Double(count) / Double(steps.count * steps.count)
   }
 
   /// `contains(_:)` tells if a point is inside of the shape.
