@@ -17,6 +17,11 @@ struct MetalParser: CodeParser {
     "const", "constant", "constexpr", "fragment", "inline", "kernel", "static", "vertex",
   ]
 
+  /// `targetWords` holds the modifiers that say something about what a pointer points at.
+  ///
+  /// `Set<String>`. They belong to the type of a pointer or a reference.
+  private static let targetWords: Set<String> = ["const", "constant"]
+
   /// `otherWords` holds the words that start declarations which the project does not use.
   ///
   /// `Set<String>`. They would otherwise be taken for the name of a type.
@@ -131,7 +136,7 @@ struct MetalParser: CodeParser {
     case "struct": readStructure().map { [$0] }
     case "enum": readEnumeration().map { [$0] }
     case let word? where Self.otherWords.contains(word): nil
-    default: readFunctionOrValues(isConstant: modifiers.contains { $0.hasPrefix("const") })
+    default: readFunctionOrValues(with: modifiers)
     }
   }
 
@@ -178,18 +183,21 @@ struct MetalParser: CodeParser {
     return enumeration
   }
 
-  /// `readFunctionOrValues(isConstant:)` reads a function, or one or more values of one type.
+  /// `readFunctionOrValues(with:)` reads a function, or one or more values of one type.
   ///
-  /// - Parameter isConstant: `Bool`. `true` if it can be a constant with settings in parentheses,
-  ///   which looks like a function without a body.
+  /// - Parameter modifiers: `[String]`. The words in front of it. A constant can have settings in
+  ///   parentheses, which look like a function without a body.
   /// - Returns: `[Declaration]?`. `nil` for unknown code, and for a function without a body.
-  private mutating func readFunctionOrValues(isConstant: Bool) -> [Declaration]? {
-    guard let (type, name) = readTypeAndName() else { return nil }
+  private mutating func readFunctionOrValues(with modifiers: [String]) -> [Declaration]? {
+    guard let (target, name) = readTypeAndName() else { return nil }
+    let isPointer = target.hasSuffix("*") || target.hasSuffix("&")
+    let words = isPointer ? modifiers.filter(Self.targetWords.contains) : []
+    let type = (words + [target]).joined(separator: " ")
     if reader.isNext("(") {
       if let function = readFunction(name, returning: type) {
         return [function]
       }
-      guard isConstant else { return nil }
+      guard modifiers.contains(where: { $0.hasPrefix("const") }) else { return nil }
     }
     var values: [Declaration] = []
     var next: CodeReader.Name? = name

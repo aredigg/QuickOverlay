@@ -18,6 +18,8 @@ import Testing
         half4 color [[flat]], other;
         float2 points[3];
         array<texture2d<half, access::read>, 8> pictures [[id(2)]];
+        const device Corner *next;
+        constant float &size;
         float width() const { return points[1].x - points[0].x; }
       };
       enum class Kind : uint { ring = 1, bar, last = (2 + 3) * 4 };
@@ -36,6 +38,8 @@ import Testing
           property other -> half4
           property points -> float2[3]
           property pictures -> array<texture2d<half, access::read>, 8>
+          property next -> const device Corner *
+          property size -> constant float &
           function width() -> float
         enumeration Kind : uint
           enumerationCase ring
@@ -65,6 +69,7 @@ import Testing
       [[kernel]] void count(uint2 place [[thread_position_in_grid]], threadgroup float *sums) { }
       float mixed(float a, thread float2x2 &b, float c = max(1.0, 2.0), float d[2]) { }
       metal::float3 none() { }
+      static inline const device Shape *first(const device Shape *shapes) { return shapes; }
       """
     #expect(
       MetalParser.file(from: code).outline == """
@@ -74,6 +79,7 @@ import Testing
         function count(_:_:) | place: uint2 | sums: threadgroup float *
         function mixed(_:_:_:_:) | a: float | b: thread float2x2 & | c: float | d: float[2] -> float
         function none() -> metal::float3
+        function first(_:) | shapes: const device Shape * -> const device Shape *
         """)
     #expect(MetalParser.file(from: code).unknownCode.isEmpty)
   }
