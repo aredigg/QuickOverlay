@@ -25,7 +25,7 @@ import Testing
     let renderer = try FrameRenderer(on: try await GraphicsProcessor())
     let new = try SavedPicture(
       await renderer.picture(
-        of: sheet.list, size: size, encoding: .encoded(.sRGB, .premultiplied)))
+        of: sheet.list(with: Typesetter()), size: size, encoding: .encoded(.sRGB, .premultiplied)))
     let name = sheet.rawValue
     guard let approved = try SavedPicture(named: name) else {
       Attachment.record(try new.image, named: name + ".png")

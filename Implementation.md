@@ -566,6 +566,8 @@ Items can appear and disappear at chosen times with a fade. Movement follows the
 
 Preview, playback and export use the same code. The only differences are the picture size and the colour space of the destination. A test compares a preview frame with the exported frame.
 
+**The same display list always gives exactly the same picture.** Letters, photos and memory from earlier frames are used again, but they never change a single number. This was tested with everything that can be drawn, in random order and in different sizes, compared with an engine that had not drawn anything before.
+
 A display list becomes a picture in three stages:
 
 1. **Plan.** `DrawingPlan` works out where everything is in pixels, leaves out what nobody would see, and joins neighbours that can be drawn at once. This needs no graphics processor, so tests can read the result.

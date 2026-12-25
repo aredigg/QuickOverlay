@@ -124,7 +124,7 @@ let package = Package(
     ),
     .testTarget(
       name: "PictureTests",
-      dependencies: ["OverlayFoundation", "OverlayModel", "OverlayRendering"],
+      dependencies: ["OverlayFoundation", "OverlayModel", "OverlayRendering", "TestSupport"],
       resources: [.copy("References")],
       swiftSettings: strict
     ),

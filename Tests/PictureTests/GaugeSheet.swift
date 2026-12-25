@@ -20,30 +20,28 @@ enum GaugeSheet: String, CaseIterable, Sendable {
   /// `bars` shows ``BarGauge``.
   case bars
 
-  /// `list` is everything in the picture.
+  /// `list(with:)` returns everything in the picture.
   ///
-  /// `DisplayList`. Fills 1920 × 1080 units. The gauges stand in rows in front of a landscape.
-  ///
+  /// - Parameter typesetter: `Typesetter`. Arranges the texts.
+  /// - Returns: `DisplayList`. Fills 1920 × 1080 units. The gauges stand in rows in front of a
+  ///   landscape.
   /// - Throws: `any Error`. If a scale is refused.
-  var list: DisplayList {
-    get throws {
-      let typesetter = Typesetter()
-      var list = Landscape.list
-      var top = 40.0
-      for row in rows {
-        var left = 40.0
-        for (sample, size) in row {
-          let gauge = style.init(
-            of: try sample.subject, look: .standard, size: size, typesetter: typesetter)
-          let content = gauge.list(for: try sample.reading, with: typesetter)
-          let place = DisplayTransform(offset: [left, top] + size / 2)
-          list.add(.group(DisplayGroup(content, transform: place)))
-          left += size.x + 40
-        }
-        top += (row.map(\.size.y).max() ?? 0) + 40
+  func list(with typesetter: Typesetter) throws -> DisplayList {
+    var list = Landscape.list
+    var top = 40.0
+    for row in rows {
+      var left = 40.0
+      for (sample, size) in row {
+        let gauge = style.init(
+          of: try sample.subject, look: .standard, size: size, typesetter: typesetter)
+        let content = gauge.list(for: try sample.reading, with: typesetter)
+        let place = DisplayTransform(offset: [left, top] + size / 2)
+        list.add(.group(DisplayGroup(content, transform: place)))
+        left += size.x + 40
       }
-      return list
+      top += (row.map(\.size.y).max() ?? 0) + 40
     }
+    return list
   }
 
   /// `style` is the style of all gauges in the picture.
