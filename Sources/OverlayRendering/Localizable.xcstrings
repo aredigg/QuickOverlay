@@ -1,42 +1,150 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "A part of QuickOverlay is missing." : {
-      "comment" : "Title of a message. The app was not copied completely."
+    "missingProgramsAdvice" : {
+      "comment" : "What to do about “A part of QuickOverlay is missing.” Projects are the user's own documents.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the app, and install it again. Your projects are not changed by this."
+          }
+        }
+      }
     },
-    "Close apps that you do not need, or choose a smaller picture." : {
-      "comment" : "What to do about “There is not enough memory to draw the picture.” The size of the picture in pixels is meant."
+    "missingProgramsProblem" : {
+      "comment" : "Title of a message. The app was not copied completely.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A part of QuickOverlay is missing."
+          }
+        }
+      }
     },
-    "Delete the app, and install it again. Your projects are not changed by this." : {
-      "comment" : "What to do about “A part of QuickOverlay is missing.” Projects are the user's own documents."
+    "missingProgramsReason" : {
+      "comment" : "The reason behind “A part of QuickOverlay is missing.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The programs for the graphics processor cannot be loaded. The app was probably not copied completely."
+          }
+        }
+      }
     },
-    "QuickOverlay needs a graphics processor with Metal 4. Virtual machines often do not have one." : {
-      "comment" : "The reason behind “The overlay cannot be drawn here.” Metal 4 is Apple's name for a technology."
+    "noGraphicsProcessorAdvice" : {
+      "comment" : "What to do about “The overlay cannot be drawn here.” Directly means: not in a virtual machine.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the app directly on a Mac with an Apple chip."
+          }
+        }
+      }
     },
-    "The graphics processor was stopped by the system. This can happen when it is very busy." : {
-      "comment" : "The reason behind “The picture was not finished.”"
+    "noGraphicsProcessorProblem" : {
+      "comment" : "Title of a message. “Here” is the computer that the app runs on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The overlay cannot be drawn here."
+          }
+        }
+      }
     },
-    "The overlay cannot be drawn here." : {
-      "comment" : "Title of a message. “Here” is the computer that the app runs on."
+    "noGraphicsProcessorReason" : {
+      "comment" : "The reason behind “The overlay cannot be drawn here.” Metal 4 is Apple's name for a technology.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay needs a graphics processor with Metal 4. Virtual machines often do not have one."
+          }
+        }
+      }
     },
-    "The picture is very large, or other apps use most of the memory." : {
-      "comment" : "The reason behind “There is not enough memory to draw the picture.”"
+    "outOfMemoryAdvice" : {
+      "comment" : "What to do about “There is not enough memory to draw the picture.” The size of the picture in pixels is meant.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close apps that you do not need, or choose a smaller picture."
+          }
+        }
+      }
     },
-    "The picture was not finished." : {
-      "comment" : "Title of a message about one picture of a video."
+    "outOfMemoryProblem" : {
+      "comment" : "Title of a message about one picture of a video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is not enough memory to draw the picture."
+          }
+        }
+      }
     },
-    "The programs for the graphics processor cannot be loaded. The app was probably not copied completely." : {
-      "comment" : "The reason behind “A part of QuickOverlay is missing.”"
+    "outOfMemoryReason" : {
+      "comment" : "The reason behind “There is not enough memory to draw the picture.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The picture is very large, or other apps use most of the memory."
+          }
+        }
+      }
     },
-    "There is not enough memory to draw the picture." : {
-      "comment" : "Title of a message about one picture of a video."
+    "pictureInterruptedAdvice" : {
+      "comment" : "What to do about “The picture was not finished.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again. If this happens often, restart the Mac."
+          }
+        }
+      }
     },
-    "Try again. If this happens often, restart the Mac." : {
-      "comment" : "What to do about “The picture was not finished.”"
+    "pictureInterruptedProblem" : {
+      "comment" : "Title of a message about one picture of a video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The picture was not finished."
+          }
+        }
+      }
     },
-    "Use the app directly on a Mac with an Apple chip." : {
-      "comment" : "What to do about “The overlay cannot be drawn here.” Directly means: not in a virtual machine."
+    "pictureInterruptedReason" : {
+      "comment" : "The reason behind “The picture was not finished.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The graphics processor was stopped by the system. This can happen when it is very busy."
+          }
+        }
+      }
     }
   },
-  "version" : "1.0"
+  "version" : "1.1"
 }

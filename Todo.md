@@ -119,7 +119,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 
 ## Phase 4: First app
 
-- ☐ ☐ ☐ **4.1** Prepare all text for translation, with English first. (D8)
+- ☑ ☑ ☑ **4.1** Prepare all text for translation, with English first. (D8)
 - ☐ ☐ ☐ **4.2** Build the main window and the menu bar.
 - ☐ ☐ ☐ **4.3** Open, save and automatically save projects in the background.
 - ☐ ☐ ☐ **4.4** Find videos again after they are moved.

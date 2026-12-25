@@ -1,24 +1,78 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Choose a video in one of these formats." : {
-      "comment" : "What to do about “This is not an MP4 or MOV file.” The formats are MP4 and MOV."
+    "notAMovieAdvice" : {
+      "comment" : "What to do about “This is not an MP4 or MOV file.” The formats are MP4 and MOV.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a video in one of these formats."
+          }
+        }
+      }
     },
-    "The content is something else, whatever the name of the file says." : {
-      "comment" : "The reason behind “This is not an MP4 or MOV file.”"
+    "notAMovieProblem" : {
+      "comment" : "Title of a message about a file that should be a video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not an MP4 or MOV file."
+          }
+        }
+      }
     },
-    "The index is missing. It tells where the pictures and the data are, and is written last. Another app may still be writing the file, or the camera lost power." : {
-      "comment" : "The reason behind “The recording is not finished.”"
+    "notAMovieReason" : {
+      "comment" : "The reason behind “This is not an MP4 or MOV file.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The content is something else, whatever the name of the file says."
+          }
+        }
+      }
     },
-    "The recording is not finished." : {
-      "comment" : "Title of a message about a video file."
+    "recordingUnfinishedAdvice" : {
+      "comment" : "What to do about “The recording is not finished.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait until the file is complete, and then open it again. If the camera lost power, put the memory card back in it, and turn it on. Many cameras then repair the recording."
+          }
+        }
+      }
     },
-    "This is not an MP4 or MOV file." : {
-      "comment" : "Title of a message about a file that should be a video."
+    "recordingUnfinishedProblem" : {
+      "comment" : "Title of a message about a video file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recording is not finished."
+          }
+        }
+      }
     },
-    "Wait until the file is complete, and then open it again. If the camera lost power, put the memory card back in it, and turn it on. Many cameras then repair the recording." : {
-      "comment" : "What to do about “The recording is not finished.”"
+    "recordingUnfinishedReason" : {
+      "comment" : "The reason behind “The recording is not finished.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The index is missing. It tells where the pictures and the data are, and is written last. Another app may still be writing the file, or the camera lost power."
+          }
+        }
+      }
     }
   },
-  "version" : "1.0"
+  "version" : "1.1"
 }

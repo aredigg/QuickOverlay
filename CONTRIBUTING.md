@@ -66,6 +66,7 @@ All changes start from `development`. You need a Mac with macOS 27 and Xcode 27,
 | No comments inside code | Make the code clearer, or explain it in the documentation above |
 | No shortcuts | No silenced warnings, forced unwraps, `try!` or `@unchecked Sendable` |
 | Clear errors | Every error says what happened, why, and what can be done |
+| Ready for translation | No text for the user stands in the code. See [Texts](#texts). |
 | Replaceable | Objects receive files, the internet and the time through protocols, so that tests can replace them |
 | Fast | The faster solution is chosen, even if it is harder. Show your measurement. |
 | Only what is needed | Code that nothing uses is removed |
@@ -160,6 +161,16 @@ Apple's formatter takes care of spaces and line breaks:
 ```sh
 xcrun swift-format format --in-place --recursive App Sources Tests Package.swift
 ```
+
+### Texts
+
+The app is written in English first. More languages follow, so everything that the user reads stands in the file `Localizable.xcstrings` of its module. Open it in Xcode to add a text:
+
+1. Give it a name such as `openMedia`. Code uses the text as `.openMedia`, for example in `Button(.openMedia)`. If the name is wrong, the code does not compile.
+2. Write the English text. A value in it gets a name too: `%1$(count)lld videos` becomes `.videosFound(count: 3)`.
+3. Write a comment for translators. They do not see the app, so say where the text stands, and what its values are.
+
+Names that are the same in every language are written as `Text(verbatim: "QuickOverlay")`.
 
 ## Checks
 

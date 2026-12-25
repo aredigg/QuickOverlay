@@ -40,28 +40,19 @@ public enum RenderingError: ExplainedError, Equatable {
     switch self {
     case .noGraphicsProcessor:
       ErrorExplanation(
-        problem: "The overlay cannot be drawn here.",
-        reason:
-          "QuickOverlay needs a graphics processor with Metal 4. Virtual machines often do not have one.",
-        advice: "Use the app directly on a Mac with an Apple chip.", bundle: #bundle)
+        problem: .noGraphicsProcessorProblem, reason: .noGraphicsProcessorReason,
+        advice: .noGraphicsProcessorAdvice)
     case .missingPrograms:
       ErrorExplanation(
-        problem: "A part of QuickOverlay is missing.",
-        reason:
-          "The programs for the graphics processor cannot be loaded. The app was probably not copied completely.",
-        advice: "Delete the app, and install it again. Your projects are not changed by this.",
-        bundle: #bundle)
+        problem: .missingProgramsProblem, reason: .missingProgramsReason,
+        advice: .missingProgramsAdvice)
     case .outOfMemory:
       ErrorExplanation(
-        problem: "There is not enough memory to draw the picture.",
-        reason: "The picture is very large, or other apps use most of the memory.",
-        advice: "Close apps that you do not need, or choose a smaller picture.", bundle: #bundle)
+        problem: .outOfMemoryProblem, reason: .outOfMemoryReason, advice: .outOfMemoryAdvice)
     case .interrupted:
       ErrorExplanation(
-        problem: "The picture was not finished.",
-        reason:
-          "The graphics processor was stopped by the system. This can happen when it is very busy.",
-        advice: "Try again. If this happens often, restart the Mac.", bundle: #bundle)
+        problem: .pictureInterruptedProblem, reason: .pictureInterruptedReason,
+        advice: .pictureInterruptedAdvice)
     }
   }
 }

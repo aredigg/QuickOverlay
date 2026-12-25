@@ -15,7 +15,8 @@ import Testing
   @Test func filesInAllFoldersAreRead() async throws {
     let files = [
       "Todo.md": "# Todo", "Package.swift": "let a = 1", "Sources/A/Inner/B.swift": "let b = 1",
-      "App.xcodeproj/project.pbxproj": "{ }", "Vendor/lib.a": "compiled",
+      "Sources/A/C.xcstrings": "{}", "App.xcodeproj/project.pbxproj": "{ }",
+      "Vendor/lib.a": "compiled",
       ".build/C.swift": "let c = 1", ".hidden.swift": "let d = 1",
       "DerivedData/E.swift": "let e = 1",
     ]
@@ -24,7 +25,8 @@ import Testing
       #expect(
         project.files.map { "\($0.path): \($0.text)" } == [
           "App.xcodeproj/project.pbxproj: { }", "Package.swift: let a = 1",
-          "Sources/A/Inner/B.swift: let b = 1", "Todo.md: # Todo", "Vendor/lib.a: ",
+          "Sources/A/C.xcstrings: {}", "Sources/A/Inner/B.swift: let b = 1", "Todo.md: # Todo",
+          "Vendor/lib.a: ",
         ])
     }
   }

@@ -32,17 +32,11 @@ public enum MovieError: ExplainedError, Equatable {
       error.explanation
     case .unfinished:
       ErrorExplanation(
-        problem: "The recording is not finished.",
-        reason:
-          "The index is missing. It tells where the pictures and the data are, and is written last. Another app may still be writing the file, or the camera lost power.",
-        advice:
-          "Wait until the file is complete, and then open it again. If the camera lost power, put the memory card back in it, and turn it on. Many cameras then repair the recording.",
-        bundle: #bundle)
+        problem: .recordingUnfinishedProblem, reason: .recordingUnfinishedReason,
+        advice: .recordingUnfinishedAdvice)
     case .notAMovie:
       ErrorExplanation(
-        problem: "This is not an MP4 or MOV file.",
-        reason: "The content is something else, whatever the name of the file says.",
-        advice: "Choose a video in one of these formats.", bundle: #bundle)
+        problem: .notAMovieProblem, reason: .notAMovieReason, advice: .notAMovieAdvice)
     }
   }
 }

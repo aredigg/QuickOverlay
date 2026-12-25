@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 25 December 2026. Phases 0 to 3 are done. No question is open.
+**Status:** 25 December 2026. Phases 0 to 3 are done, and phase 4 has begun. No question is open.
 
 **Contents**
 
@@ -830,7 +830,7 @@ Every command is in the menu bar. The standard keys are used: Space for play, J 
 - VoiceOver can read, select, move and resize every item on the picture.
 - Everything works by keyboard alone.
 - Reduced motion, increased contrast and light and dark appearance are respected.
-- All text is prepared for translation from the start. English comes first, and more languages later. Numbers, dates and units follow the Mac's region.
+- All text is prepared for translation from the start. English comes first, and more languages later. Numbers, dates and units follow the Mac's region. No text for the user stands in the code: each one has a name in the text catalogue of its module, so the compiler finds texts that are missing, and `ProjectChecks` finds those that nobody can translate or that nothing uses. [CONTRIBUTING.md](CONTRIBUTING.md#texts) explains how to add one.
 
 ### 16.9 Messages
 

@@ -39,33 +39,26 @@ public enum WebError: ExplainedError, Equatable {
     switch self {
     case .offline:
       ErrorExplanation(
-        problem: "There is no internet connection.",
-        reason: "This Mac is not connected to a network, or may not use it now.",
-        advice: "Check the connection, and then try again.", bundle: #bundle)
+        problem: .internetOfflineProblem, reason: .internetOfflineReason,
+        advice: .internetOfflineAdvice)
     case .unreachable:
       ErrorExplanation(
-        problem: "The server does not respond.",
-        reason: "It may be out of order, or the connection may be too slow.",
-        advice: "Try again later.", bundle: #bundle)
+        problem: .serverUnreachableProblem, reason: .serverUnreachableReason,
+        advice: .serverUnreachableAdvice)
     case .insecure:
       ErrorExplanation(
-        problem: "The connection is not secure.",
-        reason: "Others could read or change what is sent, so QuickOverlay did not continue.",
-        advice:
-          "Use an address that starts with https, and check that the date of this Mac is right.",
-        bundle: #bundle)
+        problem: .connectionInsecureProblem, reason: .connectionInsecureReason,
+        advice: .connectionInsecureAdvice)
     case .cancelled:
       nil
     case .rejected(let status):
       ErrorExplanation(
-        problem: "The server did not deliver.",
-        reason: "It answered with the code \(String(status)).",
-        advice: "Check the address, or try again later.", bundle: #bundle)
+        problem: .serverRejectedProblem, reason: .serverRejectedReason(code: String(status)),
+        advice: .serverRejectedAdvice)
     case .failed(let code):
       ErrorExplanation(
-        problem: "The download failed.",
-        reason: "macOS reports the code \(String(code.rawValue)).",
-        advice: "Try again later.", bundle: #bundle)
+        problem: .downloadFailedProblem, reason: .downloadFailedReason(code: String(code.rawValue)),
+        advice: .downloadFailedAdvice)
     }
   }
 

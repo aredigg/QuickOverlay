@@ -16,7 +16,7 @@ struct AboutCommand: Commands {
   /// `some Commands`. One menu item.
   var body: some Commands {
     CommandGroup(replacing: .appInfo) {
-      Button("About QuickOverlay") {
+      Button(.about) {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
         let stage = Self.stage(of: version as? String ?? "")
         NSApplication.shared.orderFrontStandardAboutPanel(
@@ -30,6 +30,6 @@ struct AboutCommand: Commands {
   /// - Parameter version: `String`. The version of the app, such as `0.1.1`.
   /// - Returns: `String?`. A short text, or `nil` for a finished version.
   static func stage(of version: String) -> String? {
-    version.hasPrefix("0.") ? String(localized: "Pre-release") : nil
+    version.hasPrefix("0.") ? String(localized: .preRelease) : nil
   }
 }

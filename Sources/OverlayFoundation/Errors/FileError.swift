@@ -44,41 +44,26 @@ public enum FileError: ExplainedError, Equatable {
     switch self {
     case .missing:
       ErrorExplanation(
-        problem: "The file was not found.",
-        reason: "It was moved or deleted, or its disk is not connected.",
-        advice: "Connect the disk, or choose the file again.", bundle: #bundle)
+        problem: .fileMissingProblem, reason: .fileMissingReason, advice: .fileMissingAdvice)
     case .forbidden:
       ErrorExplanation(
-        problem: "The file cannot be opened.",
-        reason: "This Mac does not allow QuickOverlay to read it.",
-        advice:
-          "Choose the file again. If that does not help, change its permissions in the Finder.",
-        bundle: #bundle)
+        problem: .fileForbiddenProblem, reason: .fileForbiddenReason, advice: .fileForbiddenAdvice)
     case .notAFile:
-      ErrorExplanation(
-        problem: "This is not a file.",
-        reason:
-          "It is a folder, an internet address or something else that has no content to read.",
-        advice: "Choose a video or a data file.", bundle: #bundle)
+      ErrorExplanation(problem: .notAFileProblem, reason: .notAFileReason, advice: .notAFileAdvice)
     case .incomplete:
       ErrorExplanation(
-        problem: "The file is incomplete.",
-        reason: "It ends too early. Copying may have stopped, or the camera may have lost power.",
-        advice: "Copy the file from the camera or the memory card again.", bundle: #bundle)
+        problem: .fileIncompleteProblem, reason: .fileIncompleteReason,
+        advice: .fileIncompleteAdvice)
     case .damaged(let position):
       ErrorExplanation(
-        problem: "The file is damaged.",
-        reason: "The content at byte \(String(position)) does not fit with the rest.",
-        advice:
-          "Copy or download the file again. If that does not help, the original is damaged too.",
-        bundle: #bundle)
+        problem: .fileDamagedProblem, reason: .fileDamagedReason(position: String(position)),
+        advice: .fileDamagedAdvice)
     case .cancelled:
       nil
     case .unreadable(let code):
       ErrorExplanation(
-        problem: "The file cannot be read.",
-        reason: "The disk does not respond. macOS reports: \(code.description).",
-        advice: "Check that the disk is connected, and then try again.", bundle: #bundle)
+        problem: .fileUnreadableProblem, reason: .fileUnreadableReason(report: code.description),
+        advice: .fileUnreadableAdvice)
     }
   }
 

@@ -18,11 +18,7 @@ public struct NoVideoView: View {
   /// `some View`. Placed in the middle of the space it is given.
   public var body: some View {
     ContentUnavailableView {
-      Label {
-        Text("No Video", bundle: #bundle)
-      } icon: {
-        Image(systemName: "video")
-      }
+      Label(.noVideo, systemImage: "video")
     }
   }
 }

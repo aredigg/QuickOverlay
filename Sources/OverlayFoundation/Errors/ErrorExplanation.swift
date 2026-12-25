@@ -27,19 +27,18 @@ public struct ErrorExplanation: Equatable, Sendable {
   /// is more to say.
   public let advice: LocalizedStringResource
 
-  /// `init(problem:reason:advice:bundle:)` puts a message together.
+  /// `init(problem:reason:advice:)` puts a message together.
   ///
   /// - Parameters:
-  ///   - problem: `String.LocalizationValue`. What happened.
-  ///   - reason: `String.LocalizationValue`. Why it happened.
-  ///   - advice: `String.LocalizationValue`. What the user can do.
-  ///   - bundle: `Bundle`. Where the translations are. Write `#bundle` for those of the module.
+  ///   - problem: `LocalizedStringResource`. What happened.
+  ///   - reason: `LocalizedStringResource`. Why it happened.
+  ///   - advice: `LocalizedStringResource`. What the user can do.
   public init(
-    problem: String.LocalizationValue, reason: String.LocalizationValue,
-    advice: String.LocalizationValue, bundle: Bundle
+    problem: LocalizedStringResource, reason: LocalizedStringResource,
+    advice: LocalizedStringResource
   ) {
-    self.problem = LocalizedStringResource(problem, bundle: bundle)
-    self.reason = LocalizedStringResource(reason, bundle: bundle)
-    self.advice = LocalizedStringResource(advice, bundle: bundle)
+    self.problem = problem
+    self.reason = reason
+    self.advice = advice
   }
 }

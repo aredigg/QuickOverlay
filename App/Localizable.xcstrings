@@ -1,12 +1,30 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "About QuickOverlay" : {
-      "comment" : "The first item in the app menu. Opens a window with the version."
+    "about" : {
+      "comment" : "The first item in the app menu. Opens a window with the version.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About QuickOverlay"
+          }
+        }
+      }
     },
-    "Pre-release" : {
-      "comment" : "Shown behind the version number as long as the app is not finished."
+    "preRelease" : {
+      "comment" : "Shown behind the version number as long as the app is not finished.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pre-release"
+          }
+        }
+      }
     }
   },
-  "version" : "1.0"
+  "version" : "1.1"
 }

@@ -21,6 +21,7 @@ All rules for code apply to Swift and to Metal. The program writes one line for 
 | ``DependencyRule`` | Packages, scripts and libraries from others, and frameworks in the wrong module |
 | ``SystemAccessRule`` | Code that reaches files, the internet or the time without the protocols that tests can replace |
 | ``ErrorRule`` | Errors without a message for the user, and public functions that do not say which errors they have |
+| ``TranslationRule`` | Texts for the user that are written in the code, and texts in a catalog that translators would not understand or that nothing uses |
 | ``UnusedDeclarationRule`` | Declarations that nothing uses, or that only tests use |
 | ``WorkListRule`` | Marks in `Todo.md` that are missing or in the wrong order |
 | ``VersionRule`` | A version that does not follow the phase in `Todo.md` |
@@ -35,6 +36,7 @@ Create a type that follows ``ProjectRule``, write its tests, and add it to the l
 - Metal code is read by another one. It knows structures, enumerations, constants and functions. Macros, templates and conditions are reported, because they could hide other code.
 - Unused code is found by name only. If two declarations share a name, use of one also protects the other.
 - Errors thrown when a property is read are not checked.
+- Texts for the user are recognized by their form. In the interface, this is almost every literal with words. In other modules, it is every complete sentence, because they also hold names from cameras.
 - Direct access to files, the internet and the time is found by the names of the usual types. Apple's own frameworks, such as AVFoundation, open files themselves.
 - A Metal function that starts a stage, such as `fragment`, counts as used if its name stands alone in a text. That is how Swift asks for it.
 

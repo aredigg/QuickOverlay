@@ -1,156 +1,618 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%" : {
-      "comment" : "Unit: percent. Shown next to a number."
+    "connectionInsecureAdvice" : {
+      "comment" : "What to do about “The connection is not secure.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use an address that starts with https, and check that the date of this Mac is right."
+          }
+        }
+      }
     },
-    "°" : {
-      "comment" : "Unit: degrees of an angle. Shown next to a number."
+    "connectionInsecureProblem" : {
+      "comment" : "Title of a message about maps from the internet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection is not secure."
+          }
+        }
+      }
     },
-    "°/s" : {
-      "comment" : "Unit: degrees per second. Shown next to a number."
+    "connectionInsecureReason" : {
+      "comment" : "The reason behind “The connection is not secure.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Others could read or change what is sent, so QuickOverlay did not continue."
+          }
+        }
+      }
     },
-    "bpm" : {
-      "comment" : "Unit: heartbeats per minute. Shown next to a number."
+    "downloadFailedAdvice" : {
+      "comment" : "What to do about “The download failed.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again later."
+          }
+        }
+      }
     },
-    "br/min" : {
-      "comment" : "Unit: breaths per minute. Shown next to a number."
+    "downloadFailedProblem" : {
+      "comment" : "Title of a message about maps from the internet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The download failed."
+          }
+        }
+      }
     },
-    "Check that the disk is connected, and then try again." : {
-      "comment" : "What to do about “The file cannot be read.”"
+    "downloadFailedReason" : {
+      "comment" : "The reason behind “The download failed.” The value is a number such as -1016.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS reports the code %1$(code)@."
+          }
+        }
+      }
     },
-    "Check the address, or try again later." : {
-      "comment" : "What to do about “The server did not deliver.”"
+    "fileDamagedAdvice" : {
+      "comment" : "What to do about “The file is damaged.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy or download the file again. If that does not help, the original is damaged too."
+          }
+        }
+      }
     },
-    "Check the connection, and then try again." : {
-      "comment" : "What to do about “There is no internet connection.”"
+    "fileDamagedProblem" : {
+      "comment" : "Title of a message about a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is damaged."
+          }
+        }
+      }
     },
-    "Choose a video or a data file." : {
-      "comment" : "What to do about “This is not a file.”"
+    "fileDamagedReason" : {
+      "comment" : "The reason behind “The file is damaged.” The value is a number such as 1205.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The content at byte %1$(position)@ does not fit with the rest."
+          }
+        }
+      }
     },
-    "Choose the file again. If that does not help, change its permissions in the Finder." : {
-      "comment" : "What to do about “The file cannot be opened.”"
+    "fileForbiddenAdvice" : {
+      "comment" : "What to do about “The file cannot be opened.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the file again. If that does not help, change its permissions in the Finder."
+          }
+        }
+      }
     },
-    "Connect the disk, or choose the file again." : {
-      "comment" : "What to do about “The file was not found.”"
+    "fileForbiddenProblem" : {
+      "comment" : "Title of a message about a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file cannot be opened."
+          }
+        }
+      }
     },
-    "Copy or download the file again. If that does not help, the original is damaged too." : {
-      "comment" : "What to do about “The file is damaged.”"
+    "fileForbiddenReason" : {
+      "comment" : "The reason behind “The file cannot be opened.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac does not allow QuickOverlay to read it."
+          }
+        }
+      }
     },
-    "Copy the file from the camera or the memory card again." : {
-      "comment" : "What to do about “The file is incomplete.”"
+    "fileIncompleteAdvice" : {
+      "comment" : "What to do about “The file is incomplete.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the file from the camera or the memory card again."
+          }
+        }
+      }
     },
-    "dB" : {
-      "comment" : "Unit: decibels. Shown next to a number."
+    "fileIncompleteProblem" : {
+      "comment" : "Title of a message about a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is incomplete."
+          }
+        }
+      }
     },
-    "EV" : {
-      "comment" : "Unit: steps of exposure in a camera. Shown next to a number."
+    "fileIncompleteReason" : {
+      "comment" : "The reason behind “The file is incomplete.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It ends too early. Copying may have stopped, or the camera may have lost power."
+          }
+        }
+      }
     },
-    "ft/min" : {
-      "comment" : "Unit: feet per minute, for climbing. Shown next to a number."
+    "fileMissingAdvice" : {
+      "comment" : "What to do about “The file was not found.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect the disk, or choose the file again."
+          }
+        }
+      }
     },
-    "hp" : {
-      "comment" : "Unit: mechanical horsepower, 745.7 watts. Must differ from the text for metric horsepower."
+    "fileMissingProblem" : {
+      "comment" : "Title of a message about a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file was not found."
+          }
+        }
+      }
     },
-    "It answered with the code %@." : {
-      "comment" : "The reason behind “The server did not deliver.” “It” is the server. The value is a number such as 404."
+    "fileMissingReason" : {
+      "comment" : "The reason behind “The file was not found.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was moved or deleted, or its disk is not connected."
+          }
+        }
+      }
     },
-    "It ends too early. Copying may have stopped, or the camera may have lost power." : {
-      "comment" : "The reason behind “The file is incomplete.”"
+    "fileUnreadableAdvice" : {
+      "comment" : "What to do about “The file cannot be read.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that the disk is connected, and then try again."
+          }
+        }
+      }
     },
-    "It is a folder, an internet address or something else that has no content to read." : {
-      "comment" : "The reason behind “This is not a file.”"
+    "fileUnreadableProblem" : {
+      "comment" : "Title of a message about a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file cannot be read."
+          }
+        }
+      }
     },
-    "It may be out of order, or the connection may be too slow." : {
-      "comment" : "The reason behind “The server does not respond.” “It” is the server."
+    "fileUnreadableReason" : {
+      "comment" : "The reason behind “The file cannot be read.” The value is a short English text from macOS, such as “Input/output error”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The disk does not respond. macOS reports: %1$(report)@."
+          }
+        }
+      }
     },
-    "It was moved or deleted, or its disk is not connected." : {
-      "comment" : "The reason behind “The file was not found.”"
+    "internetOfflineAdvice" : {
+      "comment" : "What to do about “There is no internet connection.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the connection, and then try again."
+          }
+        }
+      }
     },
-    "m/h" : {
-      "comment" : "Unit: meters per hour, for climbing. Shown next to a number."
+    "internetOfflineProblem" : {
+      "comment" : "Title of a message about maps from the internet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no internet connection."
+          }
+        }
+      }
     },
-    "macOS reports the code %@." : {
-      "comment" : "The reason behind “The download failed.” The value is a number such as -1016."
+    "internetOfflineReason" : {
+      "comment" : "The reason behind “There is no internet connection.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac is not connected to a network, or may not use it now."
+          }
+        }
+      }
     },
-    "min/km" : {
-      "comment" : "Unit: minutes per kilometer. Shown next to a time such as 4:10."
+    "notAFileAdvice" : {
+      "comment" : "What to do about “This is not a file.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a video or a data file."
+          }
+        }
+      }
     },
-    "min/mi" : {
-      "comment" : "Unit: minutes per mile. Shown next to a time such as 6:42."
+    "notAFileProblem" : {
+      "comment" : "Title of a message about something that was opened as a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a file."
+          }
+        }
+      }
     },
-    "Others could read or change what is sent, so QuickOverlay did not continue." : {
-      "comment" : "The reason behind “The connection is not secure.”"
+    "notAFileReason" : {
+      "comment" : "The reason behind “This is not a file.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is a folder, an internet address or something else that has no content to read."
+          }
+        }
+      }
     },
-    "PS" : {
-      "comment" : "Unit: metric horsepower, 735.5 watts. Must differ from the text for mechanical horsepower."
+    "serverRejectedAdvice" : {
+      "comment" : "What to do about “The server did not deliver.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the address, or try again later."
+          }
+        }
+      }
     },
-    "rpm" : {
-      "comment" : "Unit: turns per minute, for engines and pedals. Shown next to a number."
+    "serverRejectedProblem" : {
+      "comment" : "Title of a message about maps from the internet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server did not deliver."
+          }
+        }
+      }
     },
-    "s" : {
-      "comment" : "Unit: seconds. Shown next to an exposure time such as 1/250."
+    "serverRejectedReason" : {
+      "comment" : "The reason behind “The server did not deliver.” “It” is the server. The value is a number such as 404.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It answered with the code %1$(code)@."
+          }
+        }
+      }
     },
-    "spm" : {
-      "comment" : "Unit: steps per minute. Shown next to a number."
+    "serverUnreachableAdvice" : {
+      "comment" : "What to do about “The server does not respond.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again later."
+          }
+        }
+      }
     },
-    "The connection is not secure." : {
-      "comment" : "Title of a message about maps from the internet."
+    "serverUnreachableProblem" : {
+      "comment" : "Title of a message about maps from the internet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server does not respond."
+          }
+        }
+      }
     },
-    "The content at byte %@ does not fit with the rest." : {
-      "comment" : "The reason behind “The file is damaged.” The value is a number such as 1205."
+    "serverUnreachableReason" : {
+      "comment" : "The reason behind “The server does not respond.” “It” is the server.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It may be out of order, or the connection may be too slow."
+          }
+        }
+      }
     },
-    "The disk does not respond. macOS reports: %@." : {
-      "comment" : "The reason behind “The file cannot be read.” The value is a short English text from macOS, such as “Input/output error”."
+    "unitBeatsPerMinute" : {
+      "comment" : "Unit: heartbeats per minute. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bpm"
+          }
+        }
+      }
     },
-    "The download failed." : {
-      "comment" : "Title of a message about maps from the internet."
+    "unitBreathsPerMinute" : {
+      "comment" : "Unit: breaths per minute. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "br/min"
+          }
+        }
+      }
     },
-    "The file cannot be opened." : {
-      "comment" : "Title of a message about a file."
+    "unitDecibels" : {
+      "comment" : "Unit: decibels. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dB"
+          }
+        }
+      }
     },
-    "The file cannot be read." : {
-      "comment" : "Title of a message about a file."
+    "unitDegrees" : {
+      "comment" : "Unit: degrees of an angle. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "°"
+          }
+        }
+      }
     },
-    "The file is damaged." : {
-      "comment" : "Title of a message about a file."
+    "unitDegreesPerSecond" : {
+      "comment" : "Unit: degrees per second. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "°/s"
+          }
+        }
+      }
     },
-    "The file is incomplete." : {
-      "comment" : "Title of a message about a file."
+    "unitExposureSteps" : {
+      "comment" : "Unit: steps of exposure in a camera. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EV"
+          }
+        }
+      }
     },
-    "The file was not found." : {
-      "comment" : "Title of a message about a file."
+    "unitFeetPerMinute" : {
+      "comment" : "Unit: feet per minute, for climbing. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ft/min"
+          }
+        }
+      }
     },
-    "The server did not deliver." : {
-      "comment" : "Title of a message about maps from the internet."
+    "unitHorsepower" : {
+      "comment" : "Unit: mechanical horsepower, 745.7 watts. Must differ from the text for metric horsepower.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hp"
+          }
+        }
+      }
     },
-    "The server does not respond." : {
-      "comment" : "Title of a message about maps from the internet."
+    "unitMetersPerHour" : {
+      "comment" : "Unit: meters per hour, for climbing. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "m/h"
+          }
+        }
+      }
     },
-    "There is no internet connection." : {
-      "comment" : "Title of a message about maps from the internet."
+    "unitMetricHorsepower" : {
+      "comment" : "Unit: metric horsepower, 735.5 watts. Must differ from the text for mechanical horsepower.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PS"
+          }
+        }
+      }
     },
-    "This is not a file." : {
-      "comment" : "Title of a message about something that was opened as a file."
+    "unitMicroteslas" : {
+      "comment" : "Unit: microteslas, for magnetic fields. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "µT"
+          }
+        }
+      }
     },
-    "This Mac does not allow QuickOverlay to read it." : {
-      "comment" : "The reason behind “The file cannot be opened.”"
+    "unitMinutesPerKilometer" : {
+      "comment" : "Unit: minutes per kilometer. Shown next to a time such as 4:10.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "min/km"
+          }
+        }
+      }
     },
-    "This Mac is not connected to a network, or may not use it now." : {
-      "comment" : "The reason behind “There is no internet connection.”"
+    "unitMinutesPerMile" : {
+      "comment" : "Unit: minutes per mile. Shown next to a time such as 6:42.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "min/mi"
+          }
+        }
+      }
     },
-    "Try again later." : {
-      "comment" : "What to do about “The server does not respond.” and “The download failed.”"
+    "unitPercent" : {
+      "comment" : "Unit: percent. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%"
+          }
+        }
+      }
     },
-    "Use an address that starts with https, and check that the date of this Mac is right." : {
-      "comment" : "What to do about “The connection is not secure.”"
+    "unitRevolutionsPerMinute" : {
+      "comment" : "Unit: turns per minute, for engines and pedals. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rpm"
+          }
+        }
+      }
     },
-    "W/kg" : {
-      "comment" : "Unit: watts per kilogram of body weight. Shown next to a number."
+    "unitSeconds" : {
+      "comment" : "Unit: seconds. Shown next to an exposure time such as 1/250.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "s"
+          }
+        }
+      }
     },
-    "µT" : {
-      "comment" : "Unit: microteslas, for magnetic fields. Shown next to a number."
+    "unitStepsPerMinute" : {
+      "comment" : "Unit: steps per minute. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "spm"
+          }
+        }
+      }
+    },
+    "unitWattsPerKilogram" : {
+      "comment" : "Unit: watts per kilogram of body weight. Shown next to a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W/kg"
+          }
+        }
+      }
     }
   },
-  "version" : "1.0"
+  "version" : "1.1"
 }

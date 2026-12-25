@@ -1,9 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "No Video" : {
-      "comment" : "Shown in the middle of the window while no video is open."
+    "noVideo" : {
+      "comment" : "Shown in the middle of the window while no video is open.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Video"
+          }
+        }
+      }
     }
   },
-  "version" : "1.0"
+  "version" : "1.1"
 }
