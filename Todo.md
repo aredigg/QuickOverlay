@@ -113,7 +113,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **3.13** Build picture tests with a small tolerance and a clear way to approve references.
 - ☑ ☑ ☑ **3.14** Confirm that the same input always gives the same picture. (V1)
 - ☑ ☑ ☑ **3.15** Measure the drawing time for twelve items in 3840×2160.
-- ☑ ☐ ☐ **3.16** Get your approval of the pictures.
+- ☑ ☑ ☑ **3.16** Get your approval of the pictures.
 - ☑ ☑ ☑ **3.17** Draw pictures with their own colours, and emoji in texts.
 - ☑ ☑ ☑ **3.18** Make `ProjectChecks` read the full type of pointers in Metal code.
 
@@ -136,6 +136,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **4.15** Measure start-up time, opening time and memory.
 - ☐ ☐ ☐ **4.16** Try large real recordings.
 - ☐ ☐ ☐ **4.17** Allow thousands of open files, because a Mac app may normally keep only 256 open.
+- ☐ ☐ ☐ **4.18** Get your wishes for the interface, now that there is an app to try. (D13)
 
 ## Phase 5: Fields, library and picture
 
@@ -165,6 +166,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **5.24** Make everything on the picture work with VoiceOver and keyboard.
 - ☐ ☐ ☐ **5.25** Test the main tasks from start to finish.
 - ☐ ☐ ☐ **5.26** Compare every screen with Apple's guidelines.
+- ☐ ☐ ☐ **5.27** Choose the accent colour, and dark or light panels. (L12, D12)
 
 ## Phase 6: Export
 
@@ -317,6 +319,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **10.34** Confirm that text never overlaps or leaves its item.
 - ☐ ☐ ☐ **10.35** Get your approval of each class.
 - ☐ ☐ ☐ **10.36** Mirror gauges for languages that are written from right to left.
+- ☐ ☐ ☐ **10.37** Build variants of the gauges that look like real instruments. (L13, D12)
 
 ## Phase 11: Maps in 2D
 

@@ -5,7 +5,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 - Where the ideas come from: [Inspiration.md](Inspiration.md). Its catalogue numbers, such as T1 or E5, are used below.
 - The work list: [Todo.md](Todo.md)
 
-**Status:** 25 December 2026. Phases 0, 1 and 2 are done. Phase 3 is built, and its pictures wait for approval. No other question is open.
+**Status:** 25 December 2026. Phases 0 to 3 are done. No question is open.
 
 **Contents**
 
@@ -523,7 +523,11 @@ An item has three independent parts:
 
 Any single measurement works with any suitable style, so every new style benefits all measurements. A few items, such as the G-meter and the artificial horizon, have a design of their own.
 
-Looks are collected in design families. One choice changes the whole overlay, and single items can differ.
+Looks are collected in design families. One choice changes the whole overlay, and single items can differ. This was decided in [D12](#28-decisions):
+
+- **Dark or light:** a panel is dark with light text, or light with dark text. Both let the video shine through a little. Dark is standard.
+- **Accent colour:** the user chooses the colour of needles, bars and icons. Orange is standard.
+- **Like real instruments:** variants with the look of metal, glass and printed scales come later.
 
 **A style gets a measurement, a look, a width and a height.** It prepares everything that stays the same once. For each frame, only the number and the needle are new, which takes about 1 µs. All styles follow these rules:
 
@@ -765,6 +769,8 @@ GPX, TCX, KML, KMZ, GeoJSON and CSV, with a choice of source, part, rate and con
 ---
 
 ## 16. The window
+
+**The interface stays simple.** This section is a proposal. Its details are decided when there is a working app to look at, at the end of phase 4 ([D13](#28-decisions)).
 
 ### 16.1 Layout
 
@@ -1140,7 +1146,7 @@ Each phase ends with something that can be tried. The order puts the riskiest pa
 
 ## 28. Decisions
 
-Answered on 23 and 24 December 2026.
+Answered on 23, 24 and 25 December 2026.
 
 | No. | Question | Decision |
 |---|---|---|
@@ -1155,6 +1161,8 @@ Answered on 23 and 24 December 2026.
 | **D9** | Which branch does the work go to? | `development`. See [22.4](#224-branches). |
 | **D10** | Are Norwegian maps from Kartverket offered? | Not now, perhaps later. The app is for the whole world, so the standard map sources must cover the whole world. |
 | **D11** | Where are the letters in versions such as 1.0.0a stored? Apple allows only digits and full stops in its version field, and the App Store refuses anything else. | Apple's field holds the number, such as 1.0.0. A field of our own holds the word that is shown behind it: `Pre-release` before 1.0.0, then `alpha`, `beta`, `release candidate` or `release`. |
+| **D12** | How do the gauges look? | As in the approved pictures: dark panels, with orange as the accent colour. This is the standard. The accent colour can be changed, and light panels can be chosen (5.27). Variants that look like real instruments come later (10.37). |
+| **D13** | When are the details of the interface decided? | At the end of phase 4, when a working app can be tried. The interface is to be simple. |
 
 ---
 
