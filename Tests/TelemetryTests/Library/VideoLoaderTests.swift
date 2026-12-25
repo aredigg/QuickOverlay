@@ -10,8 +10,8 @@ import Telemetry
 import TestSupport
 import Testing
 
-/// `VideoLoaderTests` guards that many videos can be opened together, without waiting for the slowest
-/// one or stopping at the first damaged one.
+/// `VideoLoaderTests` guards that many videos can be opened together, without waiting for the
+/// slowest one or stopping at the first damaged one.
 @Suite(.timeLimit(.minutes(1))) struct VideoLoaderTests {
   /// `video(seconds:readings:)` creates a video that has nothing but telemetry.
   ///
@@ -87,6 +87,21 @@ import Testing
     #expect(count == 20 && state.withLock { $0.most } == 4)
   }
 
+  /// `filesArriveWhereTheyAreWanted()` fails if files are handed over on another thread than that
+  /// of the caller, whose data could then be damaged.
+  ///
+  /// Swift 6.4 does not notice this by itself if the call comes from a task group.
+  @Test @MainActor func filesArriveWhereTheyAreWanted() async {
+    let loader = VideoLoader { (_) async throws(FileError) in MemoryFile(Self.video()) }
+    let progress = ProgressManager(totalCount: 1)
+    let isRight = { Thread.isMainThread }
+    var answers: [Bool] = []
+    await loader.load(places(6), progress: progress.subprogress(assigningCount: 1)) { _ in
+      answers.append(isRight())
+    }
+    #expect(answers == [Bool](repeating: true, count: 6))
+  }
+
   /// `readyFilesDoNotWait()` fails if a file on a slow disk holds up all others.
   @Test func readyFilesDoNotWait() async {
     let count = Mutex(0)
@@ -128,6 +143,30 @@ import Testing
     task.cancel()
     await task.value
     #expect(handedOver.withLock { $0 } == 0 && started.withLock { $0 } == 4)
+  }
+
+  /// `readyFilesAreKeptBackAfterCancelling()` fails if something still happens after the user has
+  /// cancelled, because some files were ready already.
+  @Test func readyFilesAreKeptBackAfterCancelling() async {
+    let opened = Mutex(0)
+    let loader = VideoLoader { (_) async throws(FileError) in
+      opened.withLock { $0 += 1 }
+      return MemoryFile(Self.video())
+    }
+    let places = places(4)
+    let handedOver = Mutex(0)
+    let task = Task {
+      let progress = ProgressManager(totalCount: 1)
+      await loader.load(places, progress: progress.subprogress(assigningCount: 1)) { _ in
+        handedOver.withLock { $0 += 1 }
+        while !Task.isCancelled { await Task.yield() }
+      }
+    }
+    while opened.withLock({ $0 }) < 4 || handedOver.withLock({ $0 }) < 1 { await Task.yield() }
+    for _ in 0..<1000 { await Task.yield() }
+    task.cancel()
+    await task.value
+    #expect(handedOver.withLock { $0 } == 1)
   }
 
   /// `progressIsShownWhileReading()` fails if the bar jumps from empty to full, although a long

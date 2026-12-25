@@ -67,7 +67,13 @@ Select an item to change its size, colours, font and units in the panel on the r
 
 Press Space to play. Choose **View > Enter Full Screen** to see the video with its overlay on the whole screen, without making a file.
 
-### 5. Export
+### 5. Save your project
+
+QuickOverlay saves every change by itself. Choose **File > Save** once to give the project a name and a place, and **File > Revert To** to go back to an earlier version.
+
+A project does not contain your videos. It remembers where they are, and finds them again if you rename or move them. This also means that a project shows others the names of your folders.
+
+### 6. Export
 
 Choose **File > Export**.
 

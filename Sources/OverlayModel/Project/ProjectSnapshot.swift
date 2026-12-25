@@ -8,7 +8,7 @@
 ///
 /// Saving, preview and export work with a copy that nobody changes. The user can go on with the
 /// project meanwhile.
-public struct ProjectSnapshot: Equatable, Sendable {
+public struct ProjectSnapshot: Codable, Equatable, Sendable {
   /// `clips` are the recordings.
   ///
   /// `[ProjectClip]`. In the order in which they are played. Each file is there only once.
@@ -16,4 +16,17 @@ public struct ProjectSnapshot: Equatable, Sendable {
 
   /// `init()` creates an empty project.
   public init() {}
+
+  /// `relocate(_:)` notes where files are now.
+  ///
+  /// - Parameter files: `[MediaReference]`. Each one replaces the one that stands for the same
+  ///   file.
+  mutating func relocate(_ files: [MediaReference]) {
+    let known = Dictionary(files.map { ($0.id, $0) }) { $1 }
+    clips = clips.map { clip in
+      var clip = clip
+      clip.files = clip.files.map { known[$0.id] ?? $0 }
+      return clip
+    }
+  }
 }

@@ -85,6 +85,18 @@
         }
       }
     },
+    "duplicate" : {
+      "comment" : "Command in the File menu. Opens a copy of the project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
+          }
+        }
+      }
+    },
     "editMenu" : {
       "comment" : "Title of the menu with commands for changes, as in every Mac app.",
       "extractionState" : "manual",
@@ -181,6 +193,18 @@
         }
       }
     },
+    "move" : {
+      "comment" : "Command in the File menu. Puts the project into another folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move To…"
+          }
+        }
+      }
+    },
     "newProject" : {
       "comment" : "Command in the File menu. Opens a window with an empty project.",
       "extractionState" : "manual",
@@ -189,6 +213,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Project"
+          }
+        }
+      }
+    },
+    "openProject" : {
+      "comment" : "Command in the File menu. Opens a project that was saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open…"
           }
         }
       }
@@ -237,6 +273,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Redo"
+          }
+        }
+      }
+    },
+    "rename" : {
+      "comment" : "Command in the File menu. Gives the project another name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename…"
+          }
+        }
+      }
+    },
+    "revert" : {
+      "comment" : "Command in the File menu. Goes back to an earlier version of the project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revert to Saved"
+          }
+        }
+      }
+    },
+    "save" : {
+      "comment" : "Command in the File menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save…"
+          }
+        }
+      }
+    },
+    "saveAs" : {
+      "comment" : "Command in the File menu. Saves the project as another file, and goes on with that one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save As…"
           }
         }
       }

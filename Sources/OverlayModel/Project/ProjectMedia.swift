@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 public import Foundation
-import MovieContainer
+public import MovieContainer
 public import Observation
 import OverlayFoundation
 public import Telemetry
@@ -48,11 +48,11 @@ public import UniformTypeIdentifiers
   /// `[RejectedFile]`. Stay here until the user has read about them, and the list is emptied.
   public var rejected: [RejectedFile] = []
 
-  /// `files` are the open files.
+  /// `files` are the files that were opened, and those that could not be.
   ///
-  /// `[MediaReference.ID: OpenFile]`. Also those that are not a part of the project any more,
-  /// because that can be undone.
-  private var files: [MediaReference.ID: OpenFile] = [:]
+  /// `[MediaReference.ID: Result<OpenFile, MovieError>]`. Also those that are not a part of the
+  /// project any more, because that can be undone.
+  private var files: [MediaReference.ID: Result<OpenFile, MovieError>] = [:]
 
   /// `project` is the project that gets the videos.
   ///
@@ -95,7 +95,36 @@ public import UniformTypeIdentifiers
   /// - Parameter file: `MediaReference`. A file of the project.
   /// - Returns: `RecordedVideo?`. `nil` if it is not open.
   public func video(for file: MediaReference) -> RecordedVideo? {
-    files[file.id]?.video
+    try? files[file.id]?.get().video
+  }
+
+  /// `problem(with:)` tells why a file is not open.
+  ///
+  /// - Parameter file: `MediaReference`. A file of the project.
+  /// - Returns: `MovieError?`. `nil` if it is open, or if nobody has tried yet.
+  public func problem(with file: MediaReference) -> MovieError? {
+    guard case .failure(let error) = files[file.id] else { return nil }
+    return error
+  }
+
+  /// `open()` opens the videos of the project that are not open yet.
+  ///
+  /// Each one can be used as soon as it is ready. A file that was moved is found again.
+  public func open() {
+    let closed = project.snapshot.clips.flatMap(\.files).filter { video(for: $0) == nil }
+    guard !closed.isEmpty else { return }
+    enqueue { [weak self, loader] progress in
+      let found = await Self.find(closed)
+      self?.project.relocate(found.map(\.file))
+      let files = Dictionary(grouping: found, by: \.file.place)
+      await loader.load(Array(files.keys), progress: progress) { loaded in
+        for (file, access) in files[loaded.place] ?? [] {
+          self?.files[file.id] = loaded.result.map { video in
+            OpenFile(video: video, access: access.map { [$0] } ?? [])
+          }
+        }
+      }
+    }
   }
 
   /// `add(_:)` opens videos, and then puts them at the end of the project.
@@ -107,26 +136,19 @@ public import UniformTypeIdentifiers
   /// - Parameter places: `[URL]`. Files, and folders in which to look for videos.
   public func add(_ places: [URL]) {
     let access = places.map { FileAccess(to: $0) }
-    let progress = progress ?? ProgressManager(totalCount: 0)
-    progress.setCounts { $1 = ($1 ?? 0) + 1 }
-    self.progress = progress
-    turn += 1
-    work = Task { [weak self, loader, turn, previous = work] in
-      await withTaskCancellationHandler {
-        await previous?.value
-      } onCancel: {
-        previous?.cancel()
-      }
+    enqueue { [weak self, loader] progress in
       let findings = await FileSearch(Self.kinds).files(in: places)
       guard let known = self?.places else { return }
       var results: [URL: Result<RecordedVideo, MovieError>] = [:]
+      var bookmarks: [URL: FileBookmark] = [:]
       await loader.load(
-        findings.files.filter { !known.contains($0) },
-        progress: progress.subprogress(assigningCount: 1)
-      ) { results[$0.place] = $0.result }
+        findings.files.filter { !known.contains($0) }, progress: progress
+      ) { loaded in
+        results[loaded.place] = loaded.result
+        bookmarks[loaded.place] = await FileBookmark(loaded.place)
+      }
       guard !Task.isCancelled else { return }
-      self?.finish(findings, results, chosen: places, access: access)
-      self?.endTurn(turn)
+      self?.finish(findings, results, bookmarks, chosen: places, access: access)
     }
   }
 
@@ -145,6 +167,39 @@ public import UniformTypeIdentifiers
     Set(project.snapshot.clips.flatMap(\.files).map(\.place))
   }
 
+  /// `find(_:)` looks for files, and does not hold up the interface meanwhile.
+  ///
+  /// - Parameter files: `[MediaReference]`. Files of a project that was saved.
+  /// - Returns: `[(file: MediaReference, access: FileAccess?)]`. The same files with their present
+  ///   places, and the rights to read them.
+  @concurrent private nonisolated static func find(
+    _ files: [MediaReference]
+  ) async -> [(file: MediaReference, access: FileAccess?)] {
+    var found: [(file: MediaReference, access: FileAccess?)] = []
+    for file in files { found.append(await file.find()) }
+    return found
+  }
+
+  /// `enqueue(_:)` does something as soon as everything before it is done.
+  ///
+  /// - Parameter work: `(consuming Subprogress) async -> Void`. Opens files, and tells how far it
+  ///   is. It ends early if it is cancelled.
+  private func enqueue(_ work: @escaping @MainActor (consuming Subprogress) async -> Void) {
+    let progress = progress ?? ProgressManager(totalCount: 0)
+    progress.setCounts { $1 = ($1 ?? 0) + 1 }
+    self.progress = progress
+    turn += 1
+    self.work = Task { [weak self, turn, previous = self.work] in
+      await withTaskCancellationHandler {
+        await previous?.value
+      } onCancel: {
+        previous?.cancel()
+      }
+      await work(progress.subprogress(assigningCount: 1))
+      if !Task.isCancelled { self?.endTurn(turn) }
+    }
+  }
+
   /// `endTurn(_:)` tells the interface that nothing is being opened any more.
   ///
   /// - Parameter turn: `Int`. The task that has ended. If another one was started after it, there
@@ -155,17 +210,18 @@ public import UniformTypeIdentifiers
     work = nil
   }
 
-  /// `finish(_:_:chosen:access:)` puts open files into the project.
+  /// `finish(_:_:_:chosen:access:)` puts open files into the project.
   ///
   /// - Parameters:
   ///   - findings: `FileSearch.Findings`. What was found in the folders.
   ///   - results: `[URL: Result<RecordedVideo, MovieError>]`. What came out of each file that is
   ///     new.
+  ///   - bookmarks: `[URL: FileBookmark]`. Find the files again later.
   ///   - chosen: `[URL]`. What the user has chosen.
   ///   - access: `[FileAccess]`. The rights to read all of it.
   private func finish(
     _ findings: FileSearch.Findings, _ results: [URL: Result<RecordedVideo, MovieError>],
-    chosen: [URL], access: [FileAccess]
+    _ bookmarks: [URL: FileBookmark], chosen: [URL], access: [FileAccess]
   ) {
     var clips: [ProjectClip] = []
     var rejected = findings.problems.sorted { $0.key.path() < $1.key.path() }.map { folder, error in
@@ -174,8 +230,8 @@ public import UniformTypeIdentifiers
     for place in findings.files {
       switch results[place] {
       case .success(let video) where video.movie.tracks.contains { $0.picture != nil }:
-        let file = MediaReference(place)
-        files[file.id] = OpenFile(video: video, access: access)
+        let file = MediaReference(place, bookmark: bookmarks[place])
+        files[file.id] = .success(OpenFile(video: video, access: access))
         clips.append(ProjectClip(file))
       case .success: rejected.append(RejectedFile(place: place, error: MediaError.noPictures))
       case .failure(let error): rejected.append(RejectedFile(place: place, error: error))

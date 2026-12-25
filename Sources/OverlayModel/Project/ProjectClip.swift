@@ -9,16 +9,16 @@ public import Foundation
 /// ## Purpose
 ///
 /// Cameras divide a long recording into several files. For the user, it is still one.
-public struct ProjectClip: Hashable, Identifiable, Sendable {
+public struct ProjectClip: Codable, Hashable, Identifiable, Sendable {
   /// `id` stands for this recording.
   ///
   /// `UUID`. Stays the same whatever happens to its files.
-  public let id = UUID()
+  public let id: UUID
 
   /// `files` are the parts of the recording.
   ///
   /// `[MediaReference]`. In the order in which they were recorded. Never empty.
-  public let files: [MediaReference]
+  public internal(set) var files: [MediaReference]
 
   /// `name` is what the user calls the recording.
   ///
@@ -31,6 +31,7 @@ public struct ProjectClip: Hashable, Identifiable, Sendable {
   ///
   /// - Parameter file: `MediaReference`. The video.
   public init(_ file: MediaReference) {
+    id = UUID()
     files = [file]
   }
 }

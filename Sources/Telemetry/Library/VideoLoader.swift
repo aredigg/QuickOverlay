@@ -69,16 +69,37 @@ public struct VideoLoader: Sendable {
   ) async {
     let total = progress.start(totalCount: places.count)
     total.totalFileCount = places.count
+    let (files, output) = AsyncStream.makeStream(of: LoadedFile.self)
+    async let work: Void = openAll(places, of: total, into: output)
+    for await file in files where !Task.isCancelled {
+      total.completedFileCount += 1
+      await use(file)
+    }
+    await work
+  }
+
+  /// `openAll(_:of:into:)` opens files, several at the same time.
+  ///
+  /// This is separate from handing them over, because a task group does not run where it was
+  /// called.
+  ///
+  /// - Parameters:
+  ///   - places: `[URL]`. Where the files are.
+  ///   - total: `ProgressManager`. Told how much is done.
+  ///   - output: `AsyncStream<LoadedFile>.Continuation`. Gets each file that is finished, and is
+  ///     told when it was the last one.
+  @concurrent private func openAll(
+    _ places: [URL], of total: ProgressManager, into output: AsyncStream<LoadedFile>.Continuation
+  ) async {
     await withTaskGroup(of: LoadedFile.self) { group in
       var waiting = places[...]
       for _ in 0..<Self.largestCount { start(&waiting, in: &group, of: total) }
       while let file = await group.next(), !Task.isCancelled {
         start(&waiting, in: &group, of: total)
-        total.completedFileCount += 1
-        await use(file)
+        output.yield(file)
       }
-      group.cancelAll()
     }
+    output.finish()
   }
 
   /// `start(_:in:of:)` starts the next file, if there is one.

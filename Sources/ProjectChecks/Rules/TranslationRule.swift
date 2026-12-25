@@ -22,10 +22,61 @@ struct TranslationRule: ProjectRule {
       !file.isTest && file.module != nil && file.module != "ProjectChecks"
     }
     return files.flatMap { file in
-      file.fileExtension == "xcstrings"
-        ? findings(inCatalog: file, usedBy: files.filter { $0.module == file.module })
-        : findings(inCode: file)
+      let module = files.filter { $0.module == file.module }
+      return switch file.fileExtension {
+      case "xcstrings": findings(inCatalog: file, usedBy: module)
+      case "plist": findings(inDescription: file, of: module)
+      default: findings(inCode: file)
+      }
     }
+  }
+
+  /// `kinds(in:)` collects the types of files that an app describes to macOS.
+  ///
+  /// - Parameter file: `ProjectFile`. The description of the app.
+  /// - Returns: `[(name: String, line: Int)]`. The English name of each type, as the Finder shows
+  ///   it, and where it stands.
+  private func kinds(in file: ProjectFile) -> [(name: String, line: Int)] {
+    zip(file.lines, file.lines.dropFirst()).enumerated().compactMap { index, lines in
+      guard lines.0.contains(/<key>(CFBundleTypeName|UTTypeDescription)</),
+        let name = lines.1.firstMatch(of: /<string>(.+)</)?.1
+      else { return nil }
+      return (String(name), index + 2)
+    }
+  }
+
+  /// `findings(inDescription:of:)` finds types of files that have a name in English only.
+  ///
+  /// macOS looks for other languages in the catalog `InfoPlist`, under the English name.
+  ///
+  /// - Parameters:
+  ///   - file: `ProjectFile`. The description of the app.
+  ///   - module: `[ProjectFile]`. All files of the app.
+  /// - Returns: `[Finding]`. One for each name that is missing in the catalog.
+  private func findings(inDescription file: ProjectFile, of module: [ProjectFile]) -> [Finding] {
+    let catalogs = module.filter(isCatalogForMacOS).compactMap { catalog(in: $0) }
+    return kinds(in: file).filter { kind in catalogs.allSatisfy { $0.strings[kind.name] == nil } }
+      .map { kind in
+        Finding(
+          path: file.path, position: SourcePosition(line: kind.line, column: 1),
+          message: "Add the name to the catalog `InfoPlist`, so that it can be translated.")
+      }
+  }
+
+  /// `isCatalogForMacOS(_:)` tells whether macOS uses a catalog, and not the code.
+  ///
+  /// - Parameter file: `ProjectFile`. Any file.
+  /// - Returns: `Bool`. `true` only for the catalog that macOS looks for.
+  private func isCatalogForMacOS(_ file: ProjectFile) -> Bool {
+    file.path.hasSuffix("/InfoPlist.xcstrings")
+  }
+
+  /// `catalog(in:)` reads a catalog.
+  ///
+  /// - Parameter file: `ProjectFile`. The file.
+  /// - Returns: `TextCatalog?`. `nil` if it is damaged.
+  private func catalog(in file: ProjectFile) -> TextCatalog? {
+    try? JSONDecoder().decode(TextCatalog.self, from: Data(file.text.utf8))
   }
 
   /// `findings(inCatalog:usedBy:)` judges all texts of a module.
@@ -35,14 +86,19 @@ struct TranslationRule: ProjectRule {
   ///   - users: `[ProjectFile]`. All files of the same module.
   /// - Returns: `[Finding]`. At most one for each text, in any order.
   private func findings(inCatalog file: ProjectFile, usedBy users: [ProjectFile]) -> [Finding] {
-    guard let catalog = try? JSONDecoder().decode(TextCatalog.self, from: Data(file.text.utf8))
-    else {
+    guard let catalog = catalog(in: file) else {
       let start = SourcePosition(line: 1, column: 1)
       return [Finding(path: file.path, position: start, message: "The catalog cannot be read.")]
     }
-    let used = Set(users.flatMap { membersUsed(in: $0.source?.code ?? []) })
+    let isForMacOS = isCatalogForMacOS(file)
+    let used = Set(
+      users.flatMap { user in
+        isForMacOS ? kinds(in: user).map(\.name) : membersUsed(in: user.source?.code ?? [])
+      })
     return catalog.strings.compactMap { name, entry in
-      message(about: entry, name: name, isUsed: used.contains(name)).map {
+      message(
+        about: entry, name: isForMacOS ? nil : name, isUsed: used.contains(name)
+      ).map {
         Finding(path: file.path, position: position(of: name, in: file), message: $0)
       }
     }
@@ -60,13 +116,15 @@ struct TranslationRule: ProjectRule {
   ///
   /// - Parameters:
   ///   - entry: `TextCatalog.Entry`. What the catalog holds about it.
-  ///   - name: `String`. What the catalog calls it.
-  ///   - isUsed: `Bool`. `true` if the module has code with this name.
+  ///   - name: `String?`. What the code calls it. `nil` if macOS uses it, and not the code.
+  ///   - isUsed: `Bool`. `true` if somebody uses it.
   /// - Returns: `String?`. The first fault, or `nil` if there is none.
-  private func message(about entry: TextCatalog.Entry, name: String, isUsed: Bool) -> String? {
+  private func message(about entry: TextCatalog.Entry, name: String?, isUsed: Bool) -> String? {
     let english = entry.localizations?["en"]
-    if name.wholeMatch(of: /[a-z][A-Za-z0-9]*/) == nil || entry.extractionState != "manual" {
-      return "Give the text a name such as `openMedia`, and the state `manual`, so code can use it."
+    if name?.wholeMatch(of: /[a-z][A-Za-z0-9]*/) == nil, name != nil {
+      return "Give the text a name such as `openMedia`, so code can use it."
+    } else if entry.extractionState != "manual" {
+      return "Give the text the state `manual`, so that Xcode does not remove it."
     } else if entry.comment?.contains(where: \.isLetter) != true {
       return "Explain to translators where the text stands, and what its values are."
     } else if english == nil || english?.stringUnit?.value.isEmpty == true {

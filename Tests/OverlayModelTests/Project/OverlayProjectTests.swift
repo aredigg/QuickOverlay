@@ -3,7 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import Observation
 import OverlayModel
+import Synchronization
 import Testing
 
 /// `OverlayProjectTests` guards that nothing the user does to a project is final.
@@ -13,31 +15,17 @@ import Testing
   /// - Parameter name: `String`. The name of its file.
   /// - Returns: `ProjectClip`. With one file, which does not exist.
   private func clip(_ name: String) -> ProjectClip {
-    ProjectClip(MediaReference(URL(filePath: "/videos/\(name)")))
+    ProjectClip(MediaReference(URL(filePath: "/videos/\(name)"), bookmark: nil))
   }
 
-  /// `step(of:_:)` does what the user does with one click.
-  ///
-  /// A running app ends each step by itself. In a test, nobody does.
-  ///
-  /// - Parameters:
-  ///   - undoManager: `UndoManager`. Remembers the step.
-  ///   - work: `() -> Void`. Changes something.
-  private func step(of undoManager: UndoManager, _ work: () -> Void) {
-    undoManager.beginUndoGrouping()
-    work()
-    undoManager.endUndoGrouping()
-  }
-
-  /// `everyChangeCanBeUndone()` fails if undoing or redoing loses something, or if the menu does
-  /// not say what it would undo.
+  /// `everyChangeCanBeUndone()` fails if undoing or redoing loses something, if two changes can
+  /// only be undone together, or if the menu does not say what it would undo.
   @Test func everyChangeCanBeUndone() {
-    let undoManager = UndoManager()
-    undoManager.groupsByEvent = false
-    let project = OverlayProject(undoManager: undoManager)
+    let project = OverlayProject()
+    let undoManager = project.undoManager
     let clips = [clip("a.mp4"), clip("b.mp4")]
-    step(of: undoManager) { project.change("First") { $0.clips = [clips[0]] } }
-    step(of: undoManager) { project.change("Second") { $0.clips.append(clips[1]) } }
+    project.change("First") { $0.clips = [clips[0]] }
+    project.change("Second") { $0.clips.append(clips[1]) }
     #expect(project.snapshot.clips == clips && undoManager.undoActionName == "Second")
     undoManager.undo()
     #expect(project.snapshot.clips == [clips[0]] && undoManager.undoActionName == "First")
@@ -49,15 +37,51 @@ import Testing
     #expect(undoManager.undoActionName == "Second")
   }
 
+  /// `everybodySeesAChange()` fails if the window still shows the old state after a project was
+  /// changed or opened.
+  @Test func everybodySeesAChange() {
+    let project = OverlayProject()
+    let changes: [() -> Void] = [
+      { project.change("First") { $0.clips = [clip("a.mp4")] } },
+      { project.undoManager.undo() }, { project.restore(ProjectSnapshot()) },
+    ]
+    let count = Mutex(0)
+    for change in changes {
+      withObservationTracking {
+        _ = project.snapshot
+      } onChange: {
+        count.withLock { $0 += 1 }
+      }
+      change()
+    }
+    #expect(count.withLock { $0 } == 3)
+  }
+
+  /// `aChangeIsNoticedAtOnce()` fails if macOS learns only with the next click that there is
+  /// something to save.
+  ///
+  /// Videos arrive some time after they were dropped. If the Mac was shut down before the next
+  /// click, they would be lost. Text fields must still be able to add steps of their own.
+  @Test func aChangeIsNoticedAtOnce() {
+    let project = OverlayProject()
+    var steps = 0
+    let observer = NotificationCenter.default.addObserver(
+      of: project.undoManager, for: .didCloseUndoGroup
+    ) { _ in steps += 1 }
+    project.change("First") { $0.clips = [clip("a.mp4")] }
+    #expect(steps == 1 && project.undoManager.groupingLevel == 0)
+    #expect(project.undoManager.groupsByEvent)
+    NotificationCenter.default.removeObserver(observer)
+  }
+
   /// `nothingToUndoWithoutAChange()` fails if the user must undo several times before anything
   /// happens, or if a project that is as before asks to be saved.
   @Test func nothingToUndoWithoutAChange() {
-    let undoManager = UndoManager()
-    let project = OverlayProject(undoManager: undoManager)
+    let project = OverlayProject()
     project.change("Nothing") { snapshot in
       snapshot.clips.append(clip("a.mp4"))
       snapshot.clips.removeLast()
     }
-    #expect(!undoManager.canUndo)
+    #expect(!project.undoManager.canUndo)
   }
 }

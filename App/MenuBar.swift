@@ -47,10 +47,19 @@ import AppKit
 
     let file = NSMenu(title: String(localized: .fileMenu))
     file.add(.newProject, #selector(NSDocumentController.newDocument(_:)), "n")
+    file.add(.openProject, #selector(NSDocumentController.openDocument(_:)), "o")
     file.addItem(.separator())
     file.add(.addVideos, #selector(ProjectDocument.addVideos(_:)), "i")
+    file.items.last?.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
     file.addItem(.separator())
     file.add(.close, #selector(NSWindow.performClose(_:)), "w")
+    file.add(.save, #selector(NSDocument.save(_:)), "s")
+    file.add(.duplicate, #selector(NSDocument.duplicate(_:)), "s", [.command, .shift])
+    file.add(.saveAs, #selector(NSDocument.saveAs(_:)), "s", [.command, .shift, .option])
+    file.items.last?.isAlternate = true
+    file.add(.rename, #selector(NSDocument.rename(_:)))
+    file.add(.move, #selector(NSDocument.move(_:)))
+    file.add(.revert, #selector(NSDocument.revertToSaved(_:)))
 
     let edit = NSMenu(title: String(localized: .editMenu))
     edit.add(.undo, Selector(("undo:")), "z")

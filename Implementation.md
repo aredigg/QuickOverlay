@@ -160,6 +160,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of |
 | `ProjectMedia` | Observable class on the main actor | Opens the videos of a project in the background, keeps them open, and tells how far it is |
 | `MediaError`, `RejectedFile` | Values | Why something that was chosen is not added, and which file it is |
+| `ProjectFile`, `ProjectFileError` | Values | A project in the form in which it is saved, and why one cannot be opened |
 | `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
 | `MovieTrack`, `MovieSample` | Values | One track, such as pictures or telemetry, and one piece of it: where it is in the file, and when it is valid |
 | `TrackSegment` | Value | A part of a track, and when it is shown in the video |
@@ -189,6 +190,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `FourCharacterCode` | Value | A name of four characters, which camera files use for everything they hold |
 | `FileSearch` | Value | Finds the videos in the folders that the user has chosen |
 | `FileAccess` | Class | Keeps the right to read what the user has chosen, as long as it is needed |
+| `FileBookmark` | Value | Finds a file again after the app was closed, even if it was moved or renamed |
 | `OpenFileLimit` | Functions | Lets the app have thousands of files open |
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
@@ -864,9 +866,16 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 ## 17. Project files
 
 - A project is a document with the ending `.quickoverlay`. It holds the layout, settings and imported pictures. It does not hold the videos.
+- For the user, a project is one file. In fact it is a folder with the text `Project.json`, so that pictures can lie beside it. The text is always the same for the same project, and people can read it.
+- The text states the version of its format. If a later version of the app has saved the project, the message says that an update is needed. A damaged project gives another message, and is never opened as an empty one.
 - Videos are found again by saved permission, by relative location, and by size, date and recording identifier. If a file is missing, the user can point to it.
-- The project is saved automatically in the background, and earlier versions can be restored through macOS.
-- The file states its format version. A file with an unknown version gives a clear message.
+- **The saved permission is a bookmark of macOS**, with less than a kilobyte for each video. It allows reading, but not writing, and works only for this app on this Mac. macOS looks at the old place first, and then for the file itself, whatever its name is now. A bookmark is made again when the file was moved, or replaced by a copy. Otherwise, the next move would not be noticed.
+- A project contains the full path of its videos, and thus often the name of the user. Templates do not.
+- **The project is saved without being asked**, about 15 seconds after a change and when the app ends, even if it has no name yet. Earlier versions can be restored through macOS.
+- It is written in the background, so that a slow disk does not hold up the window. It is read on the main thread, which takes 0.4 ms for 40 videos and 5 ms for 1,000. AppKit could also create documents on another thread, but Swift 6.4 then stops the app.
+- **After every save, macOS holds up the window for 0.1 s.** It tells Spotlight about the file and waits for an answer, which does not come in time. This happens in every app with documents of AppKit, wherever the file is, and cannot be turned off. The app therefore does not save without being asked while the user drags something, but tries again 15 seconds later. The preview is not affected, because it is drawn on its own thread.
+- **Every change is a step of its own that ends at once.** macOS usually ends a step with the next click, and only then notices that there is something to save. A video that arrives later could be lost that way.
+- When a saved project is opened, it takes the place of the empty window from the start. A window in which something was done stays open.
 - **On the Mac, a project is a document of AppKit.** SwiftUI has documents of its own since macOS 27, but in macOS 27.3 they can freeze the app. SwiftUI saves in the background and needs the main thread for it. If the main thread waits for the file at the same moment, both wait forever. This always happens when a project is duplicated, and sometimes when it is changed while it is being saved. The last changes are then lost. AppKit's documents do not have this fault. Only the small class `ProjectDocument` depends on them, so that an iPad version, or a later version of macOS, can use SwiftUI's.
 - **Templates** contain items, placement and look, but no data, positions or file names, so they are safe to share. Font names are stored, not the fonts.
 
@@ -883,6 +892,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 | Threads of their own | Work that waits for a disk |
 
 - Only immutable values cross between them, and the compiler checks this.
+- **The results of parallel tasks go through a stream.** A function can run on the actor that has called it, but in Swift 6.4.4, a task group inside such a function does not. If the group then changes data of the main actor, the app crashes, and the compiler does not notice.
 - **Limited queues everywhere.** A fast step waits for a slow one, so memory never runs full.
 - **Everything can be cancelled.** Closing a project stops its work. Cleaning up after a cancelled job cannot itself be cancelled.
 - **Newest first.** While the user drags a slider or the playhead, outdated work is dropped.
@@ -914,6 +924,8 @@ These are measured in the phase where the function is built. Until then, only th
 | Transparent ProRes 4444, 3840×2160 | At least 150 frames/s (encoder alone: 200) |
 | Burned-in HEVC, 3840×2160 | At least 35 frames/s, or 55 with speed first (encoder alone: 41 and 66) |
 | Memory while editing one 3840×2160 video | Under 1.5 GB |
+
+**The longest stop in the interface** is 0.1 s so far, which is over the goal. It happens after each save, comes from macOS, and has not been avoidable. [Section 17](#17-project-files) describes when it can be noticed. Saving takes 0.11 to 0.12 s in total, both with 2 and with 1,000 videos.
 
 **Drawing** was measured on 25 December 2026, with twelve gauges in 3840×2160 that all change in every frame. The time includes everything from the list to the finished picture.
 

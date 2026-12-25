@@ -172,6 +172,8 @@ The app is written in English first. More languages follow, so everything that t
 
 Names that are the same in every language are written as `Text(verbatim: "QuickOverlay")`.
 
+The Finder shows what kinds of files the app can open. Their names stand in `App/Info.plist` in English. For translators, each of them is also in `App/InfoPlist.xcstrings`, under exactly this English name.
+
 ## Checks
 
 Run these in the folder of the project. All of them must pass.

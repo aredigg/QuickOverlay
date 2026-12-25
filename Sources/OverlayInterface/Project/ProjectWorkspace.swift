@@ -15,7 +15,7 @@ public import OverlayModel
 @Observable @MainActor public final class ProjectWorkspace {
   /// `project` is what the user works on.
   ///
-  /// `OverlayProject`. Empty at first.
+  /// `OverlayProject`. A new one is empty.
   public let project: OverlayProject
 
   /// `media` holds the open videos of the project.
@@ -28,11 +28,11 @@ public import OverlayModel
   /// `Bool`. Set it to open the panel with files.
   public var isChoosingVideos = false
 
-  /// `init(undoManager:)` creates a workspace with an empty project.
+  /// `init(_:)` creates a workspace for a project.
   ///
-  /// - Parameter undoManager: `UndoManager?`. Remembers the changes. `nil` if none can be undone.
-  public init(undoManager: UndoManager?) {
-    project = OverlayProject(undoManager: undoManager)
+  /// - Parameter project: `OverlayProject`. A new one, or one that was saved.
+  public init(_ project: OverlayProject) {
+    self.project = project
     media = ProjectMedia(of: project)
   }
 

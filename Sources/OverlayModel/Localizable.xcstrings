@@ -97,6 +97,78 @@
         }
       }
     },
+    "damagedProjectAdvice" : {
+      "comment" : "What to do about “The project is damaged.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore an earlier version of the project, for example from a backup."
+          }
+        }
+      }
+    },
+    "damagedProjectProblem" : {
+      "comment" : "Title of a message about a project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project is damaged."
+          }
+        }
+      }
+    },
+    "damagedProjectReason" : {
+      "comment" : "The reason behind “The project is damaged.” macOS shows it after “The document could not be opened.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something is missing in it, or another app has changed it."
+          }
+        }
+      }
+    },
+    "newerProjectAdvice" : {
+      "comment" : "What to do about “This version cannot open the project.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install the newest version of QuickOverlay, and then open the project again."
+          }
+        }
+      }
+    },
+    "newerProjectProblem" : {
+      "comment" : "Title of a message about a project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version cannot open the project."
+          }
+        }
+      }
+    },
+    "newerProjectReason" : {
+      "comment" : "The reason behind “This version cannot open the project.” macOS shows it after “The document could not be opened.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was saved by a newer version of QuickOverlay."
+          }
+        }
+      }
+    },
     "noPicturesAdvice" : {
       "comment" : "What to do about “This file has no pictures.”",
       "extractionState" : "manual",
@@ -165,6 +237,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "QuickOverlay looks for MP4 and MOV files, also in the folders inside."
+          }
+        }
+      }
+    },
+    "unsavableProjectAdvice" : {
+      "comment" : "What to do about “The project cannot be saved.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo the last change, and then save the project again."
+          }
+        }
+      }
+    },
+    "unsavableProjectProblem" : {
+      "comment" : "Title of a message about a project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project cannot be saved."
+          }
+        }
+      }
+    },
+    "unsavableProjectReason" : {
+      "comment" : "The reason behind “The project cannot be saved.” macOS shows it after “The document could not be saved.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It contains something that has no place in a file."
           }
         }
       }

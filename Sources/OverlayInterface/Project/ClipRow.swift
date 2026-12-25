@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import MovieContainer
+import OverlayFoundation
 import SwiftUI
 import Telemetry
 
@@ -22,6 +23,11 @@ struct ClipRow: View {
   /// `[RecordedVideo]`. Empty while they are being opened.
   let videos: [RecordedVideo]
 
+  /// `problem` tells why a file of the recording cannot be opened.
+  ///
+  /// `MovieError?`. `nil` if there is no problem.
+  let problem: MovieError?
+
   /// `body` is the name with the most important details below it.
   ///
   /// `some View`. One row of a list.
@@ -29,14 +35,25 @@ struct ClipRow: View {
     Label {
       VStack(alignment: .leading) {
         Text(verbatim: name)
-        Text(verbatim: details.formatted(.list(type: .and, width: .narrow)))
+        summary
           .font(.callout)
           .foregroundStyle(.secondary)
       }
     } icon: {
-      Image(systemName: "video")
+      Image(systemName: problem == nil ? "video" : "exclamationmark.triangle.fill")
+        .symbolRenderingMode(problem == nil ? nil : .multicolor)
     }
     .padding(.vertical, 4)
+  }
+
+  /// `summary` is the line below the name.
+  ///
+  /// `Text`. Says what is wrong, if something is. Empty, but as high as later, while the files are
+  /// being opened.
+  private var summary: Text {
+    if let explanation = problem?.explanation { return Text(explanation.problem) }
+    if videos.isEmpty { return Text(verbatim: " ") }
+    return Text(verbatim: details.formatted(.list(type: .and, width: .narrow)))
   }
 
   /// `details` are the length, the size and the camera.

@@ -10,6 +10,7 @@ This module decides what the overlay shows and where. An item returns a list of 
 |---|---|
 | The project | ``OverlayProject``, ``ProjectSnapshot``, ``ProjectClip``, ``MediaReference`` |
 | Its open videos | ``ProjectMedia``, ``RejectedFile``, ``MediaError`` |
+| Its form on the disk | ``ProjectFile``, ``ProjectFileError`` |
 | What is drawn | ``DisplayList``, ``DisplayElement``, ``DisplayGroup``, ``DisplayTransform`` |
 | Shapes and colors | ``DisplayShape``, ``Outline``, ``DisplayColor`` |
 | Text | ``Typesetter``, ``TextLine``, ``TextStyle`` |

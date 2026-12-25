@@ -110,6 +110,49 @@ import Testing
     #expect(lines(in: entry, usedBy: "func a() {}") == [3])
   }
 
+  /// `kindsOfFilesNeedTexts(_:_:_:)` fails if the Finder would show the name of a file type in
+  /// English only, or if translators can be asked for one that does not exist.
+  ///
+  /// macOS looks for these texts under the English name, in a catalog of its own. It does not find
+  /// them in the one for the code.
+  ///
+  /// - Parameters:
+  ///   - name: `String`. The name in the catalog.
+  ///   - comment: `String`. The explanation for translators.
+  ///   - expected: `[String]`. The files with a finding.
+  @Test(
+    arguments: [
+      ("Sample Project", "A kind of file.", []), ("Sample Project", "", ["InfoPlist.xcstrings"]),
+      ("Sample File", "A kind of file.", ["Info.plist", "InfoPlist.xcstrings"]),
+    ] as [(String, String, [String])])
+  func kindsOfFilesNeedTexts(_ name: String, _ comment: String, _ expected: [String]) {
+    let catalog = """
+      { "strings" : {
+      "\(name)" : { "comment" : "\(comment)", "extractionState" : "manual", "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "\(name)" } } } } } }
+      """
+    let description = """
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>CFBundleTypeName</key>
+      <string>Sample Project</string>
+      """
+    for key in ["CFBundleTypeName", "UTTypeDescription"] {
+      let files = [
+        ProjectFile(
+          path: "App/Info.plist", text: description.replacing("CFBundleTypeName", with: key)),
+        ProjectFile(path: "App/InfoPlist.xcstrings", text: catalog),
+      ]
+      let findings = TranslationRule().findings(in: Project(files: files))
+      #expect(findings.map(\.path) == expected.map { "App/\($0)" })
+      let lines = ["Info.plist": 4, "InfoPlist.xcstrings": 2]
+      #expect(findings.map(\.position.line) == expected.compactMap { lines[$0] })
+      let misplaced = [files[0], ProjectFile(path: "App/Localizable.xcstrings", text: catalog)]
+      let paths = TranslationRule().findings(in: Project(files: misplaced)).map(\.path)
+      #expect(paths.contains("App/Info.plist"))
+    }
+  }
+
   /// `damagedCatalogsAreFound(_:)` fails if a catalog that cannot be read passes in silence.
   ///
   /// - Parameter entry: `String`. Something that does not belong into a catalog.

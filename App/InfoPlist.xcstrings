@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "QuickOverlay Project" : {
+      "comment" : "A kind of file, as the Finder shows it. A project of this app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay Project"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "comment" : "A kind of file, as the Finder shows it. A film.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}

@@ -15,20 +15,10 @@ import Testing
 /// `ProjectMediaTests` guards that every video that the user adds ends up in the project, or that
 /// the user learns why it does not.
 @Suite(.timeLimit(.minutes(1))) @MainActor struct ProjectMediaTests {
-  /// `undoManager` remembers what a test does.
-  ///
-  /// `UndoManager`. Each test has its own.
-  private let undoManager = UndoManager()
-
   /// `project` is an empty project.
   ///
   /// `OverlayProject`. Each test has its own.
-  private let project: OverlayProject
-
-  /// `init()` creates an empty project for a test.
-  init() {
-    project = OverlayProject(undoManager: undoManager)
-  }
+  private let project = OverlayProject()
 
   /// `video(hasPictures:)` creates a short video with telemetry.
   ///
@@ -85,10 +75,10 @@ import Testing
       await finish(media)
       let expected = ["GX010009.MP4", "GX010010.MP4", "GX010001.MP4"]
       #expect(names == expected && media.rejected.isEmpty)
-      #expect(undoManager.undoActionName == "Add 3 Videos")
-      undoManager.undo()
+      #expect(project.undoManager.undoActionName == "Add 3 Videos")
+      project.undoManager.undo()
       #expect(names.isEmpty)
-      undoManager.redo()
+      project.undoManager.redo()
       #expect(names == expected)
       for file in project.snapshot.clips.flatMap(\.files) {
         let video = try #require(media.video(for: file))
@@ -151,7 +141,7 @@ import Testing
       await finish(media)
       #expect(media.rejected.map(\.place) == [folder])
       #expect(media.rejected.map { $0.error as? MediaError } == [.noVideos])
-      #expect(!undoManager.canUndo)
+      #expect(!project.undoManager.canUndo)
     }
   }
 
@@ -196,6 +186,105 @@ import Testing
     isSlow.withLock { $0 = false }
     await finish(media)
     #expect(names == ["z.mp4", "a.mp4"])
+  }
+
+  /// `reopen(_:)` does what closing and opening a project do.
+  ///
+  /// - Parameter project: `OverlayProject`. The project that is saved.
+  /// - Returns: `(project: OverlayProject, media: ProjectMedia)`. The same project as somebody sees
+  ///   it later. All its videos were tried.
+  private func reopen(
+    _ project: OverlayProject
+  ) async -> (project: OverlayProject, media: ProjectMedia) {
+    let saved = OverlayProject()
+    saved.restore(project.snapshot)
+    let media = ProjectMedia(of: saved)
+    media.open()
+    await finish(media)
+    return (saved, media)
+  }
+
+  /// `savedVideosAreOpened()` fails if the videos of a saved project do not come back, although
+  /// some were renamed, or if the user does not see which one is missing.
+  ///
+  /// The last video has got the name of another one, which is gone. Both then lead to the same
+  /// file. Finding a file is not a change that the user has made, so there is nothing to undo.
+  @Test func savedVideosAreOpened() async throws {
+    try await TemporaryFolder.use { folder in
+      try write(["a.mp4", "b.mp4", "c.mp4", "d.mp4"], to: folder)
+      let media = ProjectMedia(of: project)
+      media.add([folder])
+      await finish(media)
+      try rename("a.mp4", to: "Lunch.mp4", in: folder)
+      for name in ["b.mp4", "c.mp4"] {
+        try FileManager.default.removeItem(at: folder.appending(path: name))
+      }
+      try rename("d.mp4", to: "c.mp4", in: folder)
+      let saved = await reopen(project)
+      let files = saved.project.snapshot.clips.flatMap(\.files)
+      #expect(files.map(\.place.lastPathComponent) == ["Lunch.mp4", "b.mp4", "c.mp4", "c.mp4"])
+      #expect(files.map(\.id) == project.snapshot.clips.flatMap(\.files).map(\.id))
+      #expect(files.map { saved.media.video(for: $0) != nil } == [true, false, true, true])
+      #expect(files.map(saved.media.problem) == [nil, .unreadable(.missing), nil, nil])
+      #expect(!saved.project.undoManager.canUndo && saved.media.rejected.isEmpty)
+    }
+  }
+
+  /// `rename(_:to:in:)` renames a file.
+  ///
+  /// - Parameters:
+  ///   - old: `String`. Its name.
+  ///   - new: `String`. Its new name.
+  ///   - folder: `URL`. Where it is.
+  /// - Throws: Errors from Foundation if there is no such file.
+  private func rename(_ old: String, to new: String, in folder: URL) throws {
+    try FileManager.default.moveItem(
+      at: folder.appending(path: old), to: folder.appending(path: new))
+  }
+
+  /// `aVideoIsFollowedForever()` fails if a video is found once, but lost with the next move, or if
+  /// it can be added a second time under its new name.
+  ///
+  /// Here it is restored from a backup, which makes another file. Then the project is opened once
+  /// while nothing has happened, and the video is renamed later.
+  @Test func aVideoIsFollowedForever() async throws {
+    try await TemporaryFolder.use { folder in
+      try write(["a.mp4"], to: folder)
+      let media = ProjectMedia(of: project)
+      media.add([folder])
+      await finish(media)
+      try FileManager.default.removeItem(at: folder.appending(path: "a.mp4"))
+      try write(["a.mp4"], to: folder)
+      let second = await reopen(await reopen(project).project)
+      try rename("a.mp4", to: "Lunch.mp4", in: folder)
+      let last = await reopen(second.project)
+      let clip = try #require(last.project.snapshot.clips.first)
+      #expect(clip.name == "Lunch" && clip.files.allSatisfy { last.media.video(for: $0) != nil })
+      last.media.add([folder])
+      await finish(last.media)
+      #expect(last.project.snapshot.clips == [clip])
+    }
+  }
+
+  /// `openVideosStayOpen()` fails if going back to an earlier version of a project reads all videos
+  /// again.
+  @Test func openVideosStayOpen() async {
+    let opened = Mutex<[String]>([])
+    let loader = VideoLoader { (place) async throws(FileError) in
+      opened.withLock { $0.append(place.lastPathComponent) }
+      return MemoryFile(Self.video())
+    }
+    let media = ProjectMedia(of: project, loader: loader)
+    media.add([URL(filePath: "/videos/a.mp4")])
+    await finish(media)
+    let new = MediaReference(URL(filePath: "/videos/b.mp4"), bookmark: nil)
+    project.change("Add") { $0.clips.append(ProjectClip(new)) }
+    media.open()
+    await finish(media)
+    #expect(opened.withLock { $0 } == ["a.mp4", "b.mp4"] && media.video(for: new) != nil)
+    #expect(project.snapshot.clips.map(\.name) == ["a", "b"])
+    media.open()
+    #expect(media.progress == nil)
   }
 
   /// `closingTheWindowStopsTheWork()` fails if the app goes on reading a slow disk for a project

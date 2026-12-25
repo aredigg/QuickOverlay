@@ -54,8 +54,11 @@ import Testing
   ///   - key: `String`. The key.
   ///   - modifiers: `NSEvent.ModifierFlags`. The keys to hold down with it.
   @Test(
-    arguments: ["n", "w", "q", "h", "m", "z", "x", "c", "v", "a", "?"].map { ($0, .command) }
-      + [("z", [.command, .shift]), ("h", [.command, .option]), ("f", [.command, .control])]
+    arguments: ["n", "o", "s", "w", "q", "h", "m", "z", "x", "c", "v", "a", "?"].map {
+      ($0, .command)
+    }
+      + ["z", "s"].map { ($0, [.command, .shift]) }
+      + [("h", [.command, .option]), ("f", [.command, .control])]
       as [(String, NSEvent.ModifierFlags)])
   func theUsualKeysAreKnown(_ key: String, _ modifiers: NSEvent.ModifierFlags) {
     let known = commands(in: NSApplication.shared.mainMenu).contains { command in

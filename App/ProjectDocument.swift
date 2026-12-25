@@ -4,42 +4,147 @@
 
 import AppKit
 import OverlayInterface
+import OverlayModel
 import SwiftUI
 
 /// `ProjectDocument` is a project that is open.
 ///
 /// ## Purpose
 ///
-/// macOS opens, names and closes documents by itself. This tells it what the window of a project
-/// looks like, and what the commands in the menu bar do with the project.
+/// macOS opens, saves, names and closes documents by itself. This tells it what is saved, what the
+/// window of a project looks like, and what the commands in the menu bar do with the project.
+///
+/// Projects are written on another thread, because that happens all the time while the user works.
+/// They are read on the main thread, which takes less than a millisecond for a usual one. Swift 6.4
+/// does not allow AppKit to create documents on another thread.
 ///
 /// The videos of a project are never documents themselves. macOS would otherwise save the project
 /// into them.
 final class ProjectDocument: NSDocument {
+  /// `project` is what is saved.
+  ///
+  /// `OverlayProject`. Can be used on any thread.
+  private nonisolated let project = OverlayProject()
+
   /// `workspace` is what the window shows.
   ///
-  /// `ProjectWorkspace`. Its changes can be undone with the commands of the document.
-  private(set) lazy var workspace = ProjectWorkspace(undoManager: undoManager)
+  /// `ProjectWorkspace`. The project with its open videos.
+  private(set) lazy var workspace = ProjectWorkspace(project)
 
-  /// `makeWindowControllers()` creates the window.
+  /// `autosavesInPlace` tells macOS to save every change by itself.
+  ///
+  /// `Bool`. Always `true`. macOS then also keeps earlier versions of the project.
+  override nonisolated static var autosavesInPlace: Bool { true }
+
+  /// `canAsynchronouslyWrite(to:ofType:for:)` tells macOS to save projects in the background.
+  ///
+  /// - Parameters:
+  ///   - url: `URL`. Where the project will be.
+  ///   - typeName: `String`. The type of the project.
+  ///   - saveOperation: `NSDocument.SaveOperationType`. Whether the user or macOS wants it.
+  /// - Returns: `Bool`. Always `true`.
+  override func canAsynchronouslyWrite(
+    to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType
+  ) -> Bool { true }
+
+  /// `isDragging` tells whether the user is moving something with the mouse.
+  ///
+  /// `() -> Bool`. Asks macOS whether a button is held down. Tests pretend that one is.
+  var isDragging: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
+
+  /// `autosave(withImplicitCancellability:completionHandler:)` saves without being asked, but not
+  /// while the user drags something.
+  ///
+  /// At the end of every save, macOS holds up the window for 0.1 s, because it tells Spotlight
+  /// about the file. This can be seen when something follows the mouse. macOS does not try again by
+  /// itself, so this asks for it.
+  ///
+  /// - Parameters:
+  ///   - isCancellable: `Bool`. `false` if it must happen now, for example before the app ends.
+  ///   - completionHandler: `((any Error)?) -> Void`. Told when it is done, or that it was put off.
+  override func autosave(
+    withImplicitCancellability isCancellable: Bool,
+    completionHandler: @escaping ((any Error)?) -> Void
+  ) {
+    guard isCancellable, isDragging() else {
+      super.autosave(
+        withImplicitCancellability: isCancellable, completionHandler: completionHandler)
+      return
+    }
+    completionHandler(CocoaError(.userCancelled))
+    scheduleAutosaving()
+  }
+
+  /// `read(from:ofType:)` opens a project that was saved.
+  ///
+  /// - Parameters:
+  ///   - fileWrapper: `FileWrapper`. What is on the disk.
+  ///   - typeName: `String`. The type of the project.
+  /// - Throws: `ProjectFileError`. macOS shows it to the user.
+  override nonisolated func read(from fileWrapper: FileWrapper, ofType typeName: String) throws {
+    project.restore(try ProjectFile(fileWrapper).project)
+  }
+
+  /// `fileWrapper(ofType:)` gives macOS what it saves.
+  ///
+  /// The interface waits until the present state is copied, which takes no noticeable time.
+  ///
+  /// - Parameter typeName: `String`. The type of the project.
+  /// - Returns: `FileWrapper`. What will be on the disk.
+  /// - Throws: `ProjectFileError`. macOS shows it to the user.
+  override nonisolated func fileWrapper(ofType typeName: String) throws -> FileWrapper {
+    let file = ProjectFile(project.snapshot)
+    unblockUserInteraction()
+    return try file.package()
+  }
+
+  /// `revert(toContentsOf:ofType:)` goes back to an earlier version.
+  ///
+  /// - Parameters:
+  ///   - url: `URL`. Where the earlier version is.
+  ///   - typeName: `String`. The type of the project.
+  /// - Throws: `ProjectFileError`. macOS shows it to the user.
+  override func revert(toContentsOf url: URL, ofType typeName: String) throws {
+    try super.revert(toContentsOf: url, ofType: typeName)
+    workspace.media.open()
+  }
+
+  /// `makeWindowControllers()` creates the window, and opens the videos.
   ///
   /// The first one opens where it was the last time, and as large. Each further one is as large as
-  /// the one before it and a little lower, so that both can be seen.
+  /// the one before it and a little lower, so that both can be seen. A saved project takes the
+  /// place of an empty one, such as the one that opens with the app.
   override func makeWindowControllers() {
+    undoManager = project.undoManager
+    workspace.media.open()
     let content = NSHostingController(rootView: ProjectView(workspace))
     content.sizingOptions = .minSize
     content.sceneBridgingOptions = .toolbars
     let window = NSWindow(contentViewController: content)
     window.setContentSize(NSSize(width: 1200, height: 760))
     window.center()
+    let others = NSDocumentController.shared.documents
+      .compactMap { $0 as? ProjectDocument }.filter { $0.windowForSheet != nil }
+    let empty = fileURL == nil ? nil : others.last(where: \.isUntouched)
+    let neighbor = empty?.windowForSheet ?? others.last?.windowForSheet
+    empty?.close()
     let controller = NSWindowController(window: window)
     controller.windowFrameAutosaveName = "projectWindow"
-    let others = NSDocumentController.shared.documents.compactMap(\.windowForSheet)
-    if let neighbor = others.last {
+    if let neighbor {
       window.setFrame(neighbor.frame, display: false)
-      window.cascadeTopLeft(from: neighbor.cascadeTopLeft(from: .zero))
+      if empty == nil {
+        window.cascadeTopLeft(from: neighbor.cascadeTopLeft(from: .zero))
+      }
     }
     addWindowController(controller)
+  }
+
+  /// `isUntouched` tells whether nothing has happened in this project since it was created.
+  ///
+  /// `Bool`. `false` if something could be undone or done again.
+  private var isUntouched: Bool {
+    fileURL == nil && workspace.isUnused && !project.undoManager.canUndo
+      && !project.undoManager.canRedo
   }
 
   /// `addVideos(_:)` lets the user choose videos.

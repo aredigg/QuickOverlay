@@ -4,6 +4,7 @@
 
 public import Foundation
 public import Observation
+import Synchronization
 
 /// `OverlayProject` is the project that the user works on in one window.
 ///
@@ -12,21 +13,43 @@ public import Observation
 /// The single place where a project changes. Everything that is shown follows it, and every change
 /// can be undone.
 @Observable @MainActor public final class OverlayProject {
-  /// `snapshot` is the current state.
+  /// `state` holds the project.
   ///
-  /// `ProjectSnapshot`. Everything that is saved.
-  public private(set) var snapshot = ProjectSnapshot()
+  /// `Mutex<ProjectSnapshot>`. Saving takes it from here on another thread.
+  private nonisolated let state = Mutex(ProjectSnapshot())
 
   /// `undoManager` remembers the changes.
   ///
-  /// `UndoManager?`. The one that belongs to the window. `nil` if nothing can be undone.
-  private let undoManager: UndoManager?
+  /// `UndoManager`. The window and its document use it too.
+  @ObservationIgnored public private(set) lazy var undoManager = UndoManager()
 
-  /// `init(undoManager:)` creates an empty project.
+  /// `snapshot` is the current state.
   ///
-  /// - Parameter undoManager: `UndoManager?`. Remembers the changes. `nil` if none can be undone.
-  public init(undoManager: UndoManager?) {
-    self.undoManager = undoManager
+  /// `ProjectSnapshot`. Everything that is saved. It can be read on any thread.
+  public nonisolated var snapshot: ProjectSnapshot {
+    access(keyPath: \.snapshot)
+    return state.withLock(\.self)
+  }
+
+  /// `init()` creates an empty project.
+  public nonisolated init() {}
+
+  /// `restore(_:)` sets the state that was saved.
+  ///
+  /// There is nothing to undo afterwards, because the user has not changed anything.
+  ///
+  /// - Parameter snapshot: `ProjectSnapshot`. Everything that is saved.
+  public nonisolated func restore(_ snapshot: ProjectSnapshot) {
+    withMutation(keyPath: \.snapshot) { state.withLock { $0 = snapshot } }
+  }
+
+  /// `relocate(_:)` notes where files are now.
+  ///
+  /// - Parameter files: `[MediaReference]`. Files of the project that were looked for.
+  func relocate(_ files: [MediaReference]) {
+    var next = snapshot
+    next.relocate(files)
+    restore(next)
   }
 
   /// `change(_:_:)` changes the project.
@@ -48,13 +71,21 @@ public import Observation
   ///
   /// Undoing calls this too. What it remembers then is used for redoing.
   ///
+  /// Each time is a step of its own, which ends here. macOS would otherwise end it only with the
+  /// next click, and would not know until then that there is something to save.
+  ///
   /// - Parameters:
   ///   - next: `ProjectSnapshot`. The new state.
   ///   - name: `LocalizedStringResource`. What the user did.
   private func replace(with next: ProjectSnapshot, _ name: LocalizedStringResource) {
     let previous = snapshot
-    undoManager?.registerUndo(withTarget: self) { $0.replace(with: previous, name) }
-    undoManager?.setActionName(name)
-    snapshot = next
+    let groupsByEvent = undoManager.groupsByEvent
+    undoManager.groupsByEvent = false
+    undoManager.beginUndoGrouping()
+    undoManager.registerUndo(withTarget: self) { $0.replace(with: previous, name) }
+    undoManager.setActionName(name)
+    restore(next)
+    undoManager.endUndoGrouping()
+    undoManager.groupsByEvent = groupsByEvent
   }
 }
