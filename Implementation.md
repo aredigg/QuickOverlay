@@ -189,6 +189,10 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
 | `ItemCatalog` | Value | All item classes and items; fills the library |
 | `DisplayList` | Value | The shapes, text, pictures and maps for one frame |
+| `DisplayElement`, `DisplayGroup` | Values | One thing in the list, and several that are placed, cut off and faded together |
+| `Outline` | Immutable object | The edge of a letter or of any other shape |
+| `Typesetter`, `TextLine` | Class and value | Turns a text into letters, and the line that comes out of it |
+| `RecentValues` | Generic value | Keeps what took time to prepare, such as letters, as long as it is used |
 | `FrameRenderer` | Actor | Draws a display list over a video frame |
 | `TileStore` | Actor | Map tiles from memory, disk or network |
 | `PreviewPlayer` | Class on the main actor | Play, pause, jump, and the time of the shown frame |
@@ -531,6 +535,9 @@ Preview, playback and export use the same code. The only differences are the pic
 
 An item does not draw. It returns a display list: "a ring here, a needle at 132 degrees, the text 47 there". This has two advantages. Item logic is tested by reading the list, without comparing pictures. And the engine can sort and combine everything into a few efficient steps.
 
+- Everything in the list is made of five things: simple shapes, outlines, text, pictures, and groups of these. A group can be moved, turned, scaled, cut off and faded as a whole.
+- Only what can be seen gets into the list. A value that is missing in the recording can therefore never reach the graphics processor, where it could paint over the whole picture.
+
 ### 12.3 Shapes
 
 Rings, bars, needles, panels and lines are calculated for each pixel on the graphics processor. Edges are therefore smooth at every size, and there is nothing to prepare when a value changes. Map areas are divided into triangles and smoothed with four samples per pixel.
@@ -538,9 +545,11 @@ Rings, bars, needles, panels and lines are calculated for each pixel on the grap
 ### 12.4 Text
 
 - Core Text chooses and places the letters, so all languages work.
-- Each letter is drawn once at its exact final size and reused, with positions finer than a pixel.
-- Text that turns or changes size uses a form that stays sharp at any angle.
+- Letters are drawn from their outlines. The graphics processor calculates exactly how much of each pixel a letter covers, so text is sharp at every size and angle, and it can move by any fraction of a pixel.
+- Each letter is prepared once and reused. Its area is divided into small cells, so that each pixel only looks at the few curves near it.
 - Digits have equal width, so numbers do not shift sideways.
+
+The usual way is to draw every letter once as a small picture and copy it from there. We compared both with twelve large items in 3840×2160. All text of a frame took 0.13 ms from outlines and 0.02 ms from pictures, and the goal for the whole frame is 4 ms. Pictures have to be made again for every size, angle and fraction of a pixel, and this work would come in the middle of playback. Outlines never cause such a stop, so they are the better choice for us.
 
 ### 12.5 Colour
 

@@ -100,7 +100,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 
 - ☑ ☑ ☑ **3.1** Make `ProjectChecks` check comments and documentation in Metal files.
 - ☑ ☑ ☑ **3.2** Make warnings in Metal code stop the checks.
-- ☐ ☐ ☐ **3.3** Build `DisplayList` with shapes, text, pictures, clipping and opacity.
+- ☑ ☑ ☑ **3.3** Build `DisplayList` with shapes, text, pictures, clipping and opacity.
 - ☐ ☐ ☐ **3.4** Build the Metal 4 engine that turns a display list into a picture.
 - ☐ ☐ ☐ **3.5** Draw panels, bars, rings, needles, circles and lines with smooth edges.
 - ☐ ☐ ☐ **3.6** Draw areas and free shapes.

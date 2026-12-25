@@ -1,0 +1,100 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import OverlayModel
+import Testing
+
+/// `TypesetterTests` guards the way from a text to letters that can be drawn.
+@Suite struct TypesetterTests {
+  /// `extent(of:)` finds the space that the ink of a letter takes up.
+  ///
+  /// - Parameter letter: `TextLine.Letter`. A letter in a line.
+  /// - Returns: `(left: Double, right: Double, top: Double, bottom: Double)`. Measured from where
+  ///   the line begins. Up is negative.
+  private func extent(
+    of letter: TextLine.Letter
+  ) -> (left: Double, right: Double, top: Double, bottom: Double) {
+    let places = letter.outline.curves.map { $0.start + letter.position }
+    return (
+      places.map(\.x).min() ?? .nan, places.map(\.x).max() ?? .nan,
+      places.map(\.y).min() ?? .nan, places.map(\.y).max() ?? .nan
+    )
+  }
+
+  /// `lettersStandUpright()` fails if letters are upside down, or do not stand on the line.
+  ///
+  /// - Throws: `any Error`. If a letter is missing.
+  @Test func lettersStandUpright() throws {
+    let line = Typesetter().line("L", style: TextStyle(size: 100))
+    let letter = try #require(line.letters.first)
+    let space = extent(of: letter)
+    #expect(abs(space.bottom) < 0.5)
+    #expect(abs(space.top + line.capitalHeight) < 0.5)
+    let foot = letter.outline.curves.filter { $0.start.y > -5 }.map(\.start.x)
+    #expect((foot.max() ?? 0) - (foot.min() ?? 0) > 30)
+  }
+
+  /// `lettersFollowEachOther()` fails if letters lie on top of each other, or if the line is
+  /// said to be shorter or longer than it is.
+  @Test func lettersFollowEachOther() {
+    let line = Typesetter().line("128 km/h", style: TextStyle(size: 50))
+    let spaces = line.letters.map(extent)
+    #expect(spaces.count == 7)
+    for (one, next) in zip(spaces, spaces.dropFirst()) {
+      #expect(next.left > one.right - 2)
+    }
+    #expect(abs((spaces.last?.right ?? 0) - line.width) < 5)
+  }
+
+  /// `styleDecidesTheLook()` fails if the size or the weight is not used.
+  ///
+  /// - Throws: `any Error`. If a letter is missing.
+  @Test func styleDecidesTheLook() throws {
+    let typesetter = Typesetter()
+    let small = typesetter.line("I", style: TextStyle(size: 50))
+    let large = typesetter.line("I", style: TextStyle(size: 100))
+    #expect(abs(large.capitalHeight / small.capitalHeight - 2) < 0.02)
+    var last = 0.0
+    for weight in [TextStyle.Weight.regular, .medium, .semibold, .bold] {
+      let line = typesetter.line("I", style: TextStyle(size: 100, weight: weight))
+      let space = extent(of: try #require(line.letters.first))
+      #expect(space.right - space.left > last)
+      last = space.right - space.left
+    }
+  }
+
+  /// `otherScriptsAreFound()` fails if letters that the system font lacks are left out, or if they
+  /// get the shape of another letter.
+  ///
+  /// The Chinese sign for one is a single line across, so it is easy to recognize.
+  ///
+  /// - Throws: `any Error`. If a letter is missing.
+  @Test func otherScriptsAreFound() throws {
+    let line = Typesetter().line("Å一سرعة", style: TextStyle(size: 50))
+    #expect(line.letters.count >= 5)
+    let sign = try #require(line.letters.map(extent).first { $0.right - $0.left > 40 })
+    #expect(sign.bottom - sign.top < 10)
+    #expect(sign.top < -15 && sign.bottom > -30)
+  }
+
+  /// `sameTextGivesTheSameLine()` fails if the preview and an export, which each have a typesetter,
+  /// could get different letters.
+  @Test func sameTextGivesTheSameLine() {
+    let style = TextStyle(size: 24, weight: .semibold)
+    #expect(
+      Typesetter().line("8,4 m/s", style: style) == Typesetter().line("8,4 m/s", style: style))
+  }
+
+  /// `knownLettersAreReused()` fails if every number has to be prepared from the beginning, which
+  /// would make each change of a speed slow.
+  ///
+  /// - Throws: `any Error`. If a letter is missing.
+  @Test func knownLettersAreReused() throws {
+    let typesetter = Typesetter()
+    let style = TextStyle(size: 80)
+    let first = try #require(typesetter.line("47", style: style).letters.first)
+    let second = try #require(typesetter.line("14", style: style).letters.last)
+    #expect(first.outline === second.outline)
+  }
+}

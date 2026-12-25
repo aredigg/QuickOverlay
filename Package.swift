@@ -112,6 +112,11 @@ let package = Package(
       swiftSettings: strict
     ),
     .testTarget(
+      name: "OverlayModelTests",
+      dependencies: ["OverlayFoundation", "OverlayModel", "TestSupport"],
+      swiftSettings: strict
+    ),
+    .testTarget(
       name: "ProjectChecksTests",
       dependencies: ["ProjectChecks", "TestSupport"],
       swiftSettings: strict
