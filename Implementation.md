@@ -940,11 +940,12 @@ Three methods are more difficult than the obvious one. They stay only as long as
 - Small sample files from GoPro's open project, used under its MIT or Apache licence with notice. All of their values are compared with what GoPro's own program reads. The complete sample videos are too large for the repository and were compared by hand.
 - Files made by the tests themselves, with known values. macOS opens these videos too, and their telemetry has the form that GoPro has published. The invented sensors are never quite on time, like real ones.
 - Examples from published format descriptions.
+- Approved pictures of every style, drawn in front of an invented landscape. A test shows what has changed in them, but never replaces one. That is done by a person, as [CONTRIBUTING.md](CONTRIBUTING.md#pictures) explains.
 - **Never real recordings with real places in the repository.** They are kept outside it and used for manual checks.
 
 ### 20.4 Speed of testing
 
-The quick tests take less than a minute and run all the time. Export, picture and speed tests are separate and run before an item is marked as done. Speed tests are skipped unless the build is optimised, and run one after the other. Tests never use the internet.
+The quick tests, and with them those for pictures, take less than a minute and run all the time. Export and speed tests are separate and run before an item is marked as done. Speed tests are skipped unless the build is optimised, and run one after the other. Tests never use the internet.
 
 ### 20.5 Not automated
 

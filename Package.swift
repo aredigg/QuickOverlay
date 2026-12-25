@@ -123,6 +123,12 @@ let package = Package(
       swiftSettings: strict
     ),
     .testTarget(
+      name: "PictureTests",
+      dependencies: ["OverlayFoundation", "OverlayModel", "OverlayRendering"],
+      resources: [.copy("References")],
+      swiftSettings: strict
+    ),
+    .testTarget(
       name: "ProjectChecksTests",
       dependencies: ["ProjectChecks", "TestSupport"],
       swiftSettings: strict

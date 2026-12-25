@@ -184,6 +184,23 @@ swift test -c release --filter SpeedTests
 | 5 | That the shared code builds for iPhone |
 | 6 | The speed of everything that must be fast. Close other programs first. The goals are meant for an Apple M4, so say so if your Mac is slower. |
 
+### Pictures
+
+Some tests compare what the app draws with the pictures in [Tests/PictureTests/References](Tests/PictureTests/References). A person has approved each of these. If you change how something looks, the tests fail, and you have to decide if the new look is right.
+
+1. Draw the new pictures. The folder stays empty if nothing has changed.
+
+   ```sh
+   pictures=$(mktemp -d)
+   swift test --filter PictureTests --attachments-path "$pictures"
+   open "$pictures"
+   ```
+
+2. Look at both files of each picture that has changed. For example, `dials.png` is the new picture, and `dials changes.png` marks everything in it that is different.
+3. If the new one is right, move it into the folder with the references. Put it into the same commit as the code, and tell in the pull request what has become better. GitHub shows the old and the new picture beside each other.
+
+Colors may differ by 1% without a report. An update of macOS can change the letters a little. If a picture is different although you have not changed how anything looks, leave the reference as it is, and write in the pull request which version of macOS you have.
+
 ## Pull requests
 
 1. Start your branch from `development`, and send the pull request to `development`.
