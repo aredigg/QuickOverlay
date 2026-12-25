@@ -34,7 +34,7 @@ Create a type that follows ``ProjectRule``, write its tests, and add it to the l
 
 - Swift code is read by a small parser of our own, because Apple's parser is a separate package. Code that it does not understand is reported, not skipped.
 - Metal code is read by another one. It knows structures, enumerations, constants and functions. Macros, templates and conditions are reported, because they could hide other code.
-- Unused code is found by name only. If two declarations share a name, use of one also protects the other.
+- Unused code is found by name only. If two declarations share a name, use of one also protects the other. Classes that macOS creates are found in the app's `Info.plist`.
 - Errors thrown when a property is read are not checked.
 - Texts for the user are recognized by their form. In the interface, this is almost every literal with words. In other modules, it is every complete sentence, because they also hold names from cameras.
 - Direct access to files, the internet and the time is found by the names of the usual types. Apple's own frameworks, such as AVFoundation, open files themselves.

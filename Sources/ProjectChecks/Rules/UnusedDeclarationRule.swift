@@ -63,9 +63,12 @@ struct UnusedDeclarationRule: ProjectRule {
   ///
   /// `[String: Set<String>]`. The key is the protocol. Protocols are added when they are needed.
   private static let requiredNames: [String: Set<String>] = [
-    "App": ["body"], "Commands": ["body"], "CustomStringConvertible": ["description"],
+    "CustomStringConvertible": ["description"],
     "CustomTestStringConvertible": ["testDescription"], "Hashable": ["hash"],
     "LocalizedError": ["errorDescription", "failureReason", "recoverySuggestion"],
+    "NSApplicationDelegate": [
+      "applicationSupportsSecureRestorableState", "applicationWillFinishLaunching",
+    ],
     "View": ["body"],
   ]
 
@@ -94,7 +97,7 @@ struct UnusedDeclarationRule: ProjectRule {
   func findings(in project: Project) -> [Finding] {
     var uses: [String: [Use]] = [:]
     for (number, file) in project.files.enumerated() {
-      for (name, place) in file.source.map(usedNames) ?? [] {
+      for (name, place) in file.source.map(usedNames) ?? classes(namedIn: file) {
         uses[name, default: []].append(Use(file: number, place: place, isTest: file.isTest))
       }
     }
@@ -138,6 +141,17 @@ struct UnusedDeclarationRule: ProjectRule {
         return nil
       }
     }
+  }
+
+  /// `classes(namedIn:)` lists the classes that macOS creates because the app's `Info.plist` names
+  /// them.
+  ///
+  /// - Parameter file: `ProjectFile`. A file of any kind.
+  /// - Returns: `[(name: String, place: Int)]`. Each class with a place of no meaning. Empty for
+  ///   all other files.
+  private func classes(namedIn file: ProjectFile) -> [(name: String, place: Int)] {
+    guard file.fileExtension == "plist" else { return [] }
+    return file.text.matches(of: /\$\(PRODUCT_MODULE_NAME\)\.(\w+)/).map { (String($0.1), 0) }
   }
 
   /// `isBeforeColon(_:in:)` tells if a name stands alone in front of a colon.

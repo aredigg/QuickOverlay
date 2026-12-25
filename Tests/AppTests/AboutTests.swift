@@ -44,6 +44,6 @@ import Testing
   ///   - isPreRelease: `Bool`. What the app should say about it.
   @Test(arguments: [("0.0.1", true), ("0.16.3", true), ("1.0.0", false), ("10.0.0", false)])
   func onlyVersionsBeforeTheFirstReleaseArePreReleases(_ version: String, _ isPreRelease: Bool) {
-    #expect((AboutCommand.stage(of: version) != nil) == isPreRelease)
+    #expect((AppDelegate.stage(of: version) != nil) == isPreRelease)
   }
 }

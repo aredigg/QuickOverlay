@@ -4,6 +4,10 @@ The views of the app, shared by Mac, iPhone and iPad.
 
 ## Overview
 
-This is the only module that uses SwiftUI. Parts that exist only on the Mac, such as menus and extra windows, belong in the folder App.
+This is the only module that uses SwiftUI. Parts that exist only on the Mac, such as the menu bar and the windows around these views, belong in the folder App.
+
+| Subject | Start with |
+|---|---|
+| The content of a window | ``ProjectView`` |
 
 **May import:** all other modules.

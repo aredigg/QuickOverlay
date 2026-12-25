@@ -25,9 +25,22 @@
 		F6097E6293781F9A273AA03F /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		3D5E0C1B7A9F4E2688C1D407 /* Exceptions for "App" folder in "QuickOverlay" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5AAC2A9014090AE9BF4BDE81 /* QuickOverlay */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		8FF1C6FD8E64D5184EABABA2 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				3D5E0C1B7A9F4E2688C1D407 /* Exceptions for "App" folder in "QuickOverlay" target */,
+			);
 			path = App;
 			sourceTree = "<group>";
 		};
@@ -266,6 +279,7 @@
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jackalworks.quickoverlay;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -280,6 +294,7 @@
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				PRODUCT_BUNDLE_IDENTIFIER = com.jackalworks.quickoverlay;
 				SWIFT_EMIT_LOC_STRINGS = YES;

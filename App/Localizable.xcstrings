@@ -2,13 +2,193 @@
   "sourceLanguage" : "en",
   "strings" : {
     "about" : {
-      "comment" : "The first item in the app menu. Opens a window with the version.",
+      "comment" : "Command in the app menu. Opens a window with the version.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "About QuickOverlay"
+          }
+        }
+      }
+    },
+    "bringAllToFront" : {
+      "comment" : "Command in the Window menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring All to Front"
+          }
+        }
+      }
+    },
+    "close" : {
+      "comment" : "Command in the File menu, as in every Mac app. Closes the window.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "copy" : {
+      "comment" : "Command in the Edit menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "cut" : {
+      "comment" : "Command in the Edit menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut"
+          }
+        }
+      }
+    },
+    "delete" : {
+      "comment" : "Command in the Edit menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "editMenu" : {
+      "comment" : "Title of the menu with commands for changes, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "enterFullScreen" : {
+      "comment" : "Command in the View menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Full Screen"
+          }
+        }
+      }
+    },
+    "fileMenu" : {
+      "comment" : "Title of the menu with commands for whole projects, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "guide" : {
+      "comment" : "Command in the Help menu. Opens the guide in the browser.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay Help"
+          }
+        }
+      }
+    },
+    "helpMenu" : {
+      "comment" : "Title of the menu with help, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help"
+          }
+        }
+      }
+    },
+    "hide" : {
+      "comment" : "Command in the app menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide QuickOverlay"
+          }
+        }
+      }
+    },
+    "hideOthers" : {
+      "comment" : "Command in the app menu, as in every Mac app. Hides all other apps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Others"
+          }
+        }
+      }
+    },
+    "minimize" : {
+      "comment" : "Command in the Window menu, as in every Mac app. Moves the window to the Dock.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimize"
+          }
+        }
+      }
+    },
+    "newProject" : {
+      "comment" : "Command in the File menu. Opens a window with an empty project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Project"
+          }
+        }
+      }
+    },
+    "paste" : {
+      "comment" : "Command in the Edit menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
           }
         }
       }
@@ -21,6 +201,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pre-release"
+          }
+        }
+      }
+    },
+    "quit" : {
+      "comment" : "Command in the app menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit QuickOverlay"
+          }
+        }
+      }
+    },
+    "redo" : {
+      "comment" : "Command in the Edit menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redo"
+          }
+        }
+      }
+    },
+    "selectAll" : {
+      "comment" : "Command in the Edit menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select All"
+          }
+        }
+      }
+    },
+    "services" : {
+      "comment" : "Title of the menu with functions of other apps, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Services"
+          }
+        }
+      }
+    },
+    "showAll" : {
+      "comment" : "Command in the app menu, as in every Mac app. Shows all apps that were hidden.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All"
+          }
+        }
+      }
+    },
+    "undo" : {
+      "comment" : "Command in the Edit menu, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "viewMenu" : {
+      "comment" : "Title of the menu that decides what is shown, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        }
+      }
+    },
+    "windowMenu" : {
+      "comment" : "Title of the menu that lists all windows, as in every Mac app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window"
+          }
+        }
+      }
+    },
+    "zoom" : {
+      "comment" : "Command in the Window menu, as in every Mac app. Makes the window as large as it can be.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
           }
         }
       }

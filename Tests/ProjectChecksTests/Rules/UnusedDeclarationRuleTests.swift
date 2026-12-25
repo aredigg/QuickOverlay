@@ -97,7 +97,10 @@ import Testing
   /// `codeCalledByTheSystemIsLeftAlone()` fails if code that Apple's frameworks call is reported.
   @Test func codeCalledByTheSystemIsLeftAlone() {
     let code = """
-      @main struct Start: App { var body: some Scene { Window() } }
+      @main struct Start { static func main() { Delegate() } }
+      class Delegate: NSObject, NSApplicationDelegate {
+        func applicationWillFinishLaunching(_ notification: Notification) { Window() }
+      }
       struct Window: SwiftUI::View, CustomStringConvertible, Hashable {
         let description = "window"
         func hash(into hasher: inout Hasher) { }
@@ -110,7 +113,6 @@ import Testing
       }
       @Suite struct Checks { @Test func works() { } }
       enum Choice: CaseIterable { case yes, no }
-      @Suite struct Menus: Commands { var body: some Commands { 1 } }
       @Suite actor Lane { var unownedExecutor: UnownedSerialExecutor { queue } }
       let all = [Window.Code(rawValue: ""), Choice.allCases, all]
       """
@@ -142,9 +144,19 @@ import Testing
     let code = """
       @main struct Start { let description = "start" }
       extension Start: CustomStringConvertible { }
-      extension Start: App { var body: Int { 1 } }
+      extension Start: View { var body: Int { 1 } }
       """
     #expect(unusedNames(in: ["Sources/A/A.swift": code]) == [])
+  }
+
+  /// `classesNamedInTheInformationFileCount()` fails if a class is called unused although macOS
+  /// creates it by its name.
+  @Test func classesNamedInTheInformationFileCount() {
+    let files = [
+      "App/Info.plist": "<string>$(PRODUCT_MODULE_NAME).Report</string><string>Other</string>",
+      "App/App.swift": "class Report { }\nclass Other { }",
+    ]
+    #expect(unusedNames(in: files) == ["Other"])
   }
 
   /// `aNameAloneProtectsNothing()` fails if dead code can hide behind a name that Apple uses.
@@ -153,8 +165,11 @@ import Testing
       @main struct Start { let body = 1; static func main() { Other() }
         let unownedExecutor = 1 }
       struct Other { static func main() { } }
+      class Helper { func applicationWillFinishLaunching() { Helper() } }
       """
-    #expect(unusedNames(in: ["Sources/A/A.swift": code]) == ["body", "main", "unownedExecutor"])
+    #expect(
+      unusedNames(in: ["Sources/A/A.swift": code])
+        == ["Helper", "applicationWillFinishLaunching", "body", "main", "unownedExecutor"])
   }
 
   /// `manifestIsLeftAlone()` fails if the package description is called unused.

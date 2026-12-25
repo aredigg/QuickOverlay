@@ -102,6 +102,7 @@ These experiments were run on 23 December 2026 with macOS 27.3, Xcode 27.3 and S
 | Can Metal code be tested from the command line? | Yes. It compiles in `swift test`, runs on the graphics processor, and a wrong shader makes the test fail. | One command tests all shared code (22.3) |
 | Can the shared code and the Xcode project lie in the same folder? | Yes | The structure in section 4 works as drawn |
 | Does the sandbox work when the app is built without a developer account? | Yes. The app could not write outside of it, and macOS showed no warnings. | Anyone can build and try the app |
+| Can SwiftUI's own documents, new in macOS 27, hold the projects? (tried on 25 December) | **No.** They can freeze the app: always when a project is duplicated, and when it is changed and saved at the same moment. | On the Mac, projects are documents of AppKit (17) |
 
 **Encoding speed** for 3840×2160 at 29.97 frames/s, 300 frames, one run each, simple artificial picture:
 
@@ -152,7 +153,9 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 
 | Object | Kind | Job |
 |---|---|---|
-| `OverlayProject` | Observable class on the main actor | The open document: clips, sources, items and settings, with undo |
+| `ProjectDocument` | Class on the main actor, only on the Mac | A project that is open, with its window and its file |
+| `MenuBar` | Value, only on the Mac | All commands of the app, with their keys |
+| `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
 | `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
 | `MovieTrack`, `MovieSample` | Values | One track, such as pictures or telemetry, and one piece of it: where it is in the file, and when it is valid |
@@ -846,6 +849,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - Videos are found again by saved permission, by relative location, and by size, date and recording identifier. If a file is missing, the user can point to it.
 - The project is saved automatically in the background, and earlier versions can be restored through macOS.
 - The file states its format version. A file with an unknown version gives a clear message.
+- **On the Mac, a project is a document of AppKit.** SwiftUI has documents of its own since macOS 27, but in macOS 27.3 they can freeze the app. SwiftUI saves in the background and needs the main thread for it. If the main thread waits for the file at the same moment, both wait forever. This always happens when a project is duplicated, and sometimes when it is changed while it is being saved. The last changes are then lost. AppKit's documents do not have this fault. Only the small class `ProjectDocument` depends on them, so that an iPad version, or a later version of macOS, can use SwiftUI's.
 - **Templates** contain items, placement and look, but no data, positions or file names, so they are safe to share. Font names are stored, not the fonts.
 
 ---
@@ -1096,7 +1100,7 @@ The app never writes FIT files.
 Not planned now, but prepared:
 
 - Everything except the folder `App/` is shared code and must build for iOS 27 in every phase.
-- Mac-only functions, such as menus and the second window, are in `App/`.
+- Mac-only functions, such as menus, the second window and the connection between a project and its file, are in `App/`.
 - Views adapt to narrow windows, and all actions work without a pointer or a keyboard.
 - Memory limits are settings, because phones have less memory.
 

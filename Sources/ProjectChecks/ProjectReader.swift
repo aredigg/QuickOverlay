@@ -14,7 +14,7 @@ struct ProjectReader {
   ///
   /// `Set<String>`. All other files, such as pictures and videos, are only known by their path.
   private static let textExtensions: Set<String> = [
-    "h", "md", "metal", "pbxproj", "swift", "xcconfig", "xcstrings",
+    "h", "md", "metal", "pbxproj", "plist", "swift", "xcconfig", "xcstrings",
   ]
 
   /// `root` is the folder of the project.
