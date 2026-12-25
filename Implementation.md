@@ -543,7 +543,7 @@ A display list becomes a picture in three stages:
 
 1. **Plan.** `DrawingPlan` works out where everything is in pixels, leaves out what nobody would see, and joins neighbours that can be drawn at once. This needs no graphics processor, so tests can read the result.
 2. **Write.** The plan becomes commands. This is done for the next frame while the graphics processor still draws the last one. Up to three frames are on their way at the same time, and each has its own memory. They start in order, but a later one can be finished first. An export therefore waits for its frames one by one.
-3. **Draw.** The graphics processor draws the whole frame in one go. A group that is faded or cut off gets a layer of its own. Layers exist only in the small, fast memory inside the graphics processor, so they need no other memory and nothing is copied. Six can be open at the same time. Groups that are nested deeper are drawn without a layer, so elements in them that cover each other shine through.
+3. **Draw.** The graphics processor draws the whole frame in one go. If the picture goes to a file, the finished light is also turned into the numbers of that file (12.5). A group that is faded or cut off gets a layer of its own. Layers exist only in the small, fast memory inside the graphics processor, so they need no other memory and nothing is copied. Six can be open at the same time. Groups that are nested deeper are drawn without a layer, so elements in them that cover each other shine through.
 
 For 850 elements in twelve groups, planning takes 0.02 ms and writing 0.01 ms.
 
@@ -575,8 +575,11 @@ The usual way is to draw every letter once as a small picture and copy it from t
 ### 12.5 Colour
 
 - All drawing happens in linear light with 16-bit precision and a wide colour range.
-- Standard and HDR video (HLG and PQ) are supported. In HDR, white graphics are placed at the recommended 203 nits, so they do not glare.
+- The numbers that a file needs are calculated in a last step, in the colours of sRGB or Display P3. In 3840×2160 this takes 0.02 ms for an almost empty picture and 0.3 ms for a full one. Tests compare the result with Apple's own conversion.
 - Transparent files can be written with either kind of transparency, premultiplied or straight, and the file states which.
+- Standard and HDR video (HLG and PQ) are supported. In HDR, white graphics are placed at the recommended 203 nits, so they do not glare.
+
+HDR is added in phase 6, when it can be compared with real HDR video. Apple's own conversion also puts white at 203 nits. For strong colours in HLG, however, it differs from the published standard (ITU-R BT.2100), so both have to be tried.
 
 Editing programs do not all blend half-transparent pixels the same way. Soft shadows can therefore look slightly different there than in our preview. This is checked with the programs you use.
 

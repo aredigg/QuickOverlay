@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
-import simd
+public import simd
 
 /// `DisplayColor` is a color, stored as amounts of light.
 ///
@@ -24,6 +24,21 @@ public struct DisplayColor: Sendable, Hashable {
 
     /// `displayP3` has stronger colors. Apple's screens and cameras use it.
     case displayP3
+
+    /// `toSRGB` turns light in the colors of this space into light in the colors of sRGB.
+    ///
+    /// `simd_double3x3`. Follows from the published colors of both. White stays white.
+    public var toSRGB: simd_double3x3 {
+      switch self {
+      case .sRGB: matrix_identity_double3x3
+      case .displayP3:
+        simd_double3x3(rows: [
+          [1.2249401762805598, -0.2249401762805598, 0],
+          [-0.0420569547096881, 1.0420569547096881, 0],
+          [-0.0196375545903344, -0.0786360455506319, 1.0982736001409663],
+        ])
+      }
+    }
   }
 
   /// `white` is the white of the video.
@@ -35,15 +50,6 @@ public struct DisplayColor: Sendable, Hashable {
   ///
   /// `DisplayColor`. Not transparent.
   public static let black = DisplayColor(red: 0, green: 0, blue: 0)
-
-  /// `fromP3` turns light in the colors of Display P3 into light in the colors of sRGB.
-  ///
-  /// `simd_double3x3`. Follows from the published colors of both. White stays white.
-  private static let fromP3 = simd_double3x3(rows: [
-    [1.2249401762805598, -0.2249401762805598, 0],
-    [-0.0420569547096881, 1.0420569547096881, 0],
-    [-0.0196375545903344, -0.0786360455506319, 1.0982736001409663],
-  ])
 
   /// `light` is how much red, green and blue light the color has.
   ///
@@ -67,8 +73,7 @@ public struct DisplayColor: Sendable, Hashable {
   public init(
     red: Double, green: Double, blue: Double, opacity: Double = 1, in space: Space = .sRGB
   ) {
-    let light = SIMD3(Self.light(red), Self.light(green), Self.light(blue))
-    self.light = space == .displayP3 ? Self.fromP3 * light : light
+    light = space.toSRGB * SIMD3(Self.light(red), Self.light(green), Self.light(blue))
     self.opacity = Self.limited(opacity)
   }
 

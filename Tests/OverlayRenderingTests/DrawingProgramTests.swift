@@ -55,13 +55,18 @@ import Testing
     #expect(metal.size == MemoryLayout<DrawnElement>.stride)
   }
 
-  /// `canvasLooksTheSameInMetal()` fails if the size of the picture is stored in another way in
-  /// Swift than in Metal.
+  /// `canvasLooksTheSameInMetal()` fails if what is known about the picture is stored in another
+  /// way in Swift than in Metal.
   ///
   /// - Throws: `any Error`. If this Mac cannot draw.
   @Test func canvasLooksTheSameInMetal() async throws {
     let metal = try await members(of: "canvas", in: .shapes)
-    #expect(metal.offsets == ["size": MemoryLayout<FrameSlot.Canvas>.offset(of: \.size)])
+    let swift = [
+      "colors": MemoryLayout<FrameSlot.Canvas>.offset(of: \.colors),
+      "size": MemoryLayout<FrameSlot.Canvas>.offset(of: \.size),
+      "isStraight": MemoryLayout<FrameSlot.Canvas>.offset(of: \.isStraight),
+    ]
+    #expect(metal.offsets == swift)
     #expect(metal.size == MemoryLayout<FrameSlot.Canvas>.stride)
   }
 

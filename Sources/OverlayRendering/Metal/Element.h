@@ -5,16 +5,26 @@
 #include <metal_stdlib>
 using namespace metal;
 
-/// `Canvas` tells how large the picture is.
+/// `Canvas` tells how large the picture is, and which numbers it holds.
 ///
 /// ## Purpose
 ///
 /// The same as `FrameSlot.Canvas` in Swift. A test compares both.
 struct Canvas {
+  /// `colors` turns light in the colors of sRGB into light in the colors of the picture.
+  ///
+  /// `float3x3`. Only used for pictures that are encoded.
+  float3x3 colors;
+
   /// `size` is the width and the height.
   ///
   /// `float2`. In pixels.
   float2 size;
+
+  /// `isStraight` tells if the opacity is left out of the colors.
+  ///
+  /// `uint`. 0 or 1. Only used for pictures that are encoded.
+  uint isStraight;
 };
 
 /// `ElementKind` tells how the covered part of a pixel is calculated.

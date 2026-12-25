@@ -72,24 +72,25 @@ public actor FrameRenderer {
     free = Array(slots.indices)
   }
 
-  /// `picture(of:size:)` draws a display list on a transparent background.
+  /// `picture(of:size:encoding:)` draws a display list on a transparent background.
   ///
   /// - Parameters:
   ///   - list: `DisplayList`. What to draw.
   ///   - size: `PictureSize`. The size of the picture.
+  ///   - encoding: `PictureEncoding`. What the numbers of the picture shall mean.
   /// - Returns: `DrawnPicture`. The finished picture.
   /// - Throws: `RenderingError`. If there is not enough memory, or if the system stops the work.
   public func picture(
-    of list: DisplayList, size: PictureSize
+    of list: DisplayList, size: PictureSize, encoding: PictureEncoding = .light
   ) async throws(RenderingError) -> DrawnPicture {
     let plan = DrawingPlan(list, size: size)
     let number = await takeSlot()
     defer { giveBack(number) }
     let target = try processor.picture(
       width: size.width, height: size.height, storage: .shared)
-    try slots[number].prepare(plan, with: &outlines, into: target)
+    try slots[number].prepare(plan, with: &outlines, into: target, encoding: encoding)
     if let error = await run(slots[number].commands) { throw error }
-    return DrawnPicture(size: size, pixels: Self.pixels(of: target))
+    return DrawnPicture(size: size, encoding: encoding, pixels: Self.pixels(of: target))
   }
 
   /// `takeSlot()` waits until a slot is free, and reserves it.

@@ -14,10 +14,14 @@ public struct DrawnPicture: Sendable, Equatable {
   /// `PictureSize`. In pixels.
   public let size: PictureSize
 
+  /// `encoding` tells what the numbers mean.
+  ///
+  /// `PictureEncoding`. As it was asked for.
+  public let encoding: PictureEncoding
+
   /// `pixels` holds the colors.
   ///
-  /// `[SIMD4<Float16>]`. Red, green, blue and opacity, row by row from the top left. Colors are
-  /// amounts of light, already multiplied by the opacity.
+  /// `[SIMD4<Float16>]`. Red, green, blue and opacity, row by row from the top left.
   public let pixels: [SIMD4<Float16>]
 
   /// `pixel(x:y:)` returns one pixel.

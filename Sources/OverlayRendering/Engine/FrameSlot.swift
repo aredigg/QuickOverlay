@@ -3,6 +3,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Metal
+import OverlayModel
+import simd
 
 /// `FrameSlot` holds what one frame needs while it is drawn.
 ///
@@ -11,16 +13,40 @@ import Metal
 /// The app prepares the next frame while the graphics processor still draws the last one. Each has
 /// a slot of its own, so they never touch the same memory.
 final class FrameSlot {
-  /// `Canvas` tells the programs how large the picture is.
+  /// `Canvas` tells the programs how large the picture is, and which numbers it holds.
   ///
   /// ## Purpose
   ///
   /// The same structure is written in Metal's language in `Element.h`. A test compares both.
   struct Canvas {
+    /// `colors` turns light in the colors of sRGB into light in the colors of the picture.
+    ///
+    /// `simd_float3x3`. Changes nothing if the picture holds light.
+    let colors: simd_float3x3
+
     /// `size` is the width and the height.
     ///
     /// `SIMD2<Float>`. In pixels.
     let size: SIMD2<Float>
+
+    /// `isStraight` tells if the opacity is left out of the colors.
+    ///
+    /// `UInt32`. 0 or 1. Metal and Swift store it in the same way.
+    let isStraight: UInt32
+
+    /// `init(of:encoding:)` describes a picture.
+    ///
+    /// - Parameters:
+    ///   - picture: `any MTLTexture`. The picture that is filled.
+    ///   - encoding: `PictureEncoding`. What its numbers mean.
+    init(of picture: any MTLTexture, encoding: PictureEncoding) {
+      var (space, transparency) = (DisplayColor.Space.sRGB, PictureEncoding.Transparency.straight)
+      if case .encoded(let chosen, let kind) = encoding { (space, transparency) = (chosen, kind) }
+      let (red, green, blue) = space.toSRGB.inverse.columns
+      colors = simd_float3x3(SIMD3<Float>(red), SIMD3<Float>(green), SIMD3<Float>(blue))
+      size = SIMD2(Float(picture.width), Float(picture.height))
+      isStraight = transparency == .straight ? 1 : 0
+    }
   }
 
   /// `Table` holds the numbers under which the programs find their data.
@@ -67,7 +93,7 @@ final class FrameSlot {
   /// so the cells of an outline stay until the graphics processor is done with them.
   private let residency: any MTLResidencySet
 
-  /// `canvas` holds the size of the picture.
+  /// `canvas` holds what the programs must know about the picture.
   ///
   /// `SharedValues<Canvas>`. Always one value.
   private var canvas: SharedValues<Canvas>
@@ -104,7 +130,7 @@ final class FrameSlot {
     elements = try SharedValues(on: device, count: 256)
   }
 
-  /// `prepare(_:with:into:)` writes all commands for a frame.
+  /// `prepare(_:with:into:encoding:)` writes all commands for a frame.
   ///
   /// The graphics processor must be done with the last frame of this slot.
   ///
@@ -112,9 +138,11 @@ final class FrameSlot {
   ///   - plan: `DrawingPlan`. What to draw.
   ///   - store: `inout OutlineStore`. Knows the cells of the outlines, or prepares them.
   ///   - target: `any MTLTexture`. The picture to fill. What it shows before does not matter.
+  ///   - encoding: `PictureEncoding`. What its numbers shall mean.
   /// - Throws: `RenderingError`. If there is not enough memory.
   func prepare(
-    _ plan: DrawingPlan, with store: inout OutlineStore, into target: any MTLTexture
+    _ plan: DrawingPlan, with store: inout OutlineStore, into target: any MTLTexture,
+    encoding: PictureEncoding
   ) throws(RenderingError) {
     var drawn = plan.elements
     var outlines: [any MTLBuffer] = []
@@ -123,14 +151,15 @@ final class FrameSlot {
       drawn[used.element].cells = memory.gpuAddress
       outlines.append(memory)
     }
-    try canvas.store([Canvas(size: SIMD2(Float(target.width), Float(target.height)))])
+    try canvas.store([Canvas(of: target, encoding: encoding)])
     try elements.store(drawn)
     table.setAddress(canvas.buffer.gpuAddress, index: Table.canvas.rawValue)
     table.setAddress(elements.buffer.gpuAddress, index: Table.elements.rawValue)
     residency.removeAllAllocations()
     residency.addAllocations([canvas.buffer, elements.buffer, target] + outlines)
     residency.commit()
-    let pass = try pass(with: plan.depth, into: target)
+    let lowest = encoding == .light ? 0 : 1
+    let pass = try pass(with: plan.depth + lowest, into: target)
     allocator.reset()
     commands.beginCommandBuffer(allocator: allocator)
     commands.useResidencySet(residency)
@@ -138,7 +167,8 @@ final class FrameSlot {
     if let encoder {
       encoder.setArgumentTable(table, stages: [.vertex, .fragment])
       let whole = PixelRegion(left: 0, top: 0, right: target.width, bottom: target.height)
-      write(plan.steps, whole: whole, to: encoder)
+      write(plan.steps, whole: whole, onto: lowest, to: encoder)
+      if lowest > 0 { mix(lowest, into: 0, with: .encoding, to: encoder) }
       encoder.endEncoding()
     }
     commands.endCommandBuffer()
@@ -148,7 +178,8 @@ final class FrameSlot {
   /// `pass(with:into:)` describes the pictures that are used at the same time.
   ///
   /// - Parameters:
-  ///   - depth: `Int`. How many layers are needed.
+  ///   - depth: `Int`. How many layers are needed, including the lowest one if the picture must be
+  ///     encoded.
   ///   - target: `any MTLTexture`. The picture to fill. It becomes number 0, and the layers follow.
   /// - Returns: `MTL4RenderPassDescriptor`. All of them are transparent at first.
   /// - Throws: `RenderingError`. If there is not enough memory.
@@ -170,21 +201,23 @@ final class FrameSlot {
     return pass
   }
 
-  /// `write(_:whole:to:)` turns the steps of a plan into commands.
+  /// `write(_:whole:onto:to:)` turns the steps of a plan into commands.
   ///
   /// - Parameters:
   ///   - steps: `[DrawingStep]`. What to do, in order.
   ///   - whole: `PixelRegion`. The whole picture.
+  ///   - lowest: `Int`. The number of the picture that gets everything outside of groups.
   ///   - encoder: `any MTL4RenderCommandEncoder`. Takes the commands.
   private func write(
-    _ steps: [DrawingStep], whole: PixelRegion, to encoder: any MTL4RenderCommandEncoder
+    _ steps: [DrawingStep], whole: PixelRegion, onto lowest: Int,
+    to encoder: any MTL4RenderCommandEncoder
   ) {
     var regions = [whole]
     for step in steps {
-      let level = regions.count - 1
-      let pictures = MTLLogicalToPhysicalColorAttachmentMap()
+      let level = lowest + regions.count - 1
       switch step {
       case .draw(let program, let elements):
+        let pictures = MTLLogicalToPhysicalColorAttachmentMap()
         pictures[0] = level
         encoder.setColorAttachmentMap(pictures)
         encoder.setRenderPipelineState(processor.state(for: program))
@@ -195,17 +228,34 @@ final class FrameSlot {
         regions.append(region)
         encoder.setScissorRect(region.rectangle)
       case .close(let element):
-        pictures[0] = level - 1
-        pictures[1] = level
-        encoder.setColorAttachmentMap(pictures)
-        encoder.setRenderPipelineState(processor.state(for: .layers))
-        encoder.drawPrimitives(
-          primitiveType: .triangle, vertexStart: 0, vertexCount: 3, instanceCount: 1,
-          baseInstance: element)
+        mix(level, into: level - 1, with: .layers, element: element, to: encoder)
         regions.removeLast()
-        encoder.setScissorRect(regions[level - 1].rectangle)
+        encoder.setScissorRect(regions[regions.count - 1].rectangle)
       }
     }
+  }
+
+  /// `mix(_:into:with:element:to:)` lets a program read one picture and change another.
+  ///
+  /// - Parameters:
+  ///   - above: `Int`. The number of the picture that is read.
+  ///   - below: `Int`. The number of the picture that is changed.
+  ///   - program: `DrawingProgram`. What is done with each pixel.
+  ///   - element: `Int`. The element that cuts off and fades the picture above, if the program
+  ///     needs one.
+  ///   - encoder: `any MTL4RenderCommandEncoder`. Takes the commands.
+  private func mix(
+    _ above: Int, into below: Int, with program: DrawingProgram, element: Int = 0,
+    to encoder: any MTL4RenderCommandEncoder
+  ) {
+    let pictures = MTLLogicalToPhysicalColorAttachmentMap()
+    pictures[0] = below
+    pictures[1] = above
+    encoder.setColorAttachmentMap(pictures)
+    encoder.setRenderPipelineState(processor.state(for: program))
+    encoder.drawPrimitives(
+      primitiveType: .triangle, vertexStart: 0, vertexCount: 3, instanceCount: 1,
+      baseInstance: element)
   }
 }
 

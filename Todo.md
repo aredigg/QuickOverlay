@@ -107,7 +107,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **3.7** Draw text at its exact final size and reuse the letters.
 - ☑ ☑ ☑ **3.8** Draw text that stays sharp when it turns or changes size.
 - ☑ ☑ ☑ **3.9** Give all digits the same width. (L5)
-- ☐ ☐ ☐ **3.10** Draw in linear light with wide colour and both kinds of transparency.
+- ☑ ☑ ☑ **3.10** Draw in linear light with wide colour and both kinds of transparency.
 - ☐ ☐ ☐ **3.11** Move items by fractions of a pixel. (L8)
 - ☐ ☐ ☐ **3.12** Build the first three styles: digits, dial and bar. (G1, G2, G3)
 - ☐ ☐ ☐ **3.13** Build picture tests with a small tolerance and a clear way to approve references.
@@ -192,6 +192,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **6.22** Measure the export speed of each format.
 - ☐ ☐ ☐ **6.23** Try the files in QuickTime Player and in the editing programs you use.
 - ☐ ☐ ☐ **6.24** Add `SECURITY.md`, so that security faults can be reported privately.
+- ☐ ☐ ☐ **6.25** Look for borders around soft edges in compressed files with straight transparency, and continue the colours past the edges if there are any.
 
 ## Phase 7: More data files
 

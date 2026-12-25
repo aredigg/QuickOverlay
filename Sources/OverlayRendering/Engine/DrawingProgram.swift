@@ -19,13 +19,16 @@ enum DrawingProgram {
   /// `layers` puts a layer onto the one below it, and empties it for the next use.
   case layers
 
+  /// `encoding` turns the finished picture into the numbers of a file.
+  case encoding
+
   /// `vertexFunction` finds out where an element is.
   ///
   /// `String`. The name of the function in Metal.
   private var vertexFunction: String {
     switch self {
     case .shapes, .outlines: "shapeVertex"
-    case .layers: "layerVertex"
+    case .layers, .encoding: "layerVertex"
     }
   }
 
@@ -37,6 +40,7 @@ enum DrawingProgram {
     case .shapes: "shapeFragment"
     case .outlines: "outlineFragment"
     case .layers: "layerFragment"
+    case .encoding: "encodingFragment"
     }
   }
 
@@ -51,8 +55,8 @@ enum DrawingProgram {
 
   /// `descriptor(from:)` describes the program for the compiler.
   ///
-  /// Shapes are mixed with what is below them. The program for layers does that itself, because it
-  /// reads and changes two layers at once.
+  /// Shapes are mixed with what is below them. The other programs read one layer and change
+  /// another, so they need no help with that.
   ///
   /// - Parameter library: `any MTLLibrary`. Where its functions are.
   /// - Returns: `MTL4RenderPipelineDescriptor`. Works on any layer. Which one is decided while
@@ -75,7 +79,7 @@ enum DrawingProgram {
       color?.blendingState = .enabled
       color?.destinationRGBBlendFactor = .oneMinusSourceAlpha
       color?.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-    case .layers:
+    case .layers, .encoding:
       descriptor.colorAttachments[1].pixelFormat = FrameSlot.pixelFormat
     }
     return descriptor
