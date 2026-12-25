@@ -36,8 +36,8 @@ import Testing
   ///   - moment: `Int`. Decides which gauges there are, and changes a number.
   ///   - photo: `CGImage`. A picture to show.
   ///   - typesetter: `Typesetter`. Arranges the texts.
-  /// - Returns: `DisplayList`. Gauges and free shapes, with emoji, a photo and a part of a ring that are
-  ///   turned, cut off and faded.
+  /// - Returns: `DisplayList`. Gauges and free shapes, with emoji, a photo and a part of a ring
+  ///   that are turned, cut off and faded.
   /// - Throws: `any Error`. If a scale is refused.
   private func overlay(
     at moment: Int, photo: CGImage, with typesetter: Typesetter

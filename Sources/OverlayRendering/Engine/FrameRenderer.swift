@@ -89,14 +89,52 @@ public actor FrameRenderer {
   public func picture(
     of list: DisplayList, size: PictureSize, encoding: PictureEncoding = .light
   ) async throws(RenderingError) -> DrawnPicture {
+    let target = try processor.picture(
+      width: size.width, height: size.height, storage: .shared)
+    _ = try await draw(list, size: size, into: target, encoding: encoding)
+    return DrawnPicture(size: size, encoding: encoding, pixels: Self.pixels(of: target))
+  }
+
+  /// `drawingTimes(of:size:encoding:)` draws one list after the other, and tells how long the
+  /// graphics processor was busy with each.
+  ///
+  /// The pictures are thrown away, because copying them would take longer than drawing them.
+  ///
+  /// - Parameters:
+  ///   - lists: `[DisplayList]`. What to draw.
+  ///   - size: `PictureSize`. The size of the pictures.
+  ///   - encoding: `PictureEncoding`. What the numbers of the pictures shall mean.
+  /// - Returns: `[Duration]`. A time for each list. Preparing the lists does not count.
+  /// - Throws: `RenderingError`. If there is not enough memory, or if the system stops the work.
+  public func drawingTimes(
+    of lists: [DisplayList], size: PictureSize, encoding: PictureEncoding = .light
+  ) async throws(RenderingError) -> [Duration] {
+    let target = try processor.picture(
+      width: size.width, height: size.height, storage: .private)
+    var times: [Duration] = []
+    for list in lists {
+      times.append(try await draw(list, size: size, into: target, encoding: encoding))
+    }
+    return times
+  }
+
+  /// `draw(_:size:into:encoding:)` fills a picture.
+  ///
+  /// - Parameters:
+  ///   - list: `DisplayList`. What to draw.
+  ///   - size: `PictureSize`. The size of the picture.
+  ///   - target: `any MTLTexture`. The picture.
+  ///   - encoding: `PictureEncoding`. What its numbers shall mean.
+  /// - Returns: `Duration`. How long the graphics processor was busy.
+  /// - Throws: `RenderingError`. If there is not enough memory, or if the system stops the work.
+  private func draw(
+    _ list: DisplayList, size: PictureSize, into target: any MTLTexture, encoding: PictureEncoding
+  ) async throws(RenderingError) -> Duration {
     let plan = DrawingPlan(list, size: size)
     let number = await takeSlot()
     defer { giveBack(number) }
-    let target = try processor.picture(
-      width: size.width, height: size.height, storage: .shared)
     try slots[number].prepare(plan, with: &outlines, &images, into: target, encoding: encoding)
-    if let error = await run(slots[number].commands) { throw error }
-    return DrawnPicture(size: size, encoding: encoding, pixels: Self.pixels(of: target))
+    return try await run(slots[number].commands).get()
   }
 
   /// `takeSlot()` waits until a slot is free, and reserves it.
@@ -121,12 +159,14 @@ public actor FrameRenderer {
   /// `run(_:)` lets the graphics processor do its work, and waits until it is done.
   ///
   /// - Parameter commands: `any MTL4CommandBuffer`. What to do.
-  /// - Returns: `RenderingError?`. Why the work was not finished, or `nil` if it was.
-  private func run(_ commands: any MTL4CommandBuffer) async -> RenderingError? {
+  /// - Returns: `Result<Duration, RenderingError>`. How long it took, or why it was not finished.
+  private func run(_ commands: any MTL4CommandBuffer) async -> Result<Duration, RenderingError> {
     await withCheckedContinuation { continuation in
       let options = MTL4CommitOptions()
       options.addFeedbackHandler { feedback in
-        continuation.resume(returning: feedback.error.map(RenderingError.init))
+        let time = Duration.seconds(feedback.gpuEndTime - feedback.gpuStartTime)
+        let error = feedback.error.map(RenderingError.init)
+        continuation.resume(returning: error.map(Result.failure) ?? .success(time))
       }
       processor.queue.commit([commands], options: options)
     }

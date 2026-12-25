@@ -887,6 +887,17 @@ These are measured in the phase where the function is built. Until then, only th
 | Burned-in HEVC, 3840×2160 | At least 35 frames/s, or 55 with speed first (encoder alone: 41 and 66) |
 | Memory while editing one 3840×2160 video | Under 1.5 GB |
 
+**Drawing** was measured on 25 December 2026, with twelve gauges in 3840×2160 that all change in every frame. The time includes everything from the list to the finished picture.
+
+| How | Typical | 95 of 100 frames | 99 of 100 frames |
+|---|---|---|---|
+| One frame right after the other | 0.8 ms | 1.1 ms | 1.3 ms |
+| 60 frames/s, as in playback | 2.3 ms | 3.0 ms | 6.1 ms |
+
+At 60 frames/s, the Mac saves power and works more slowly. The slowest of 600 frames took 8 ms, which is half of the time that a frame has. The graphics processor is busy for 0.4 ms of the 0.8 ms, or for 0.5 ms if the picture goes to a file. A test makes sure that a frame takes less than 1.5 ms when it follows right after another, which leaves room for the slower pace. Another one makes sure that no memory is lost: after 20,000 frames, the app uses as much as after 2,500.
+
+Preview and export must use the same few pictures again and again. A new one in 3840×2160 for each frame would cost another 7 ms.
+
 ### 19.2 Basic functions
 
 The speed tests check these in an optimised build. Each number is the best of seven runs, rounded because it varies a little. The goals leave room for slower Macs.

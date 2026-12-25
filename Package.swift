@@ -135,7 +135,9 @@ let package = Package(
     ),
     .testTarget(
       name: "SpeedTests",
-      dependencies: ["OverlayFoundation", "Telemetry", "TestSupport"],
+      dependencies: [
+        "OverlayFoundation", "Telemetry", "OverlayModel", "OverlayRendering", "TestSupport",
+      ],
       swiftSettings: strict
     ),
   ],
