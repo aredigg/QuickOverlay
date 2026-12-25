@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import OverlayFoundation
 import OverlayInterface
 
 /// `AppDelegate` does what concerns the whole app, and not only one project.
@@ -11,12 +12,14 @@ import OverlayInterface
 ///
 /// macOS tells it when the app starts, and the commands that work without a window end up here.
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
-  /// `applicationWillFinishLaunching(_:)` sets up the menu bar.
+  /// `applicationWillFinishLaunching(_:)` prepares the app before the first window opens.
   ///
-  /// macOS adds its own commands afterwards, such as those for dictation and full screen.
+  /// macOS adds its own commands to the menu bar afterwards, such as those for dictation and full
+  /// screen.
   ///
   /// - Parameter notification: `Notification`. Says that the app starts.
   func applicationWillFinishLaunching(_ notification: Notification) {
+    OpenFileLimit.raise()
     MenuBar().install(in: NSApplication.shared)
   }
 

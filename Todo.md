@@ -135,7 +135,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **4.14** Confirm with numbered frames that none is wrong or missing in 4K at 60 frames/s with the overlay on.
 - ☐ ☐ ☐ **4.15** Measure start-up time, opening time and memory.
 - ☐ ☐ ☐ **4.16** Try large real recordings.
-- ☐ ☐ ☐ **4.17** Allow thousands of open files, because a Mac app may normally keep only 256 open.
+- ☑ ☑ ☑ **4.17** Allow thousands of open files, because a Mac app may normally keep only 256 open.
 - ☐ ☐ ☐ **4.18** Get your wishes for the interface, now that there is an app to try. (D13)
 
 ## Phase 5: Fields, library and picture
