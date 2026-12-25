@@ -19,7 +19,7 @@ struct TextArranger {
   ///
   /// Remembers which part of the text a letter comes from, so that it can be exchanged.
   struct Arrangement {
-    /// `letters` holds everything that has to be drawn.
+    /// `letters` holds everything that has an outline.
     ///
     /// `[TextLine.Letter]`. From left to right, also if the text is read the other way. Their
     /// places are not rounded.
@@ -29,6 +29,11 @@ struct TextArranger {
     ///
     /// `[Int]`. One for each letter. Counted in the units of UTF-16.
     var origins: [Int]
+
+    /// `pictures` holds everything that has its own colors.
+    ///
+    /// `[TextLine.Picture]`. From left to right. Their places are rounded.
+    var pictures: [TextLine.Picture]
 
     /// `width` is how much space the text needs.
     ///
@@ -73,6 +78,11 @@ struct TextArranger {
   /// `RecentValues<Sign, Outline>`. An overlay uses less than a hundred for each font.
   private var outlines = RecentValues<Sign, Outline>(limit: 5_000)
 
+  /// `painter` makes pictures of emoji.
+  ///
+  /// `EmojiPainter`. Knows the ones that were used last.
+  private var painter = EmojiPainter()
+
   /// `arrangement(of:style:)` places the letters of a text next to each other.
   ///
   /// Takes about 5 µs for a short Latin text, and up to 0.1 ms for an Arabic one.
@@ -87,7 +97,7 @@ struct TextArranger {
     let line = CTLineCreateWithAttributedString(
       NSAttributedString(string: text, attributes: [key: font]))
     var arrangement = Arrangement(
-      letters: [], origins: [],
+      letters: [], origins: [], pictures: [],
       width: TextLine.steady(CTLineGetTypographicBounds(line, nil, nil, nil)),
       capitalHeight: CTFontGetCapHeight(font))
     for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
@@ -102,7 +112,7 @@ struct TextArranger {
   ///   - run: `CTRun`. The part of the line.
   ///   - font: `CTFont`. The font of the style. Core Text chooses another one for letters that it
   ///     lacks.
-  ///   - arrangement: `inout Arrangement`. Gets the letters that have a shape.
+  ///   - arrangement: `inout Arrangement`. Gets everything that can be seen.
   private mutating func add(
     _ run: CTRun, usually font: CTFont, to arrangement: inout Arrangement
   ) {
@@ -115,6 +125,10 @@ struct TextArranger {
     unsafe CTRunGetStringIndices(run, CFRange(), &origins)
     let chosen = (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName]
     let font = if case let chosen as CTFont = chosen { chosen } else { font }
+    if CTFontGetSymbolicTraits(font).contains(.traitColorGlyphs) {
+      arrangement.pictures += pictures(of: glyphs, at: places, in: font)
+      return
+    }
     for number in 0..<count {
       let outline = outline(of: Sign(font: font, glyph: glyphs[number]))
       guard !outline.curves.isEmpty else { continue }
@@ -122,6 +136,27 @@ struct TextArranger {
       arrangement.letters.append(TextLine.Letter(outline: outline, position: place))
       arrangement.origins.append(origins[number])
     }
+  }
+
+  /// `pictures(of:at:in:)` finds the pictures of characters with their own colors.
+  ///
+  /// Two persons with different colors of skin are two parts in the font. They lie on top of each
+  /// other, and become one picture.
+  ///
+  /// - Parameters:
+  ///   - glyphs: `[CGGlyph]`. The characters, or parts of them.
+  ///   - places: `[CGPoint]`. Where each of them begins, to the right and up.
+  ///   - font: `CTFont`. The font that holds the pictures.
+  /// - Returns: `[TextLine.Picture]`. One for each place where something can be seen.
+  private mutating func pictures(
+    of glyphs: [CGGlyph], at places: [CGPoint], in font: CTFont
+  ) -> [TextLine.Picture] {
+    var characters: [(place: CGPoint, glyphs: [CGGlyph])] = []
+    for (glyph, place) in zip(glyphs, places) {
+      if characters.last?.place != place { characters.append((place, [])) }
+      characters[characters.count - 1].glyphs.append(glyph)
+    }
+    return characters.compactMap { painter.picture(of: $0.glyphs, in: font, at: $0.place) }
   }
 
   /// `outline(of:)` finds the shape of a letter.

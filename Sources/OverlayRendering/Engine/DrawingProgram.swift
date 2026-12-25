@@ -16,6 +16,9 @@ enum DrawingProgram {
   /// `outlines` draws letters and free shapes.
   case outlines
 
+  /// `images` draws images with their own colors.
+  case images
+
   /// `layers` puts a layer onto the one below it, and empties it for the next use.
   case layers
 
@@ -27,7 +30,7 @@ enum DrawingProgram {
   /// `String`. The name of the function in Metal.
   private var vertexFunction: String {
     switch self {
-    case .shapes, .outlines: "shapeVertex"
+    case .shapes, .outlines, .images: "shapeVertex"
     case .layers, .encoding: "layerVertex"
     }
   }
@@ -39,6 +42,7 @@ enum DrawingProgram {
     switch self {
     case .shapes: "shapeFragment"
     case .outlines: "outlineFragment"
+    case .images: "imageFragment"
     case .layers: "layerFragment"
     case .encoding: "encodingFragment"
     }
@@ -55,8 +59,8 @@ enum DrawingProgram {
 
   /// `descriptor(from:)` describes the program for the compiler.
   ///
-  /// Shapes are mixed with what is below them. The other programs read one layer and change
-  /// another, so they need no help with that.
+  /// Shapes and images are mixed with what is below them. The other programs read one layer and
+  /// change another, so they need no help with that.
   ///
   /// - Parameter library: `any MTLLibrary`. Where its functions are.
   /// - Returns: `MTL4RenderPipelineDescriptor`. Works on any layer. Which one is decided while
@@ -75,7 +79,7 @@ enum DrawingProgram {
     let color = descriptor.colorAttachments[0]
     color?.pixelFormat = FrameSlot.pixelFormat
     switch self {
-    case .shapes, .outlines:
+    case .shapes, .outlines, .images:
       color?.blendingState = .enabled
       color?.destinationRGBBlendFactor = .oneMinusSourceAlpha
       color?.destinationAlphaBlendFactor = .oneMinusSourceAlpha

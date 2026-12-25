@@ -216,7 +216,7 @@ inline float needleCoverage(float2 place, float4 numbers, float2 direction) {
 /// `coverage(_:_:)` tells how much of a pixel a simple shape covers.
 ///
 /// - Parameters:
-///   - element: `constant Element &`. The shape. Outlines cover nothing here.
+///   - element: `constant Element &`. The shape. Outlines and images cover nothing here.
 ///   - pixel: `float2`. The middle of the pixel in the picture.
 /// - Returns: `float`. From 0 to 1.
 inline float coverage(constant Element &element, float2 pixel) {
@@ -233,6 +233,7 @@ inline float coverage(constant Element &element, float2 pixel) {
     case needle:
       return needleCoverage(place, element.numbers, element.direction);
     case outline:
+    case image:
       return 0;
   }
 }

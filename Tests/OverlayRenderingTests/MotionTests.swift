@@ -63,6 +63,24 @@ import simd
     #expect(changes.distance < 0.05)
   }
 
+  /// `emojiMoveEvenly(size:turn:)` fails if a picture flickers, or if it jumps from pixel to pixel.
+  ///
+  /// - Parameters:
+  ///   - size: `Double`. The size of the emoji in pixels.
+  ///   - turn: `Double`. Its angle in radians.
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test(arguments: [(9.0, 0.0), (24, 0), (24, 0.6)])
+  func emojiMoveEvenly(size: Double, turn: Double) async throws {
+    let renderer = try FrameRenderer(on: try await GraphicsProcessor())
+    let line = Typesetter().line("🚴", style: TextStyle(size: 100))
+    let emoji = try #require(line.pictures.first)
+    let picture = DisplayElement.picture(
+      emoji.image, center: .zero, size: SIMD2(repeating: size))
+    let changes = try await changes(of: picture, turn: turn, using: renderer)
+    #expect(changes.light < 0.01)
+    #expect(changes.distance < 0.05)
+  }
+
   /// `changes(of:turn:using:)` moves an element in 48 small steps and compares the pictures.
   ///
   /// All steps are drawn next to each other in one picture. A real movement changes neither the

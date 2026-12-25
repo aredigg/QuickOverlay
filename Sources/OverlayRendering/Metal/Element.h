@@ -50,6 +50,9 @@ enum ElementKind : uint {
 
   /// `outline` is any other shape. It is drawn by a program of its own.
   outline = 5,
+
+  /// `image` is a rectangle with its own colors. It is drawn by a program of its own.
+  image = 6,
 };
 
 /// `Cell` is a small part of the rectangle around an outline.
@@ -109,6 +112,11 @@ struct Element {
   ///
   /// `const device Cell *`. Their pieces follow after them. Not used for other elements.
   const device Cell *cells;
+
+  /// `image` is where an image is in memory.
+  ///
+  /// `texture2d<half>`. Holds light and opacity. Not used for other elements.
+  texture2d<half> image;
 };
 
 /// `ShapePoint` is a corner of the rectangle around a shape.

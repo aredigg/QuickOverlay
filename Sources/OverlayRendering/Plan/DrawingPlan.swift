@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreGraphics
 import OverlayModel
 
 /// `DrawingPlan` is a display list, prepared for the graphics processor.
@@ -55,6 +56,11 @@ struct DrawingPlan {
   /// `[UsedOutline]`. One for each element that is an outline.
   private(set) var outlines: [UsedOutline] = []
 
+  /// `images` names the images that must be in memory.
+  ///
+  /// `[UsedImage]`. One for each element that is an image.
+  private(set) var images: [UsedImage] = []
+
   /// `steps` says what is done with the elements.
   ///
   /// `[DrawingStep]`. In the order they must be done.
@@ -99,10 +105,17 @@ struct DrawingPlan {
           let place = place + letter.position
           changed = changed.union(add(letter.outline, at: place, color, in: surroundings))
         }
+        for picture in line.pictures {
+          var surroundings = surroundings
+          surroundings.opacity *= color.opacity
+          let center = place + picture.center
+          changed = changed.union(
+            add(picture.image, center: center, size: picture.size, in: surroundings))
+        }
+      case .picture(let image, let center, let size):
+        changed = changed.union(add(image, center: center, size: size, in: surroundings))
       case .group(let group):
         changed = changed.union(add(group, in: surroundings))
-      case .picture:
-        break
       }
     }
     return changed
@@ -142,6 +155,28 @@ struct DrawingPlan {
     if !region.isEmpty {
       outlines.append(UsedOutline(element: elements.count, outline: outline, grid: grid))
       append(element, drawnBy: .outlines)
+    }
+    return region
+  }
+
+  /// `add(_:center:size:in:)` adds an image, unless it is outside of the region.
+  ///
+  /// - Parameters:
+  ///   - image: `CGImage`. The image.
+  ///   - center: `SIMD2<Double>`. Where its middle goes.
+  ///   - size: `SIMD2<Double>`. The width and height that it fills.
+  ///   - surroundings: `Surroundings`. What is done to it.
+  /// - Returns: `PixelRegion`. The part of the picture that it changes. Empty if it was left out.
+  private mutating func add(
+    _ image: CGImage, center: SIMD2<Double>, size: SIMD2<Double>, in surroundings: Surroundings
+  ) -> PixelRegion {
+    let levels = ImageLevels(of: image)
+    let placer = placer(for: .white, in: surroundings)
+    let element = placer.element(for: levels, center: center, size: size)
+    let region = element.region.intersection(surroundings.region)
+    if !region.isEmpty {
+      images.append(UsedImage(element: elements.count, image: image, levels: levels))
+      append(element, drawnBy: .images)
     }
     return region
   }

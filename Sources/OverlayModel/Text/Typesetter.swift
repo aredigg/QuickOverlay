@@ -81,8 +81,8 @@ public final class Typesetter {
   /// `line(_:style:)` arranges a text in one line.
   ///
   /// Takes about 20 µs for a new text, and much less if only its digits are new. Words whose
-  /// letters are connected take longer when they are new. A line that was used recently takes
-  /// almost no time.
+  /// letters are connected take longer when they are new, and so do emoji. A line that was used
+  /// recently takes almost no time.
   ///
   /// - Parameters:
   ///   - text: `String`. What the line says.
@@ -121,7 +121,8 @@ public final class Typesetter {
       return digit?.moved(by: letter.position)
     }
     return TextLine(
-      text: text, style: style, letters: joiner.joined(letters), width: arrangement.width,
+      text: text, style: style, letters: joiner.joined(letters),
+      pictures: arrangement.pictures, width: arrangement.width,
       capitalHeight: arrangement.capitalHeight)
   }
 }

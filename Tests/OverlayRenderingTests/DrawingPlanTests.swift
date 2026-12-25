@@ -32,6 +32,24 @@ import simd
     #expect(plan.depth == 0)
   }
 
+  /// `orderIsKept()` fails if an emoji hides something that is in front of it, or if every letter
+  /// or emoji of a text needs a command of its own.
+  ///
+  /// - Throws: `any Error`. If the size is refused.
+  @Test func orderIsKept() throws {
+    let size = try #require(PictureSize(width: 1920, height: 1080))
+    let text = Typesetter().line("A🚴B🏔", style: TextStyle(size: 50))
+    let list = DisplayList([circle(at: 50, 50), .text(text, at: [50, 50], .white)])
+    let plan = DrawingPlan(DisplayList(list.elements + [circle(at: 60, 50)]), size: size)
+    #expect(
+      plan.steps == [
+        .draw(.shapes, 0..<1), .draw(.outlines, 1..<3), .draw(.images, 3..<5),
+        .draw(.shapes, 5..<6),
+      ])
+    #expect(plan.images.map(\.element) == [3, 4])
+    #expect(plan.images.map(\.image) == text.pictures.map(\.image))
+  }
+
   /// `hiddenElementsAreLeftOut()` fails if the graphics processor works on something outside of
   /// the picture or of a clip.
   ///
@@ -53,6 +71,9 @@ import simd
     let squares = DisplayList([-20, 50, 1950].map { .outline(square, at: [$0, 50], .white) })
     let only = DrawingPlan(squares, size: size)
     #expect(only.elements.count == 1 && only.outlines.map(\.element) == [0])
+    let emoji = Typesetter().line("🚴", style: TextStyle(size: 20))
+    let texts = DisplayList([-30, 50, 1950].map { .text(emoji, at: [$0, 50], .white) })
+    #expect(DrawingPlan(texts, size: size).images.map(\.element) == [0])
   }
 
   /// `layersAreSmall()` fails if a small group that is half transparent costs as much as the whole

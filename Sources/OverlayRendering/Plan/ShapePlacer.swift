@@ -88,6 +88,22 @@ struct ShapePlacer {
       numbers: SIMD4(Double(grid.columns), Double(grid.rows), grid.margin * scale, 0))
   }
 
+  /// `element(for:center:size:)` prepares an image for the graphics processor.
+  ///
+  /// - Parameters:
+  ///   - levels: `ImageLevels`. The sizes in which the image is kept.
+  ///   - center: `SIMD2<Double>`. Where its middle goes.
+  ///   - size: `SIMD2<Double>`. The width and height that it fills.
+  /// - Returns: `DrawnElement`. The image in pixels. Where it is in memory is still missing.
+  func element(
+    for levels: ImageLevels, center: SIMD2<Double>, size: SIMD2<Double>
+  ) -> DrawnElement {
+    let size = size * transform.scale
+    return element(
+      .image, origin: transform.place(of: center), right: turned([1, 0]),
+      area: SIMD4(lowHalf: -size / 2, highHalf: size / 2), numbers: levels.numbers(for: size))
+  }
+
   /// `box(center:half:radius:right:)` prepares a rectangle whose corners can be round.
   ///
   /// The graphics processor calculates places far away less exactly. A side that is far outside of

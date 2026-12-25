@@ -192,7 +192,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `DisplayElement`, `DisplayGroup` | Values | One thing in the list, and several that are placed, cut off and faded together |
 | `Outline` | Immutable object | The edge of a letter or of any other shape |
 | `Typesetter`, `TextLine` | Class and value | Turns a text into letters, and the line that comes out of it |
-| `TextArranger` | Value | The only place that uses Core Text |
+| `TextArranger` | Value | Lets Core Text choose the letters of a text and place them |
+| `EmojiPainter` | Value | Makes pictures of emoji, because they have no outlines |
 | `DigitSet` | Value | The ten digits of a script, all with the same width |
 | `LetterJoiner` | Value | Makes one shape of letters that are connected, as in Arabic and Hindi |
 | `RecentValues` | Generic value | Keeps what took time to prepare, such as letters, as long as it is used |
@@ -201,6 +202,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `DrawingPlan` | Value | A display list in pixels, without what nobody would see, as a few steps for the graphics processor |
 | `ShapePlacer` | Value | Turns a simple shape into the few numbers that the graphics processor needs |
 | `OutlineCells`, `OutlineStore` | Values | An outline cut into small cells, and the memory that keeps those that were used last |
+| `ImageLevels`, `ImageStore` | Values | The sizes in which an image is kept, and the memory that keeps those that were used last |
 | `PictureSize`, `DrawnPicture` | Values | How many pixels a picture has, and a finished picture that the app itself looks at |
 | `TileStore` | Actor | Map tiles from memory, disk or network |
 | `PreviewPlayer` | Class on the main actor | Play, pause, jump, and the time of the shown frame |
@@ -564,6 +566,10 @@ The graphics processor has to know how much of a pixel a shape covers. It uses s
 
 Everything else, such as icons, the area below a chart, and later the surfaces of a map, is an outline. It is drawn in the same way as letters, which is explained in 12.4. We first planned to divide areas into triangles and to smooth them with four samples per pixel. That would need four times the memory and give coarser edges.
 
+**Pictures with their own colours,** such as logos and emoji, are turned into light once and then kept. For every pixel, the graphics processor calculates the average of exactly the area behind it. Thin lines in a small picture therefore never flicker, and pictures move as evenly as shapes. Pictures that are shown larger than they are become soft, without visible steps.
+
+Averages of many points take time, so smaller copies are prepared as well. A pixel uses one of them when it would otherwise see 16 points next to each other. Compared with the exact average, single pixels of small emoji then differ by up to 3 %. If the copies were used from 4 points on, it would be 18 %. This is only done for pictures with more than a million points, because reading so much memory would take longer than all the rest of a frame: a logo with 4,096 × 4,096 points takes 0.2 ms instead of 3 ms. A picture that fills all of 3840×2160 takes about 1.3 ms. No side has more than 4,096 points. Larger pictures are made smaller.
+
 ### 12.4 Text
 
 - Core Text chooses and places the letters, so all languages work.
@@ -571,6 +577,8 @@ Everything else, such as icons, the area below a chart, and later the surfaces o
 - Letters are drawn from their outlines. The graphics processor calculates exactly how much of each pixel a letter covers, so text is sharp at every size and angle, and it can move by any fraction of a pixel. Only turned letters are approximated a little: at about 45°, their light changes by up to 2.5 % while they move. Tests compare this with Core Graphics and Core Text. For shapes, no pixel differs by more than 2 %. For whole lines of text it is 3 %, and most of that comes from Core Text, which rounds the places of letters.
 - Each letter is prepared once and reused. Its area is divided into cells of 6 to 12 pixels, so that each pixel only looks at the few curves near it. This takes 10 to 40 µs, and is only done again when the letter is drawn at twice or half the size. Even a frame full of new letters needs only about 1 ms for it. Nobody can see the moment when it happens: a test lets a text grow past it, and no pixel changes by more than 0.2 %.
 - Digits have equal width in every font and script, so nothing moves when a number changes. Many fonts have such digits, but not all. We therefore arrange each text with the widest digit in place of all others, and then put each digit in the middle of its place. A new number no longer needs Core Text, which also makes it faster: 3 µs instead of 6 µs, and 9 µs instead of 135 µs next to Arabic words.
+
+Emoji are the exception. Apple's font holds them as pictures, not as outlines, so they are drawn in the way that 12.3 explains. They keep their own colours, and are as transparent as the text around them. The largest pictures in the font have 160 × 160 points. In 4K, this is 7 % of the height, and larger emoji get softer. Couples with two colours of skin come in two halves that both hold the heart between them. They are joined, like connected letters.
 
 The usual way is to draw every letter once as a small picture and copy it from there. We compared both with twelve large items in 3840×2160. All text of a frame took 0.13 ms from outlines and 0.02 ms from pictures, and the goal for the whole frame is 4 ms. Pictures have to be made again for every size, angle and fraction of a pixel, and this work would come in the middle of playback. Outlines never cause such a stop, so they are the better choice for us.
 

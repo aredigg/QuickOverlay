@@ -178,4 +178,47 @@ import Testing
     #expect(words[0].outline === words[1].outline)
     #expect(words[0].position != words[1].position)
   }
+
+  /// `emojiHaveRoom(size:)` fails if an emoji is missing, or if it covers what is next to it.
+  ///
+  /// - Parameter size: `Double`. The size of the text. Apple makes emoji larger in small texts.
+  /// - Throws: `any Error`. If a letter or an emoji is missing.
+  @Test(arguments: [8.0, 20, 100]) func emojiHaveRoom(size: Double) throws {
+    let line = Typesetter().line("A🚴🏔B", style: TextStyle(size: size))
+    let (letters, emoji) = (line.letters.map(extent), line.pictures)
+    try #require(letters.count == 2 && emoji.count == 2)
+    #expect(emoji.allSatisfy { $0.size.x >= size && $0.size.y >= size })
+    #expect(emoji[0].center.x - emoji[0].size.x / 2 > letters[0].right)
+    #expect(emoji[1].center.x - emoji[0].center.x > size)
+    #expect(emoji[1].center.x + emoji[1].size.x / 2 < letters[1].left)
+  }
+
+  /// `emojiAreNotTornApart(_:)` fails if an emoji that is made of several characters is shown as
+  /// more than one picture.
+  ///
+  /// A couple with two colors of skin comes from the font in two halves, and both have the heart
+  /// between them. It would be too strong in a text that is half transparent.
+  ///
+  /// - Parameter text: `String`. A single emoji.
+  @Test(arguments: ["👨‍👩‍👧‍👦", "🇳🇴", "1️⃣", "❤️", "👩🏻‍❤️‍👨🏿"])
+  func emojiAreNotTornApart(_ text: String) {
+    let line = Typesetter().line(text, style: TextStyle(size: 50))
+    #expect(line.pictures.count == 1 && line.letters.isEmpty)
+  }
+
+  /// `emojiAreReused()` fails if an emoji is drawn again when the number next to it changes, or for
+  /// every size of text, or if another one is shown instead.
+  ///
+  /// - Throws: `any Error`. If an emoji is missing.
+  @Test func emojiAreReused() throws {
+    let typesetter = Typesetter()
+    let small = TextStyle(size: 20)
+    let lines = ["🚴 47", "🏔 47", "🏁 47", "🚴 11"].map { typesetter.line($0, style: small) }
+    let large = typesetter.line("🚴 47", style: TextStyle(size: 90))
+    let pictures = (lines + [large]).compactMap(\.pictures.first)
+    try #require(pictures.count == 5)
+    #expect(pictures[3] == pictures[0])
+    #expect(pictures[4].image == pictures[0].image)
+    #expect(Set(pictures.map(\.image)).count == 3)
+  }
 }

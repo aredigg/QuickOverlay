@@ -19,7 +19,8 @@ import Testing
   /// drawn on a layer, so a layer that is too small is noticed as well.
   ///
   /// One of the texts has characters that stand for numbers but are no digits, such as the Chinese
-  /// one for a hundred million.
+  /// one for a hundred million. Texts with emoji have a higher limit, because Core Text moves emoji
+  /// to whole pixels.
   ///
   /// - Parameters:
   ///   - text: `String`. What to draw.
@@ -34,6 +35,8 @@ import Testing
       ("Рух 速度", 41, 0, 1, 0.04), ("128", 100, 0, 1, 0.04), ("4̄½ m² 億", 41, 0, 1, 0.04),
       ("سرعة दिल्ली", 41, 0, 1, 0.04),
       ("km/h", 7, 0, 9.3, 0.04), ("bpm", 90, 0, 0.17, 0.04), ("AVATAR 7.4", 31, -0.4, 1, 0.1),
+      ("🚴 48,7 🏔", 23.4, 0, 1, 0.13), ("❤️ 128", 2.3, 0, 12.5, 0.13),
+      ("👩🏻‍❤️‍👨🏿 🇳🇴", 41, -0.4, 1, 0.13),
     ] as [(String, Double, Double, Double, Double)])
   func textLooksLikeApples(
     _ text: String, size: Double, turn: Double, scale: Double, limit: Double

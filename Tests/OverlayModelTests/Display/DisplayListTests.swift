@@ -37,6 +37,7 @@ import Testing
       .shape(.needle(from: .zero, to: [0, -9], width: 2, tip: 0), .white),
       .outline(try #require(line.letters.first?.outline), at: .zero, .white),
       .text(line, at: [3, 4], .white),
+      .text(Typesetter().line("🚴", style: TextStyle(size: 40)), at: .zero, .white),
       .picture(try Self.picture(), center: .zero, size: [2, 2]),
       .group(
         DisplayGroup(

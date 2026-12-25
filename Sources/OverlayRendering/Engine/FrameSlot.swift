@@ -90,7 +90,7 @@ final class FrameSlot {
   /// `residency` names all memory that must stay in place while the frame is drawn.
   ///
   /// `any MTLResidencySet`. Metal does not find that out by itself. It also holds on to the memory,
-  /// so the cells of an outline stay until the graphics processor is done with them.
+  /// so outlines and images stay until the graphics processor is done with them.
   private let residency: any MTLResidencySet
 
   /// `canvas` holds what the programs must know about the picture.
@@ -130,33 +130,39 @@ final class FrameSlot {
     elements = try SharedValues(on: device, count: 256)
   }
 
-  /// `prepare(_:with:into:encoding:)` writes all commands for a frame.
+  /// `prepare(_:with:_:into:encoding:)` writes all commands for a frame.
   ///
   /// The graphics processor must be done with the last frame of this slot.
   ///
   /// - Parameters:
   ///   - plan: `DrawingPlan`. What to draw.
-  ///   - store: `inout OutlineStore`. Knows the cells of the outlines, or prepares them.
+  ///   - outlines: `inout OutlineStore`. Knows the cells of the outlines, or prepares them.
+  ///   - images: `inout ImageStore`. Knows the images, or prepares them.
   ///   - target: `any MTLTexture`. The picture to fill. What it shows before does not matter.
   ///   - encoding: `PictureEncoding`. What its numbers shall mean.
   /// - Throws: `RenderingError`. If there is not enough memory.
   func prepare(
-    _ plan: DrawingPlan, with store: inout OutlineStore, into target: any MTLTexture,
-    encoding: PictureEncoding
+    _ plan: DrawingPlan, with outlines: inout OutlineStore, _ images: inout ImageStore,
+    into target: any MTLTexture, encoding: PictureEncoding
   ) throws(RenderingError) {
     var drawn = plan.elements
-    var outlines: [any MTLBuffer] = []
+    var needed: [any MTLAllocation] = [target]
     for used in plan.outlines {
-      let memory = try store.cells(of: used)
+      let memory = try outlines.cells(of: used)
       drawn[used.element].cells = memory.gpuAddress
-      outlines.append(memory)
+      needed.append(memory)
+    }
+    for used in plan.images {
+      let memory = try images.texture(of: used)
+      drawn[used.element].image = memory.gpuResourceID._impl
+      needed.append(memory)
     }
     try canvas.store([Canvas(of: target, encoding: encoding)])
     try elements.store(drawn)
     table.setAddress(canvas.buffer.gpuAddress, index: Table.canvas.rawValue)
     table.setAddress(elements.buffer.gpuAddress, index: Table.elements.rawValue)
     residency.removeAllAllocations()
-    residency.addAllocations([canvas.buffer, elements.buffer, target] + outlines)
+    residency.addAllocations(needed + [canvas.buffer, elements.buffer])
     residency.commit()
     let lowest = encoding == .light ? 0 : 1
     let pass = try pass(with: plan.depth + lowest, into: target)

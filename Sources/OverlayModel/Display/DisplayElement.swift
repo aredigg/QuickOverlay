@@ -32,13 +32,15 @@ public enum DisplayElement: Sendable, Equatable {
   /// - Parameters:
   ///   - line: `TextLine`. The text with its letters.
   ///   - at: `SIMD2<Double>`. Where the line begins, at the foot of the letters.
-  ///   - color: `DisplayColor`. The color of the letters.
+  ///   - color: `DisplayColor`. The color of the letters. Emoji keep their own colors, but are
+  ///     as transparent as the letters.
   case text(_ line: TextLine, at: SIMD2<Double>, _ color: DisplayColor)
 
   /// `picture(_:center:size:)` is a picture with its own colors.
   ///
   /// - Parameters:
-  ///   - image: `CGImage`. The picture.
+  ///   - image: `CGImage`. The picture. It is prepared once, so the same one should be used again
+  ///     as long as it does not change.
   ///   - center: `SIMD2<Double>`. Where its middle goes.
   ///   - size: `SIMD2<Double>`. The width and height that it fills.
   case picture(_ image: CGImage, center: SIMD2<Double>, size: SIMD2<Double>)
@@ -58,7 +60,7 @@ public enum DisplayElement: Sendable, Equatable {
     case .outline(let outline, let place, let color):
       !outline.curves.isEmpty && place.isFinite && color.isVisible
     case .text(let line, let place, let color):
-      !line.letters.isEmpty && place.isFinite && color.isVisible
+      !(line.letters.isEmpty && line.pictures.isEmpty) && place.isFinite && color.isVisible
     case .picture(_, let center, let size):
       center.isFinite && size.isFinite && size.x > 0 && size.y > 0
     case .group(let group):

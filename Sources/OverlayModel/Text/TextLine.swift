@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+public import CoreGraphics
+
 /// `TextLine` is a line of text with every letter in its place.
 ///
 /// ## Purpose
@@ -37,6 +39,29 @@ public struct TextLine: Sendable, Equatable {
     }
   }
 
+  /// `Picture` is a character with its own colors, such as an emoji.
+  ///
+  /// ## Purpose
+  ///
+  /// Such a character has no outline. The font holds a picture of it instead.
+  public struct Picture: Sendable, Hashable {
+    /// `image` is what the character looks like.
+    ///
+    /// `CGImage`. The same one for all sizes, as long as the same ``Typesetter`` is used. Two
+    /// pictures are equal only if they share it.
+    public let image: CGImage
+
+    /// `center` is where the middle of the picture goes.
+    ///
+    /// `SIMD2<Double>`. To the right and down from where the line begins.
+    public let center: SIMD2<Double>
+
+    /// `size` is the width and the height that the picture fills.
+    ///
+    /// `SIMD2<Double>`. In the same units as the size of the text.
+    public let size: SIMD2<Double>
+  }
+
   /// `text` is what the line says.
   ///
   /// `String`. As the item stated it.
@@ -47,12 +72,17 @@ public struct TextLine: Sendable, Equatable {
   /// `TextStyle`. The same for the whole line.
   public let style: TextStyle
 
-  /// `letters` holds everything that has to be drawn.
+  /// `letters` holds everything that is drawn in the color of the text.
   ///
-  /// `[Letter]`. Almost from left to right. Spaces are not included. There can be more or fewer
-  /// than in ``text``, because some letters are drawn as several, and those that are connected are
-  /// drawn as one. They never overlap.
+  /// `[Letter]`. Almost from left to right. Spaces and emoji are not included. There can be more or
+  /// fewer than in ``text``, because some letters are drawn as several, and those that are
+  /// connected are drawn as one. They never overlap.
   public let letters: [Letter]
+
+  /// `pictures` holds the characters that have their own colors.
+  ///
+  /// `[Picture]`. From left to right. The color of the text changes only how transparent they are.
+  public let pictures: [Picture]
 
   /// `width` is how much space the line needs.
   ///

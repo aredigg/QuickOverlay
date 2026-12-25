@@ -47,6 +47,12 @@ struct DrawnElement: Equatable {
     /// Numbers: how many cells are next to each other, how many are below each other, and how far a
     /// cell also sees what is around it.
     case outline = 5
+
+    /// `image` is a rectangle with its own colors. It is drawn by a program of its own.
+    ///
+    /// Numbers: how many points of the image are next to each other, how many are below each other,
+    /// and the number of the level they are in.
+    case image = 6
   }
 
   /// `origin` is where the zero point of the element is.
@@ -85,6 +91,12 @@ struct DrawnElement: Equatable {
   /// `UInt64`. An address for the graphics processor. 0 for simple shapes, and as long as the
   /// address is not known.
   var cells: UInt64 = 0
+
+  /// `image` is where an image is in memory.
+  ///
+  /// `UInt64`. A name that Metal gives to the memory. 0 for other elements, and as long as the name
+  /// is not known.
+  var image: UInt64 = 0
 
   /// `region` is the part of the picture that the element can change.
   ///
