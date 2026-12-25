@@ -196,6 +196,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `GraphicsProcessor` | Value | The part of the Mac that draws, with all programs that run on it |
 | `FrameRenderer` | Actor | Turns display lists into pictures, several at the same time |
 | `DrawingPlan` | Value | A display list in pixels, without what nobody would see, as a few steps for the graphics processor |
+| `ShapePlacer` | Value | Turns a simple shape into the few numbers that the graphics processor needs |
 | `PictureSize`, `DrawnPicture` | Values | How many pixels a picture has, and a finished picture that the app itself looks at |
 | `TileStore` | Actor | Map tiles from memory, disk or network |
 | `PreviewPlayer` | Class on the main actor | Play, pause, jump, and the time of the shown frame |
@@ -551,7 +552,11 @@ An item does not draw. It returns a display list: "a ring here, a needle at 132 
 
 ### 12.3 Shapes
 
-Rings, bars, needles, panels and lines are calculated for each pixel on the graphics processor. Edges are therefore smooth at every size, and there is nothing to prepare when a value changes. Map areas are divided into triangles and smoothed with four samples per pixel.
+Rings, bars, needles, panels and lines are calculated for each pixel on the graphics processor. Edges are therefore smooth at every size, and there is nothing to prepare when a value changes.
+
+The graphics processor has to know how much of a pixel a shape covers. An exact answer would take too long, so it uses short formulas with the distance to the edge. A test compares them with a slow but exact count, for random shapes of every kind. At the edges, the difference is about 2 % on average and less than 12 % in the worst pixel, which nobody can see. Lines and dots that are smaller than a pixel become fainter by the right amount.
+
+Map areas are divided into triangles and smoothed with four samples per pixel.
 
 ### 12.4 Text
 

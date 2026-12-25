@@ -28,6 +28,15 @@ enum ElementKind : uint {
 
   /// `box` is a rectangle whose corners can be round.
   box = 1,
+
+  /// `flatRing` is a ring, or a part of one that is cut straight at both ends.
+  flatRing = 2,
+
+  /// `roundRing` is a part of a ring with round ends.
+  roundRing = 3,
+
+  /// `needle` is a line that begins and ends round, with two different widths.
+  needle = 4,
 };
 
 /// `Element` is one thing to draw.
@@ -58,7 +67,7 @@ struct Element {
 
   /// `numbers` describes the shape.
   ///
-  /// `float4`. In pixels.
+  /// `float4`. Lengths are in pixels.
   float4 numbers;
 
   /// `kind` says what the numbers mean.

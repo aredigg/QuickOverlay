@@ -108,10 +108,9 @@ struct DrawingPlan {
   ) -> PixelRegion {
     let opacity = color.opacity * surroundings.opacity
     let light = SIMD4(color.light * opacity, opacity)
-    guard
-      let element = DrawnElement(
-        shape, color: light, in: surroundings.transform, seenIn: surroundings.region)
-    else { return .empty }
+    let element = ShapePlacer(
+      transform: surroundings.transform, region: surroundings.region, color: light
+    ).element(for: shape)
     let region = element.region.intersection(surroundings.region)
     if !region.isEmpty { append(element, drawnBy: .shapes) }
     return region
@@ -149,14 +148,12 @@ struct DrawingPlan {
     var inner = surroundings
     inner.transform = surroundings.transform.placing(group.transform)
     inner.opacity *= group.opacity
-    let fading = SIMD4(repeating: inner.opacity)
     var last = DrawnElement(fading: inner.opacity)
     if let clip = group.clip {
-      guard
-        let cut = DrawnElement(clip, color: fading, in: inner.transform, seenIn: inner.region)
-      else { return .empty }
-      last = cut
-      inner.region = inner.region.intersection(cut.region)
+      last = ShapePlacer(
+        transform: inner.transform, region: inner.region, color: SIMD4(repeating: inner.opacity)
+      ).element(for: clip)
+      inner.region = inner.region.intersection(last.region)
     }
     let isFaded = inner.opacity < 1 && group.content.elements.count > 1
     guard group.clip != nil || isFaded, surroundings.level < Self.mostLayers else {

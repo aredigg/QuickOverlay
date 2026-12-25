@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import OverlayModel
 import simd
 
 /// `DrawnElement` is one element in the form that the graphics processor reads.
@@ -22,14 +21,27 @@ struct DrawnElement: Equatable {
     case everything = 0
 
     /// `box` is a rectangle whose corners can be round.
+    ///
+    /// Numbers: half of its width, half of its height, and the radius of its corners.
     case box = 1
-  }
 
-  /// `largestRadius` is the largest radius that can be drawn.
-  ///
-  /// `Double`. In pixels. Larger ones are replaced by this one. Only a small part of such a circle
-  /// fits into a picture, and it looks almost straight.
-  private static let largestRadius = 1e6
+    /// `flatRing` is a ring, or a part of one that is cut straight at both ends.
+    ///
+    /// Numbers: the inner radius, the outer radius, and the cosine and the sine of the angle
+    /// between the direction to the right and either end.
+    case flatRing = 2
+
+    /// `roundRing` is a part of a ring with round ends.
+    ///
+    /// Numbers: the radius of the middle of the band, half of its thickness, and the same angle.
+    case roundRing = 3
+
+    /// `needle` is a line to the right that begins and ends round, with two different widths.
+    ///
+    /// Numbers: half of the width where it begins, half of the width where it ends, its length, and
+    /// how much its sides lean.
+    case needle = 4
+  }
 
   /// `origin` is where the zero point of the element is.
   ///
@@ -54,68 +66,13 @@ struct DrawnElement: Equatable {
 
   /// `numbers` describes the shape.
   ///
-  /// `SIMD4<Float>`. In pixels. A box has half of its width, half of its height, and the radius of
-  /// its corners.
+  /// `SIMD4<Float>`. Lengths are in pixels. The order is explained for each ``Kind``.
   let numbers: SIMD4<Float>
 
   /// `kind` says what the numbers mean.
   ///
   /// `UInt32`. The number of a ``Kind``.
   let kind: UInt32
-
-  /// `init(fading:)` creates an element that changes how much a whole layer covers.
-  ///
-  /// - Parameter opacity: `Double`. From 0 to 1.
-  init(fading opacity: Double) {
-    origin = .zero
-    direction = [1, 0]
-    area = .zero
-    color = SIMD4(repeating: Float(opacity))
-    numbers = .zero
-    kind = Kind.everything.rawValue
-  }
-
-  /// `init(_:color:in:seenIn:)` creates an element from a shape.
-  ///
-  /// The result is `nil` for rings, lines and needles. Shapes that reach far beyond the region are
-  /// made smaller where nobody can see it, because the graphics processor calculates places far
-  /// away less exactly.
-  ///
-  /// - Parameters:
-  ///   - shape: `DisplayShape`. The shape in units of its group.
-  ///   - color: `SIMD4<Double>`. Light and opacity. The light is already multiplied.
-  ///   - transform: `DisplayTransform`. Turns places in the group into pixels.
-  ///   - region: `PixelRegion`. The part of the picture that can change.
-  init?(
-    _ shape: DisplayShape, color: SIMD4<Double>, in transform: DisplayTransform,
-    seenIn region: PixelRegion
-  ) {
-    let box: (center: SIMD2<Double>, half: SIMD2<Double>, radius: Double)
-    switch shape {
-    case .rectangle(let center, let size, let cornerRadius):
-      box = (center, size / 2, min(max(cornerRadius, 0), size.min() / 2))
-    case .circle(let center, let radius):
-      box = (center, SIMD2(repeating: radius), radius)
-    case .ring, .line, .needle:
-      return nil
-    }
-    let scale = transform.scale
-    let right = transform.direction / scale
-    let down = SIMD2(-right.y, right.x)
-    let radius = min(box.radius * scale, Self.largestRadius)
-    let reach = SIMD2(repeating: region.radius + radius + 1)
-    let away = transform.place(of: box.center) - region.center
-    let place = SIMD2(dot(away, right), dot(away, down))
-    let low = pointwiseMax(place - box.half * scale, -reach)
-    let high = pointwiseMin(place + box.half * scale, reach)
-    let (center, half) = ((low + high) / 2, (high - low) / 2)
-    origin = SIMD2<Float>(region.center + center.x * right + center.y * down)
-    direction = SIMD2<Float>(right)
-    area = SIMD4<Float>(SIMD4(-half.x, -half.y, half.x, half.y))
-    self.color = SIMD4<Float>(color)
-    numbers = SIMD4<Float>(SIMD4(half.x, half.y, radius, 0))
-    kind = Kind.box.rawValue
-  }
 
   /// `region` is the part of the picture that the element can change.
   ///
@@ -130,5 +87,17 @@ struct DrawnElement: Equatable {
     let turned = abs(direction)
     let reach = half.x * turned + half.y * [turned.y, turned.x]
     return PixelRegion(from: middle - reach, to: middle + reach)
+  }
+}
+
+/// This extension keeps the initializer that Swift writes for all members.
+extension DrawnElement {
+  /// `init(fading:)` creates an element that changes how much a whole layer covers.
+  ///
+  /// - Parameter opacity: `Double`. From 0 to 1.
+  init(fading opacity: Double) {
+    self.init(
+      origin: .zero, direction: [1, 0], area: .zero, color: SIMD4(repeating: Float(opacity)),
+      numbers: .zero, kind: Kind.everything.rawValue)
   }
 }

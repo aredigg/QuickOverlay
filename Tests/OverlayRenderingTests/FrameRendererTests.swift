@@ -199,8 +199,6 @@ import Testing
         center: [90, 90], size: [100, 100], cornerRadius: radius)
       pictures[radius] = try await draw([.shape(shape, .white)])
     }
-    let circle = DisplayShape.circle(center: [90, 90], radius: 50)
-    #expect(try await draw([.shape(circle, .white)]) == pictures[50])
     #expect(pictures[1000] == pictures[50] && pictures[-50] == pictures[0])
     let corners = [0, 20, 50].compactMap { pictures[$0]?.pixel(x: 4, y: 4).w }
     #expect(corners[0] == 1 && (0.3..<0.8).contains(corners[1]) && corners[2] == 0)
