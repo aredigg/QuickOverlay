@@ -18,6 +18,9 @@ import Testing
   /// Core Text draws the same line on its own, so it says how the text must look. The text is
   /// drawn on a layer, so a layer that is too small is noticed as well.
   ///
+  /// One of the texts has characters that stand for numbers but are no digits, such as the Chinese
+  /// one for a hundred million.
+  ///
   /// - Parameters:
   ///   - text: `String`. What to draw.
   ///   - size: `Double`. The size of the font in pixels.
@@ -28,7 +31,8 @@ import Testing
   @Test(
     arguments: [
       ("Speed 48,7 km/h", 7, 0, 1, 0.04), ("Ångström q̂́ fi", 23.4, 0, 1, 0.04),
-      ("Рух 速度", 41, 0, 1, 0.04), ("128", 100, 0, 1, 0.04), ("سرعة दिल्ली", 41, 0, 1, 0.04),
+      ("Рух 速度", 41, 0, 1, 0.04), ("128", 100, 0, 1, 0.04), ("4̄½ m² 億", 41, 0, 1, 0.04),
+      ("سرعة दिल्ली", 41, 0, 1, 0.04),
       ("km/h", 7, 0, 9.3, 0.04), ("bpm", 90, 0, 0.17, 0.04), ("AVATAR 7.4", 31, -0.4, 1, 0.1),
     ] as [(String, Double, Double, Double, Double)])
   func textLooksLikeApples(
@@ -45,7 +49,14 @@ import Testing
       clip: everything)
     let renderer = try FrameRenderer(on: try await GraphicsProcessor())
     let drawn = try await renderer.picture(of: DisplayList([.group(group)]), size: picture)
-    let font = try #require(CTFontCreateUIFontForLanguage(.system, size * unit, nil))
+    let equalDigits = [
+      kCTFontFeatureTypeIdentifierKey: kNumberSpacingType,
+      kCTFontFeatureSelectorIdentifierKey: kMonospacedNumbersSelector,
+    ]
+    let font = CTFontCreateCopyWithAttributes(
+      try #require(CTFontCreateUIFontForLanguage(.system, size * unit, nil)), 0, nil,
+      CTFontDescriptorCreateWithAttributes(
+        [kCTFontFeatureSettingsAttribute: [equalDigits]] as CFDictionary))
     let exact = try ExactPicture(width: picture.width, height: picture.height, detail: 8) {
       context in
       let key = NSAttributedString.Key(kCTFontAttributeName as String)

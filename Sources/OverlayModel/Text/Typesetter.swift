@@ -2,25 +2,24 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import CoreText
-import Foundation
 import OverlayFoundation
 
 /// `Typesetter` turns texts into letters that can be drawn.
 ///
 /// ## Purpose
 ///
-/// Apple's Core Text knows how all scripts are written, and where to find letters that a font
-/// lacks. Its objects cannot be shared between threads, so they stay in here. What comes out can.
+/// Numbers must change without moving anything around them, and quickly, because they do so in
+/// almost every frame. The typesetter therefore arranges a text only once for all numbers of the
+/// same length, and then exchanges the digits.
 ///
-/// Lines and letters are kept as long as they are used, because the same ones are needed in almost
-/// every frame. Every thread that builds display lists needs a typesetter of its own.
+/// Lines and letters are kept as long as they are used. Every thread that builds display lists
+/// needs a typesetter of its own.
 public final class Typesetter {
   /// `Request` is a text in a certain style.
   ///
   /// ## Purpose
   ///
-  /// Finds a line that was arranged before.
+  /// Finds something that was made before for the same text.
   private struct Request: Hashable {
     /// `text` is what the line says.
     ///
@@ -33,130 +32,96 @@ public final class Typesetter {
     let style: TextStyle
   }
 
-  /// `Sign` is one letter of one font.
+  /// `Script` is a kind of digits in a certain style.
   ///
   /// ## Purpose
   ///
-  /// Finds a shape that was made before.
-  private struct Sign: Hashable {
-    /// `font` is the font in its exact size.
+  /// Finds digits that were measured before.
+  private struct Script: Hashable {
+    /// `zero` is the digit for 0.
     ///
-    /// `CTFont`. Two fonts are equal if they were created in the same way.
-    let font: CTFont
+    /// `Unicode.Scalar`. Every script has another one.
+    let zero: Unicode.Scalar
 
-    /// `glyph` is the number of the shape in the font.
+    /// `style` is how the digits look.
     ///
-    /// `CGGlyph`. Means something only together with the font.
-    let glyph: CGGlyph
+    /// `TextStyle`. The same as for the letters around them.
+    let style: TextStyle
   }
 
-  /// `upright` turns shapes over, because fonts count upwards and pictures downwards.
+  /// `arranger` asks Core Text where letters go.
   ///
-  /// `CGAffineTransform`. Mirrors at the foot of the letters.
-  private static let upright = CGAffineTransform(scaleX: 1, y: -1)
+  /// `TextArranger`. Knows the shapes of all letters in use.
+  private var arranger = TextArranger()
 
-  /// `fonts` holds the fonts that are in use.
+  /// `digits` holds the digits that are in use.
   ///
-  /// `RecentValues<TextStyle, CTFont>`. An overlay uses about ten.
-  private var fonts = RecentValues<TextStyle, CTFont>(limit: 100)
+  /// `RecentValues<Script, DigitSet>`. Usually one for each style.
+  private var digits = RecentValues<Script, DigitSet>(limit: 100)
 
-  /// `outlines` holds the shapes of the letters in use.
+  /// `arrangements` holds texts in which the widest digit stands in for all others.
   ///
-  /// `RecentValues<Sign, Outline>`. An overlay uses less than a hundred for each font.
-  private var outlines = RecentValues<Sign, Outline>(limit: 5_000)
-
-  /// `lines` holds the lines that were arranged last.
-  ///
-  /// `RecentValues<Request, TextLine>`. Labels stay, and numbers often come back.
-  private var lines = RecentValues<Request, TextLine>(limit: 2_000)
+  /// `RecentValues<Request, TextArranger.Arrangement>`. One is enough for all numbers of the same
+  /// length.
+  private var arrangements = RecentValues<Request, TextArranger.Arrangement>(limit: 1_000)
 
   /// `joiner` makes one shape of letters that are connected.
   ///
   /// `LetterJoiner`. Knows the words that were used last.
   private var joiner = LetterJoiner()
 
+  /// `lines` holds the lines that were finished last.
+  ///
+  /// `RecentValues<Request, TextLine>`. Labels stay, and numbers often come back.
+  private var lines = RecentValues<Request, TextLine>(limit: 2_000)
+
   /// `init()` creates a typesetter that has not seen any text yet.
   public init() {}
 
   /// `line(_:style:)` arranges a text in one line.
   ///
-  /// Takes about 20 µs for a new text, and almost nothing for one that was used recently. Words
-  /// whose letters are connected take longer when they are new.
+  /// Takes about 20 µs for a new text, and much less if only its digits are new. Words whose
+  /// letters are connected take longer when they are new. A line that was used recently takes
+  /// almost no time.
   ///
   /// - Parameters:
   ///   - text: `String`. What the line says.
   ///   - style: `TextStyle`. How the letters look.
   /// - Returns: `TextLine`. The letters and the size of the line. The same text and style always
-  ///   give the same line.
+  ///   give the same line. If only the digits differ, the width is the same as well.
   public func line(_ text: String, style: TextStyle) -> TextLine {
-    lines.value(for: Request(text: text, style: style)) { arranged(text, style: style) }
+    lines.value(for: Request(text: text, style: style)) { finished(text, style: style) }
   }
 
-  /// `arranged(_:style:)` lets Core Text arrange a text.
+  /// `finished(_:style:)` arranges a text without its digits, and then puts them in.
   ///
   /// - Parameters:
   ///   - text: `String`. What the line says.
   ///   - style: `TextStyle`. How the letters look.
   /// - Returns: `TextLine`. A new line.
-  private func arranged(_ text: String, style: TextStyle) -> TextLine {
-    let font = fonts.value(for: style) { Self.font(for: style) }
-    let key = NSAttributedString.Key(kCTFontAttributeName as String)
-    let line = CTLineCreateWithAttributedString(
-      NSAttributedString(string: text, attributes: [key: font]))
-    let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
-    return TextLine(
-      text: text, style: style,
-      letters: joiner.joined(runs.flatMap { letters(in: $0, usually: font) }),
-      width: TextLine.steady(CTLineGetTypographicBounds(line, nil, nil, nil)),
-      capitalHeight: CTFontGetCapHeight(font))
-  }
-
-  /// `letters(in:usually:)` reads a part of a line in which all letters have the same font.
-  ///
-  /// - Parameters:
-  ///   - run: `CTRun`. The part of the line.
-  ///   - font: `CTFont`. The font of the style. Core Text chooses another one for letters that it
-  ///     lacks.
-  /// - Returns: `[TextLine.Letter]`. The letters that have a shape. Their places are not rounded
-  ///   yet.
-  private func letters(in run: CTRun, usually font: CTFont) -> [TextLine.Letter] {
-    let count = CTRunGetGlyphCount(run)
-    var glyphs = [CGGlyph](repeating: 0, count: count)
-    var places = [CGPoint](repeating: .zero, count: count)
-    unsafe CTRunGetGlyphs(run, CFRange(), &glyphs)
-    unsafe CTRunGetPositions(run, CFRange(), &places)
-    let chosen = (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName]
-    let font = if case let chosen as CTFont = chosen { chosen } else { font }
-    return zip(glyphs, places).compactMap { glyph, place in
-      let outline = outline(of: Sign(font: font, glyph: glyph))
-      guard !outline.curves.isEmpty else { return nil }
-      return TextLine.Letter(outline: outline, position: SIMD2(place.x, -place.y))
-    }
-  }
-
-  /// `outline(of:)` finds the shape of a letter.
-  ///
-  /// - Parameter sign: `Sign`. The letter and its font.
-  /// - Returns: `Outline`. Empty for spaces.
-  private func outline(of sign: Sign) -> Outline {
-    outlines.value(for: sign) {
-      let path = withUnsafePointer(to: Self.upright) { upright in
-        unsafe CTFontCreatePathForGlyph(sign.font, sign.glyph, upright)
+  private func finished(_ text: String, style: TextStyle) -> TextLine {
+    var pattern = ""
+    var numbers: [Int: TextLine.Letter?] = [:]
+    for character in text {
+      if let digit = DigitSet.Digit(character) {
+        let set = digits.value(for: Script(zero: digit.zero, style: style)) {
+          DigitSet(from: digit.zero) { arranger.arrangement(of: $0, style: style) }
+        }
+        numbers[pattern.utf16.count] = set.letters[digit.value]
+        pattern.append(set.widest)
+      } else {
+        pattern.append(character)
       }
-      return Outline(path ?? CGMutablePath())
     }
-  }
-
-  /// `font(for:)` creates the system font in a certain style.
-  ///
-  /// - Parameter style: `TextStyle`. The size and the weight.
-  /// - Returns: `CTFont`. The font that Apple uses for its own texts.
-  private static func font(for style: TextStyle) -> CTFont {
-    let base =
-      CTFontCreateUIFontForLanguage(.system, style.size, nil)
-      ?? CTFontCreateWithName("Helvetica" as CFString, style.size, nil)
-    let traits = [kCTFontTraitsAttribute: [kCTFontWeightTrait: style.weight.strength]]
-    let wanted = CTFontDescriptorCreateWithAttributes(traits as CFDictionary)
-    return CTFontCreateCopyWithAttributes(base, style.size, nil, wanted)
+    let arrangement = arrangements.value(for: Request(text: pattern, style: style)) {
+      arranger.arrangement(of: pattern, style: style)
+    }
+    let letters = zip(arrangement.letters, arrangement.origins).compactMap { letter, origin in
+      guard let digit = numbers[origin] else { return letter }
+      return digit?.moved(by: letter.position)
+    }
+    return TextLine(
+      text: text, style: style, letters: joiner.joined(letters), width: arrangement.width,
+      capitalHeight: arrangement.capitalHeight)
   }
 }

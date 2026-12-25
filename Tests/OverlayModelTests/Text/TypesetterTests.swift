@@ -110,6 +110,62 @@ import Testing
     #expect(Typesetter().line(text, style: TextStyle(size: 60)).letters.count == count)
   }
 
+  /// `numbersNeverJump(_:)` fails if a letter moves sideways when the digits of a number change, or
+  /// if digits do not stand in the middle of their places.
+  ///
+  /// Apple's font for Tamil has digits of very different widths.
+  ///
+  /// - Parameter texts: `[String]`. The same text with different numbers.
+  @Test(
+    arguments: [
+      ["11:11:11", "40:08:52", "77:77:77"], ["1,1 km/h", "7,4 km/h", "4,0 km/h"],
+      ["السرعة 11 كم", "السرعة 47 كم"], ["௦௦௦ கி.மீ.", "௧௬௫ கி.மீ."],
+    ])
+  func numbersNeverJump(_ texts: [String]) {
+    let typesetter = Typesetter()
+    let lines = texts.map { typesetter.line($0, style: TextStyle(size: 100, weight: .bold)) }
+    for line in lines {
+      #expect(line.width == lines[0].width && line.letters.count == lines[0].letters.count)
+      for (letter, first) in zip(line.letters, lines[0].letters) {
+        let (space, other) = (extent(of: letter), extent(of: first))
+        let distance = abs(space.left + space.right - other.left - other.right) / 2
+        #expect(distance < (letter.outline === first.outline ? 0.001 : 9))
+      }
+    }
+  }
+
+  /// `everyDigitIsFound(_:isReversed:)` fails if two digits are exchanged, if one is missing, or if
+  /// one gets less space than it needs.
+  ///
+  /// - Parameters:
+  ///   - digits: `String`. The ten digits of a script, one after the other.
+  ///   - isReversed: `Bool`. If the script writes numbers from right to left.
+  @Test(
+    arguments: [
+      ("0123456789", false), ("٠١٢٣٤٥٦٧٨٩", false), ("௦௧௨௩௪௫௬௭௮௯", false), ("𞥐𞥑𞥒𞥓𞥔𞥕𞥖𞥗𞥘𞥙", true),
+    ])
+  func everyDigitIsFound(_ digits: String, isReversed: Bool) {
+    let typesetter = Typesetter()
+    let style = TextStyle(size: 50)
+    let together = typesetter.line(digits, style: style)
+    let single = digits.map { typesetter.line("\($0)", style: style) }
+    let outlines = single.compactMap(\.letters.first?.outline)
+    #expect(together.letters.map(\.outline) == (isReversed ? outlines.reversed() : outlines))
+    #expect(Set(outlines).count == 10)
+    #expect(together.width > 9.99 * (single.map(\.width).max() ?? 0))
+  }
+
+  /// `digitsDoNotMix()` fails if a digit has the look of another script, or of another style that
+  /// was used before.
+  @Test func digitsDoNotMix() {
+    let typesetter = Typesetter()
+    for style in [TextStyle(size: 50), TextStyle(size: 90), TextStyle(size: 50, weight: .bold)] {
+      for text in ["4", "٤"] {
+        #expect(typesetter.line(text, style: style) == Typesetter().line(text, style: style))
+      }
+    }
+  }
+
   /// `knownWordsAreReused()` fails if letters are joined again each time the number before them
   /// changes.
   ///

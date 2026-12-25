@@ -106,7 +106,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **3.6** Draw areas and free shapes.
 - ☑ ☑ ☑ **3.7** Draw text at its exact final size and reuse the letters.
 - ☑ ☑ ☑ **3.8** Draw text that stays sharp when it turns or changes size.
-- ☐ ☐ ☐ **3.9** Give all digits the same width. (L5)
+- ☑ ☑ ☑ **3.9** Give all digits the same width. (L5)
 - ☐ ☐ ☐ **3.10** Draw in linear light with wide colour and both kinds of transparency.
 - ☐ ☐ ☐ **3.11** Move items by fractions of a pixel. (L8)
 - ☐ ☐ ☐ **3.12** Build the first three styles: digits, dial and bar. (G1, G2, G3)
