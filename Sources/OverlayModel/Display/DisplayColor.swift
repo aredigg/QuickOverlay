@@ -77,11 +77,29 @@ public struct DisplayColor: Sendable, Hashable {
     self.opacity = Self.limited(opacity)
   }
 
+  /// `init(light:opacity:)` stores a color that is already calculated.
+  ///
+  /// - Parameters:
+  ///   - light: `SIMD3<Double>`. How much red, green and blue light it has.
+  ///   - opacity: `Double`. From 0 to 1. Numbers outside of that are limited to it.
+  private init(light: SIMD3<Double>, opacity: Double) {
+    self.light = light
+    self.opacity = Self.limited(opacity)
+  }
+
   /// `isVisible` tells if the color can be seen.
   ///
   /// `Bool`. `false` if it is fully transparent, or if a number is missing.
   var isVisible: Bool {
     opacity > 0 && light.x.isFinite && light.y.isFinite && light.z.isFinite
+  }
+
+  /// `faded(to:)` makes the color more transparent.
+  ///
+  /// - Parameter share: `Double`. How much of the opacity is left, from 0 to 1.
+  /// - Returns: `DisplayColor`. The same light, but less of it.
+  func faded(to share: Double) -> DisplayColor {
+    DisplayColor(light: light, opacity: opacity * share)
   }
 
   /// `light(_:)` turns the number for one color into an amount of light.

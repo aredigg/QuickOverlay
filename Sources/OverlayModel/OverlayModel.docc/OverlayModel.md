@@ -11,5 +11,7 @@ This module decides what the overlay shows and where. An item returns a list of 
 | What is drawn | ``DisplayList``, ``DisplayElement``, ``DisplayGroup``, ``DisplayTransform`` |
 | Shapes and colors | ``DisplayShape``, ``Outline``, ``DisplayColor`` |
 | Text | ``Typesetter``, ``TextLine``, ``TextStyle`` |
+| Gauges | ``Gauge``, ``GaugeSubject``, ``GaugeScale``, ``GaugeReading``, ``GaugeLook`` |
+| Styles of gauges | ``DigitGauge``, ``DialGauge``, ``BarGauge`` |
 
 **May import:** OverlayFoundation, MovieContainer and Telemetry.

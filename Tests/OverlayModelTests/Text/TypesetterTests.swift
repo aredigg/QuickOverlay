@@ -64,6 +64,17 @@ import Testing
     }
   }
 
+  /// `textsWithoutSizeAreEmpty(size:)` fails if Apple's standard size is used for a text that is
+  /// made smaller and smaller, or whose size is missing.
+  ///
+  /// - Parameter size: `Double`. A size that nobody can see.
+  @Test(arguments: [0, -20, .nan, .infinity, -.infinity] as [Double])
+  func textsWithoutSizeAreEmpty(size: Double) {
+    let line = Typesetter().line("47 km/h 🚴", style: TextStyle(size: size))
+    #expect(line.letters.isEmpty && line.pictures.isEmpty)
+    #expect(line.width == 0 && line.capitalHeight == 0)
+  }
+
   /// `otherScriptsAreFound()` fails if letters that the system font lacks are left out, or if they
   /// get the shape of another letter.
   ///

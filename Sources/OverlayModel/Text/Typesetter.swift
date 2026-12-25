@@ -88,9 +88,14 @@ public final class Typesetter {
   ///   - text: `String`. What the line says.
   ///   - style: `TextStyle`. How the letters look.
   /// - Returns: `TextLine`. The letters and the size of the line. The same text and style always
-  ///   give the same line. If only the digits differ, the width is the same as well.
+  ///   give the same line. If only the digits differ, the width is the same as well. Empty if the
+  ///   style has no size, because Core Text would then use a size of its own.
   public func line(_ text: String, style: TextStyle) -> TextLine {
-    lines.value(for: Request(text: text, style: style)) { finished(text, style: style) }
+    guard style.size > 0, style.size.isFinite else {
+      return TextLine(
+        text: text, style: style, letters: [], pictures: [], width: 0, capitalHeight: 0)
+    }
+    return lines.value(for: Request(text: text, style: style)) { finished(text, style: style) }
   }
 
   /// `finished(_:style:)` arranges a text without its digits, and then puts them in.

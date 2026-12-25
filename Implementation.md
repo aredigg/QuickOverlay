@@ -188,6 +188,10 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
 | `ItemCatalog` | Value | All item classes and items; fills the library |
+| `Gauge` | Protocol | One style. It fills the space that it gets, and can show any measurement. |
+| `DigitGauge`, `DialGauge`, `BarGauge` | Values | The first three styles |
+| `GaugeSubject`, `GaugeScale`, `GaugeLook` | Values | What a gauge shows, the range of its scale, and its colours |
+| `GaugeReading` | Value | What a gauge shows at one moment: a number as text, and a place on the scale |
 | `DisplayList` | Value | The shapes, text, pictures and maps for one frame |
 | `DisplayElement`, `DisplayGroup` | Values | One thing in the list, and several that are placed, cut off and faded together |
 | `Outline` | Immutable object | The edge of a letter or of any other shape |
@@ -511,6 +515,17 @@ Any single measurement works with any suitable style, so every new style benefit
 
 Looks are collected in design families. One choice changes the whole overlay, and single items can differ.
 
+**A style gets a measurement, a look, a width and a height.** It prepares everything that stays the same once. For each frame, only the number and the needle are new, which takes about 1 µs. All styles follow these rules:
+
+- **Nothing leaves the given space**, so items in a grid never touch each other.
+- **Nothing is ever cut off,** because half of a number says something else. A text that is too long is drawn smaller.
+- **Only the value moves.** Name, unit and marks stand still, and so does the last digit of a number.
+- **Items of the same size match.** Only the shape of the space decides where the texts go, not what they say. In a space that is less than 1.6 times as wide as high, the unit goes below the number.
+- **Numbers on a scale never touch.** If there is too little room, only every second, fifth or tenth is shown, so those that are left are still round.
+- **A needle never hides the name, the number or the unit.** These have the lower third of the dial for themselves.
+- **A bar begins at zero.** A slope downhill therefore goes the other way than one uphill.
+- **Everything can be read in front of any picture.** This is tested in front of white, the most difficult one. The contrast is at least 4.5 for texts, and at least 3 for needles and bars.
+
 ### 11.3 Placement
 
 Sizes are given in units of 1/1080 of the picture's shorter side. The same layout therefore looks the same in 1080p and 4K.
@@ -527,7 +542,7 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 
 ### 11.4 Missing data
 
-Each item can disappear, show a dash, or keep its last value for a chosen time. The library shows which items the loaded data can fill.
+Each item can disappear, show a dash, or keep its last value for a chosen time. With a dash, a dial has no needle and a bar is empty, because a needle at zero would say something else. The library shows which items the loaded data can fill.
 
 ### 11.5 Timing
 

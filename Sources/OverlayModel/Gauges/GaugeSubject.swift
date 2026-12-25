@@ -1,0 +1,120 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+public import Foundation
+public import OverlayFoundation
+
+/// `GaugeSubject` is what a gauge shows, without saying how.
+///
+/// ## Purpose
+///
+/// Name, unit, region and range belong to a measurement. They stay the same when the user chooses
+/// another style.
+public struct GaugeSubject: Sendable {
+  /// `label` is the name of what is measured.
+  ///
+  /// `String`. In the language of the overlay. Empty if no name is shown.
+  public let label: String
+
+  /// `icon` is a small drawing that stands for what is measured.
+  ///
+  /// `Outline?`. `nil` if there is none.
+  let icon: Outline?
+
+  /// `scale` is the range that is shown.
+  ///
+  /// `GaugeScale`. In the unit that is shown.
+  let scale: GaugeScale
+
+  /// `symbol` is the short name of the unit.
+  ///
+  /// `String`. Empty if there is nothing to show beside the number. That is also so for angles,
+  /// whose sign is a part of the number.
+  let symbol: String
+
+  /// `isNamed` tells if there is an icon or a name to show.
+  ///
+  /// `Bool`. A gauge has more room for the number if there is not.
+  var isNamed: Bool { icon != nil || !label.isEmpty }
+
+  /// `unit` decides what the numbers mean.
+  ///
+  /// `MeasurementUnit`. The unit that is shown.
+  private let unit: MeasurementUnit
+
+  /// `values` writes the value.
+  ///
+  /// `ValueFormatter`. With as many decimals as the user wants.
+  private let values: ValueFormatter
+
+  /// `marks` writes the numbers beside the marks.
+  ///
+  /// `ValueFormatter`. With as many decimals as the scale needs.
+  private let marks: ValueFormatter
+
+  /// `init(_:icon:unit:decimals:scale:locale:)` creates a subject.
+  ///
+  /// - Parameters:
+  ///   - label: `String`. The name, in the language of the overlay. Can be empty.
+  ///   - icon: `Outline?`. A drawing around its zero point, in a square with sides of 100. `nil`
+  ///     if there is none.
+  ///   - unit: `MeasurementUnit`. The unit to show.
+  ///   - decimals: `Int`. The number of decimals, from 0. Not used for a pace or an exposure time.
+  ///   - scale: `GaugeScale`. The range, in the unit to show. The longest number on it decides how
+  ///     much room there is for numbers.
+  ///   - locale: `Locale`. Decides how numbers and units are written.
+  public init(
+    _ label: String, icon: Outline? = nil, unit: MeasurementUnit, decimals: Int = 0,
+    scale: GaugeScale, locale: Locale
+  ) {
+    self.label = label
+    self.icon = icon
+    self.scale = scale
+    self.unit = unit
+    values = ValueFormatter(unit: unit, decimals: decimals, locale: locale)
+    marks = ValueFormatter(unit: unit, decimals: scale.decimals, locale: locale)
+    symbol = unit.symbolTouchesNumber ? "" : values.symbol
+  }
+
+  /// `reading(of:)` turns a value into what a gauge shows.
+  ///
+  /// - Parameter value: `Double?`. The value in the standard unit of its quantity. `nil` or not a
+  ///   number if it is missing.
+  /// - Returns: `GaugeReading`. A dash instead of a number if there is nothing sensible to show.
+  public func reading(of value: Double?) -> GaugeReading {
+    let value = value ?? .nan
+    return GaugeReading(
+      text: text(for: value), position: scale.position(of: unit.value(fromStandard: value)))
+  }
+
+  /// `text(at:)` writes the number beside a mark.
+  ///
+  /// - Parameter mark: `GaugeScale.Mark`. A mark on ``scale``.
+  /// - Returns: `String`. Without the unit. Empty if there is nothing sensible to show.
+  func text(at mark: GaugeScale.Mark) -> String {
+    marks.text(for: unit.standardValue(from: mark.value)) ?? ""
+  }
+
+  /// `longestNumber(in:with:)` finds out how much room the numbers on the scale need.
+  ///
+  /// - Parameters:
+  ///   - style: `TextStyle`. How the numbers look.
+  ///   - typesetter: `Typesetter`. Arranges them.
+  /// - Returns: `Double`. The width of the longest one, which is always one of those at the ends.
+  func longestNumber(in style: TextStyle, with typesetter: Typesetter) -> Double {
+    [scale.lowest, scale.highest].reduce(0) { longest, end in
+      let text = text(for: unit.standardValue(from: end))
+      return max(longest, typesetter.line(text, style: style).width)
+    }
+  }
+
+  /// `text(for:)` writes a value.
+  ///
+  /// - Parameter value: `Double`. The value in the standard unit of its quantity.
+  /// - Returns: `String`. The number, or a dash if there is nothing sensible to show.
+  private func text(for value: Double) -> String {
+    guard let text = values.text(for: value) else { return "–" }
+    return unit.symbolTouchesNumber ? text + values.symbol : text
+  }
+}

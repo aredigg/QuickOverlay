@@ -13,6 +13,11 @@ extension MeasurementUnit {
     if case .apple(let unit) = name { unit } else { nil }
   }
 
+  /// `symbolTouchesNumber` tells if the short name is written right behind the number.
+  ///
+  /// `Bool`. `true` for angles, such as 12°. All others stand apart, also in 12 °C.
+  public var symbolTouchesNumber: Bool { self == .degrees || self == .degreesOfSlope }
+
   /// `symbol(for:)` writes the short name of the unit, such as "km/h".
   ///
   /// - Parameter locale: `Locale`. Decides the language of the names that come from Apple. Our own

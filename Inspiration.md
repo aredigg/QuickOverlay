@@ -446,7 +446,7 @@ Each class becomes one field in the library, and each item one subfield that can
 
 ### 6.9 Gauge styles
 
-Any single measurement can use any suitable style. G1 to G3 are built in phase 3, the rest in phase 10.
+Any single measurement can use any suitable style. G1, G2, G3 and G7 are built in phase 3, the rest in phase 10.
 
 | ID | Style | Seen in |
 |---|---|---|
