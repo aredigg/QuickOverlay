@@ -48,7 +48,8 @@ struct VersionRule: ProjectRule {
   /// - Parameters:
   ///   - version: `Substring`. The version in the Xcode project.
   ///   - phase: `Int`. The phase that the work is in.
-  /// - Returns: `Bool`. `true` for 0, the phase and a number from 1, and for all versions from 1.0.0.
+  /// - Returns: `Bool`. `true` for 0, the phase and a number from 1, and for all versions from
+  ///   1.0.0.
   private func isValid(_ version: Substring, in phase: Int) -> Bool {
     let numbers = version.split(separator: ".", omittingEmptySubsequences: false)
       .map { Int($0) ?? -1 }

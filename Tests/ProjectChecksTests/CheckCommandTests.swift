@@ -47,8 +47,8 @@ import Testing
     #expect(lines == ["2 files checked. No faults found."])
   }
 
-  /// `faultsAreListedInOrder()` fails if a rule is left out, if the list is mixed up, or if a script
-  /// goes on although something is wrong.
+  /// `faultsAreListedInOrder()` fails if a rule is left out, if the list is mixed up, or if a
+  /// script goes on although something is wrong.
   @Test func faultsAreListedInOrder() async throws {
     let code = """
 

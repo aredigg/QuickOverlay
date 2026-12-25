@@ -35,8 +35,8 @@ import Testing
     #expect(Coordinate(latitude: latitude, longitude: longitude) == nil)
   }
 
-  /// `placesBetweenPointsLieOnTheShortestWay()` fails if a dot on a map leaves the route between two
-  /// GPS points, or moves unevenly.
+  /// `placesBetweenPointsLieOnTheShortestWay()` fails if a dot on a map leaves the route between
+  /// two GPS points, or moves unevenly.
   ///
   /// - Throws: An error if a place is refused.
   @Test func placesBetweenPointsLieOnTheShortestWay() throws {

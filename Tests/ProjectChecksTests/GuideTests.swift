@@ -8,8 +8,8 @@ import Testing
 
 /// `GuideTests` guards that the guide for developers does not teach what our checks refuse.
 @Suite struct GuideTests {
-  /// `theExamplesPassOurOwnChecks()` fails if somebody could copy an example from the guide and have
-  /// it refused.
+  /// `theExamplesPassOurOwnChecks()` fails if somebody could copy an example from the guide and
+  /// have it refused.
   @Test func theExamplesPassOurOwnChecks() async throws {
     let guide = try ProjectFolder.text(of: "CONTRIBUTING.md")
     let files = guide.matches(of: /```swift\n(?<code>.*?)```/.dotMatchesNewlines())

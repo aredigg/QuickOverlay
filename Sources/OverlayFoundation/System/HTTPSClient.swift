@@ -9,8 +9,8 @@ public import Foundation
 /// ## Purpose
 ///
 /// The client that the app uses. A server learns the address and the name of the program. It does
-/// not learn the language of the Mac, which is otherwise a part of every request. Cookies, passwords
-/// and copies are not kept, so a server cannot recognize the user the next time.
+/// not learn the language of the Mac, which is otherwise a part of every request. Cookies,
+/// passwords and copies are not kept, so a server cannot recognize the user the next time.
 public struct HTTPSClient: WebClient {
   /// `program` is how the app introduces itself.
   ///

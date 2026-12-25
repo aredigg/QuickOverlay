@@ -8,9 +8,9 @@ public import Foundation
 ///
 /// ## Purpose
 ///
-/// Decides which units a value can be shown in, so that nobody can choose to see a speed in degrees.
-/// Two quantities with the same standard unit are kept apart when people use different units for
-/// them, such as the speed of a car and the speed of the wind.
+/// Decides which units a value can be shown in, so that nobody can choose to see a speed in
+/// degrees. Two quantities with the same standard unit are kept apart when people use different
+/// units for them, such as the speed of a car and the speed of the wind.
 public enum Quantity: Sendable, CaseIterable {
   /// `speed` is movement along the ground, through the air or through water, in meters per second.
   case speed
@@ -135,12 +135,12 @@ public enum Quantity: Sendable, CaseIterable {
 
   /// `preferredUnit(for:)` finds the unit that people in a region expect.
   ///
-  /// macOS decides, also when the user has chosen other units in System Settings. A pace follows the
-  /// unit for distances, and climbing follows the unit for heights.
+  /// macOS decides, also when the user has chosen other units in System Settings. A pace follows
+  /// the unit for distances, and climbing follows the unit for heights.
   ///
   /// - Parameter locale: `Locale`. The language and region.
-  /// - Returns: `MeasurementUnit`. One of `units`. The first one if macOS has no opinion, or prefers
-  ///   a unit that the app does not have.
+  /// - Returns: `MeasurementUnit`. One of `units`. The first one if macOS has no opinion, or
+  ///   prefers a unit that the app does not have.
   public func preferredUnit(for locale: Locale) -> MeasurementUnit {
     let preferred: Dimension
     switch self {

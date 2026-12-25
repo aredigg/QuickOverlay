@@ -19,8 +19,8 @@ import Foundation
     SystemAccessRule(), ErrorRule(), UnusedDeclarationRule(), WorkListRule(), VersionRule(),
   ]
 
-  /// `main()` checks the project in the current folder, writes one line for each fault, and ends the
-  /// program.
+  /// `main()` checks the project in the current folder, writes one line for each fault, and ends
+  /// the program.
   ///
   /// The program ends with code 0 if nothing is wrong, 1 if there are faults, and 2 if the project
   /// cannot be read.

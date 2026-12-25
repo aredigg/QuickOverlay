@@ -44,10 +44,11 @@ import Testing
     #expect(requests.map { $0.value(forHTTPHeaderField: "Accept-Language") } == ["*"])
   }
 
-  /// `nothingIsKept()` fails if a server can recognize the user again, because cookies, passwords or
-  /// copies are kept from one request to the next.
+  /// `nothingIsKept()` fails if a server can recognize the user again, because cookies, passwords
+  /// or copies are kept from one request to the next.
   ///
-  /// ``StubServer`` stands above the part of the Mac that handles them, so the settings are checked.
+  /// ``StubServer`` stands above the part of the Mac that handles them, so the settings are
+  /// checked.
   @Test func nothingIsKept() {
     let configuration = URLSessionConfiguration.default
     _ = HTTPSClient(program: "QuickOverlay/0.1", configuration: configuration)
@@ -115,8 +116,8 @@ import Testing
     #expect(StubServer.requests(to: address).isEmpty)
   }
 
-  /// `cancelledRequestsEnd()` fails if a request goes on, or is shown as a fault, after the user has
-  /// closed the map.
+  /// `cancelledRequestsEnd()` fails if a request goes on, or is shown as a fault, after the user
+  /// has closed the map.
   @Test func cancelledRequestsEnd() async throws {
     let address = try StubServer.address(answering: .silence)
     let request = Task { try await client.fetch(address) }

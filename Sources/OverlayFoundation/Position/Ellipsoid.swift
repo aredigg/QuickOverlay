@@ -28,7 +28,8 @@ enum Ellipsoid {
   /// `Double`. In meters.
   static var polarCurvature: Double { equatorialRadius / (1 - flattening) }
 
-  /// `squaredEccentricity` is the square of the second eccentricity, another measure of the flattening.
+  /// `squaredEccentricity` is the square of the second eccentricity, another measure of the
+  /// flattening.
   ///
   /// `Double`. The difference between the squares of both radii, divided by the smaller square.
   static var squaredEccentricity: Double {

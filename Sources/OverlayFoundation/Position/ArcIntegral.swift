@@ -72,7 +72,8 @@ struct ArcIntegral {
     factor * (arc + sum(at: end) - sum(at: start))
   }
 
-  /// `sum(at:)` adds up the terms with the method of Clenshaw, which needs only one sine and cosine.
+  /// `sum(at:)` adds up the terms with the method of Clenshaw, which needs only one sine and
+  /// cosine.
   ///
   /// - Parameter angle: `SineCosine`. Where to calculate the sum, normalized.
   /// - Returns: `Double`. The sum of the terms, each multiplied by its sine.

@@ -163,7 +163,8 @@ public struct SampleTimes: Sendable {
     /// the difference overflows.
     ///
     /// - Parameter moment: `SourceTime`. Not before the start.
-    /// - Returns: `Int`. From 0 up to, but not including, `count`. Never smaller for a later moment.
+    /// - Returns: `Int`. From 0 up to, but not including, `count`. Never smaller for a later
+    ///   moment.
     func part(of moment: SourceTime) -> Int {
       let distance = UInt64(bitPattern: moment.nanoseconds &- start)
       return min(Int(Double(distance) * partsPerNanosecond), count - 1)

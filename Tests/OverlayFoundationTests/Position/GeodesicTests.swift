@@ -19,8 +19,8 @@ import Testing
     /// `numbers` holds the columns of the file.
     ///
     /// `[Double]`. Latitude, longitude and course at the start, the same three at the end, the
-    /// distance in meters, one that is not used here, how far the end moves sideways when the course
-    /// is turned by one radian, and another one that is not used here.
+    /// distance in meters, one that is not used here, how far the end moves sideways when the
+    /// course is turned by one radian, and another one that is not used here.
     let numbers: [Double]
 
     /// `all()` reads the file.
@@ -42,8 +42,8 @@ import Testing
     ///   - isBackward: `Bool`. `true` to go from the end to the start.
     ///   - north: `Double`. 1, or -1 to exchange north and south.
     ///   - east: `Double`. 1, or -1 to exchange east and west.
-    /// - Returns: `(Double, Double)`. How far the distance is wrong, and how far beside the goal the
-    ///   course leads, both in meters. Not a number if there is no answer.
+    /// - Returns: `(Double, Double)`. How far the distance is wrong, and how far beside the goal
+    ///   the course leads, both in meters. Not a number if there is no answer.
     func errors(isBackward: Bool, north: Double, east: Double) -> (Double, Double) {
       let start = Coordinate(latitude: numbers[0] * north, longitude: 179 * east)
       let end = Coordinate(latitude: numbers[3] * north, longitude: (179 + numbers[4]) * east)
@@ -144,7 +144,8 @@ import Testing
   ///   - from: `(Double, Double)`. Latitude and longitude of the start in degrees.
   ///   - to: `(Double, Double)`. Latitude and longitude of the end in degrees.
   ///   - distance: `Double`. In meters. Along the equator from its radius of 6,378,137 meters. Half
-  ///     of a full meridian is 20,003,931.4586254 meters in the description of the official test set.
+  ///     of a full meridian is 20,003,931.4586254 meters in the description of the official test
+  ///     set.
   @Test(arguments: [
     ((90, 0), (-90, 0), 20_003_931.4586254), ((90, 20), (-90, -130), 20_003_931.4586254),
     ((0, 0), (0, 180), 20_003_931.4586254), ((0, 25), (90, 0), 10_001_965.7293127),
@@ -171,8 +172,8 @@ import Testing
     #expect(wrong.isEmpty)
   }
 
-  /// `coursesCountClockwiseFromNorth(latitude:longitude:course:)` fails if a compass would point the
-  /// wrong way.
+  /// `coursesCountClockwiseFromNorth(latitude:longitude:course:)` fails if a compass would point
+  /// the wrong way.
   ///
   /// - Parameters:
   ///   - latitude: `Double`. Where the way from the equator ends, in degrees.

@@ -57,8 +57,8 @@ import Testing
     #expect(SystemAccessRule().lines(in: code, at: "Sources/Telemetry/A.swift").isEmpty)
   }
 
-  /// `onlyTheRightPlacesAreFree()` fails if the protocols cannot be implemented, or if the exception
-  /// for them reaches further than their own folder.
+  /// `onlyTheRightPlacesAreFree()` fails if the protocols cannot be implemented, or if the
+  /// exception for them reaches further than their own folder.
   @Test func onlyTheRightPlacesAreFree() {
     let code = "let session = URLSession.shared"
     for path in [

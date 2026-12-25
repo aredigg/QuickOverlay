@@ -27,7 +27,8 @@ struct ProjectReader {
   /// The files are divided between the processor cores.
   ///
   /// - Returns: `Project`. The files sorted by path, without hidden files and build output.
-  /// - Throws: `CocoaError` if there is no `Package.swift`, or if a file or a folder cannot be read.
+  /// - Throws: `CocoaError` if there is no `Package.swift`, or if a file or a folder cannot be
+  ///   read.
   func read() async throws -> Project {
     let paths = try paths()
     return try await withThrowingTaskGroup(of: ProjectFile.self) { group in

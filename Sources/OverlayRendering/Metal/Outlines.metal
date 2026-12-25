@@ -65,8 +65,8 @@ inline float2 placeOn(Curve curve, float time) {
 
 /// `timesOf(_:_:)` tells when a curve meets the four sides of a box.
 ///
-/// Whether a side is reached at all is decided by comparing places. The division alone would not do,
-/// because it can be by zero there, and the result of that is not defined.
+/// Whether a side is reached at all is decided by comparing places. The division alone would not
+/// do, because it can be by zero there, and the result of that is not defined.
 ///
 /// - Parameters:
 ///   - curve: `Curve`. The curve.

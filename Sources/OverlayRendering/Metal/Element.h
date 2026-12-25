@@ -151,7 +151,8 @@ inline float2 inPicture(float2 way, float2 direction) {
 /// - Parameters:
 ///   - element: `constant Element &`. The element.
 ///   - pixel: `float2`. The middle of the pixel in the picture.
-/// - Returns: `float2`. The same place from the zero point of the element, along its own directions.
+/// - Returns: `float2`. The same place from the zero point of the element, along its own
+///   directions.
 inline float2 placeIn(constant Element &element, float2 pixel) {
   float2 away = pixel - element.origin;
   float2 down = float2(-element.direction.y, element.direction.x);

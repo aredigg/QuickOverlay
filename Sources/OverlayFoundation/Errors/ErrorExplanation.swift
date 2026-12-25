@@ -23,8 +23,8 @@ public struct ErrorExplanation: Equatable, Sendable {
 
   /// `advice` says what the user can do.
   ///
-  /// `LocalizedStringResource`. Something that is likely to help, never only "try again" if there is
-  /// more to say.
+  /// `LocalizedStringResource`. Something that is likely to help, never only "try again" if there
+  /// is more to say.
   public let advice: LocalizedStringResource
 
   /// `init(problem:reason:advice:bundle:)` puts a message together.

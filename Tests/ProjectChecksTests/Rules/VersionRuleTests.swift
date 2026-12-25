@@ -54,8 +54,8 @@ import Testing
     #expect(lines(for: version) == [2])
   }
 
-  /// `improvementsKeepTheVersion(_:)` fails if the version must go back when something in a finished
-  /// phase is improved before the next phase begins.
+  /// `improvementsKeepTheVersion(_:)` fails if the version must go back when something in a
+  /// finished phase is improved before the next phase begins.
   ///
   /// - Parameter version: `String`. A version that is wrong after phase 1.
   @Test(arguments: ["0.0.1", "0.2.1"])
@@ -69,8 +69,8 @@ import Testing
     #expect(lines(for: version, list: list) == [2])
   }
 
-  /// `completeListsAreInTheLastPhase()` fails if the version is no longer checked when everything in
-  /// the list is done.
+  /// `completeListsAreInTheLastPhase()` fails if the version is no longer checked when everything
+  /// in the list is done.
   @Test func completeListsAreInTheLastPhase() {
     let list = """
       - ☑ ☑ ☑ **0.1** Prepare it.

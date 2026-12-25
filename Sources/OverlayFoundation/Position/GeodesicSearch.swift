@@ -124,8 +124,8 @@ struct GeodesicSearch {
   ///
   /// Each attempt tells if the course must be larger or smaller, so the answer is always between
   /// two known limits. The next course is found with the method of Newton. If that leads outside of
-  /// the limits, the middle between them is tried. The search ends when the error is not larger than
-  /// the rounding errors of the calculation.
+  /// the limits, the middle between them is tried. The search ends when the error is not larger
+  /// than the rounding errors of the calculation.
   ///
   /// - Returns: `Way`. The way when the places have different longitudes.
   private func wayAcrossMeridians() -> Way {
