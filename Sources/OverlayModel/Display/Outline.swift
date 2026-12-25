@@ -14,7 +14,7 @@ import simd
 ///
 /// An outline never changes, and it is an object, not a value. The drawing engine can therefore
 /// recognize it at once and reuse what it has prepared.
-public final class Outline: Sendable, Equatable {
+public final class Outline: Sendable, Hashable {
   /// `Curve` is one piece of an outline.
   ///
   /// ## Purpose
@@ -106,6 +106,35 @@ public final class Outline: Sendable, Equatable {
   /// - Returns: `Bool`. `true` if they look the same, also if they are different objects.
   public static func == (one: Outline, other: Outline) -> Bool {
     one === other || one.curves == other.curves
+  }
+
+  /// `hash(into:)` makes it possible to find an outline quickly.
+  ///
+  /// Only reads the size and the number of curves, because reading all of them takes too long.
+  ///
+  /// - Parameter hasher: `inout Hasher`. Collects the numbers.
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(topLeft)
+    hasher.combine(bottomRight)
+    hasher.combine(curves.count)
+  }
+
+  /// `path(at:)` turns the outline into a path again.
+  ///
+  /// - Parameter place: `SIMD2<Double>`. Where its zero point goes.
+  /// - Returns: `CGPath`. The same shape, for the methods of Core Graphics.
+  func path(at place: SIMD2<Double>) -> CGPath {
+    let path = CGMutablePath()
+    for curve in curves {
+      let (start, control, end) = (
+        curve.start + place, curve.control + place, curve.end + place
+      )
+      let next = CGPoint(x: start.x, y: start.y)
+      if path.isEmpty || path.currentPoint != next { path.move(to: next) }
+      path.addQuadCurve(
+        to: CGPoint(x: end.x, y: end.y), control: CGPoint(x: control.x, y: control.y))
+    }
+    return path
   }
 
   /// `closed(_:)` draws a line back to the beginning of every part.

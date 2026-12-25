@@ -72,7 +72,7 @@ import Testing
   /// - Throws: `any Error`. If a letter is missing.
   @Test func otherScriptsAreFound() throws {
     let line = Typesetter().line("Å一سرعة", style: TextStyle(size: 50))
-    #expect(line.letters.count >= 5)
+    #expect(line.letters.count == 4)
     let sign = try #require(line.letters.map(extent).first { $0.right - $0.left > 40 })
     #expect(sign.bottom - sign.top < 10)
     #expect(sign.top < -15 && sign.bottom > -30)
@@ -96,5 +96,30 @@ import Testing
     let first = try #require(typesetter.line("47", style: style).letters.first)
     let second = try #require(typesetter.line("14", style: style).letters.last)
     #expect(first.outline === second.outline)
+  }
+
+  /// `connectedLettersBecomeOne(_:count:)` fails if the letters of an Arabic or Hindi word are
+  /// drawn one by one, or if Latin letters whose rectangles overlap can no longer be used again
+  /// for other words.
+  ///
+  /// - Parameters:
+  ///   - text: `String`. A word.
+  ///   - count: `Int`. How many shapes it has.
+  @Test(arguments: [("سرعة", 2), ("किमी", 1), ("AVAT", 4)])
+  func connectedLettersBecomeOne(_ text: String, count: Int) {
+    #expect(Typesetter().line(text, style: TextStyle(size: 60)).letters.count == count)
+  }
+
+  /// `knownWordsAreReused()` fails if letters are joined again each time the number before them
+  /// changes.
+  ///
+  /// - Throws: `any Error`. If a word is missing.
+  @Test func knownWordsAreReused() throws {
+    let typesetter = Typesetter()
+    let words = try ["47 किमी", "118 किमी"].map { text in
+      try #require(typesetter.line(text, style: TextStyle(size: 33.3)).letters.last)
+    }
+    #expect(words[0].outline === words[1].outline)
+    #expect(words[0].position != words[1].position)
   }
 }

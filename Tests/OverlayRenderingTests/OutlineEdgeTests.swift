@@ -12,21 +12,6 @@ import Testing
 
 /// `OutlineEdgeTests` guards how free shapes look, down to single pixels.
 @Suite struct OutlineEdgeTests {
-  /// `differences(between:and:)` compares a picture with an exact one.
-  ///
-  /// - Parameters:
-  ///   - picture: `DrawnPicture`. A picture by the drawing engine.
-  ///   - exact: `ExactPicture`. The same picture by Core Graphics.
-  /// - Returns: `(largest: Double, average: Double)`. How different single pixels are. Those that
-  ///   are equal are left out of the average.
-  private func differences(
-    between picture: DrawnPicture, and exact: ExactPicture
-  ) -> (largest: Double, average: Double) {
-    let differences = zip(picture.pixels, exact.coverage).map { abs(Double($0.w) - $1) }
-    let changed = differences.filter { $0 > 0 }
-    return (differences.max() ?? 0, changed.reduce(0, +) / Double(max(changed.count, 1)))
-  }
-
   /// `freeShapesAreExact(turn:scale:limit:)` fails if a curve is cut into cells in the wrong way,
   /// if a hole or a part that overlaps another one is filled wrong, or if anything is placed or
   /// turned wrong.
@@ -87,7 +72,7 @@ import Testing
         context.restoreGState()
       }
     }
-    let (largest, average) = differences(between: picture, and: exact)
+    let (largest, average) = exact.differences(from: picture)
     #expect(largest < limit)
     #expect(average < limit / 10)
   }
@@ -117,7 +102,7 @@ import Testing
       }
       context.fillPath()
     }
-    let (largest, average) = differences(between: picture, and: exact)
+    let (largest, average) = exact.differences(from: picture)
     #expect(largest < 0.03)
     #expect(average < 0.002)
   }

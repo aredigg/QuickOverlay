@@ -98,8 +98,9 @@ import Testing
   @Test func codeCalledByTheSystemIsLeftAlone() {
     let code = """
       @main struct Start: App { var body: some Scene { Window() } }
-      struct Window: SwiftUI::View, CustomStringConvertible {
+      struct Window: SwiftUI::View, CustomStringConvertible, Hashable {
         let description = "window"
+        func hash(into hasher: inout Hasher) { }
         init() { }
         deinit { }
         subscript(index: Int) -> Int { index }

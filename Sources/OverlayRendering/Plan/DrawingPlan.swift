@@ -94,9 +94,14 @@ struct DrawingPlan {
         changed = changed.union(add(shape, color, in: surroundings))
       case .outline(let outline, let place, let color):
         changed = changed.union(add(outline, at: place, color, in: surroundings))
+      case .text(let line, let place, let color):
+        for letter in line.letters {
+          let place = place + letter.position
+          changed = changed.union(add(letter.outline, at: place, color, in: surroundings))
+        }
       case .group(let group):
         changed = changed.union(add(group, in: surroundings))
-      case .text, .picture:
+      case .picture:
         break
       }
     }

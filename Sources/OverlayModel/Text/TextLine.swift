@@ -14,7 +14,7 @@ public struct TextLine: Sendable, Equatable {
   /// ## Purpose
   ///
   /// The same letter often occurs many times, so its shape is shared and only the place is new.
-  public struct Letter: Sendable, Equatable {
+  public struct Letter: Sendable, Hashable {
     /// `outline` is the shape of the letter.
     ///
     /// `Outline`. Its zero point is at the left, at the foot of the letter.
@@ -24,6 +24,17 @@ public struct TextLine: Sendable, Equatable {
     ///
     /// `SIMD2<Double>`. To the right and down from where the line begins.
     public let position: SIMD2<Double>
+
+    /// `moved(by:)` puts the letter somewhere else.
+    ///
+    /// - Parameter distance: `SIMD2<Double>`. To the right and down.
+    /// - Returns: `Letter`. The same shape. Its new place is rounded in the same way as all
+    ///   lengths.
+    func moved(by distance: SIMD2<Double>) -> Letter {
+      let place = position + distance
+      return Letter(
+        outline: outline, position: SIMD2(TextLine.steady(place.x), TextLine.steady(place.y)))
+    }
   }
 
   /// `text` is what the line says.
@@ -38,8 +49,9 @@ public struct TextLine: Sendable, Equatable {
 
   /// `letters` holds everything that has to be drawn.
   ///
-  /// `[Letter]`. From left to right. Spaces are not included. There can be more or fewer than in
-  /// ``text``, because some letters are drawn as one, and others as several.
+  /// `[Letter]`. Almost from left to right. Spaces are not included. There can be more or fewer
+  /// than in ``text``, because some letters are drawn as several, and those that are connected are
+  /// drawn as one. They never overlap.
   public let letters: [Letter]
 
   /// `width` is how much space the line needs.
@@ -52,4 +64,15 @@ public struct TextLine: Sendable, Equatable {
   /// `Double`. In the same units as the size. Digits are as high in most fonts, so this is what
   /// numbers are centered by.
   public let capitalHeight: Double
+
+  /// `steady(_:)` rounds a length to 1/1024 of a unit.
+  ///
+  /// Core Text gives a letter a slightly different width when it sees it again. Nobody can see the
+  /// difference, but a preview and an export would not be exactly equal.
+  ///
+  /// - Parameter length: `Double`. A length from Core Text.
+  /// - Returns: `Double`. The rounded length.
+  static func steady(_ length: Double) -> Double {
+    (length * 1024).rounded() / 1024
+  }
 }

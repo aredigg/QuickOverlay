@@ -192,6 +192,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `DisplayElement`, `DisplayGroup` | Values | One thing in the list, and several that are placed, cut off and faded together |
 | `Outline` | Immutable object | The edge of a letter or of any other shape |
 | `Typesetter`, `TextLine` | Class and value | Turns a text into letters, and the line that comes out of it |
+| `LetterJoiner` | Value | Makes one shape of letters that are connected, as in Arabic and Hindi |
 | `RecentValues` | Generic value | Keeps what took time to prepare, such as letters, as long as it is used |
 | `GraphicsProcessor` | Value | The part of the Mac that draws, with all programs that run on it |
 | `FrameRenderer` | Actor | Turns display lists into pictures, several at the same time |
@@ -562,7 +563,8 @@ Everything else, such as icons, the area below a chart, and later the surfaces o
 ### 12.4 Text
 
 - Core Text chooses and places the letters, so all languages work.
-- Letters are drawn from their outlines. The graphics processor calculates exactly how much of each pixel a letter covers, so text is sharp at every size and angle, and it can move by any fraction of a pixel. A test compares this with Core Graphics, and no pixel differs by more than 2 %.
+- In scripts such as Arabic and Hindi, the letters of a word overlap. They are joined into one shape. Otherwise, half-transparent text would have a dark spot wherever two letters meet. This takes up to half a millisecond for a new word, and the word is then kept.
+- Letters are drawn from their outlines. The graphics processor calculates exactly how much of each pixel a letter covers, so text is sharp at every size and angle, and it can move by any fraction of a pixel. Tests compare this with Core Graphics and Core Text. For shapes, no pixel differs by more than 2 %. For whole lines of text it is 3 %, and most of that comes from Core Text, which rounds the places of letters.
 - Each letter is prepared once and reused. Its area is divided into cells of 6 to 12 pixels, so that each pixel only looks at the few curves near it. This takes 10 to 40 µs, and is only done again when the letter is drawn at twice or half the size.
 - Digits have equal width, so numbers do not shift sideways.
 

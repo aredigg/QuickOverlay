@@ -4,6 +4,7 @@
 
 import CoreGraphics
 import Foundation
+import OverlayRendering
 import Testing
 
 /// `ExactPicture` is a white drawing by Core Graphics, with very exact edges.
@@ -11,27 +12,23 @@ import Testing
 /// ## Purpose
 ///
 /// Core Graphics shares no code with the drawing engine, so both can only agree if both are right.
-/// It draws everything four times as large, with smooth edges, and the pixels are then combined.
+/// It draws everything several times as large, with smooth edges, and the pixels are then combined.
 struct ExactPicture {
-  /// `detail` is how much larger Core Graphics draws.
-  ///
-  /// `Int`. More would no longer change the result.
-  private static let detail = 4
-
   /// `coverage` tells how much of each pixel is covered.
   ///
   /// `[Double]`. From 0 to 1, row by row from the top left.
   let coverage: [Double]
 
-  /// `init(width:height:draw:)` creates a picture.
+  /// `init(width:height:detail:draw:)` creates a picture.
   ///
   /// - Parameters:
   ///   - width: `Int`. In pixels.
   ///   - height: `Int`. In pixels.
+  ///   - detail: `Int`. How much larger Core Graphics draws. More than 4 changes nothing for
+  ///     shapes. Text needs 8, because Core Text moves letters by a small part of its pixels.
   ///   - draw: `(CGContext) -> Void`. Draws with places to the right and down, in pixels.
   /// - Throws: `any Error`. If there is not enough memory.
-  init(width: Int, height: Int, draw: (CGContext) -> Void) throws {
-    let detail = Self.detail
+  init(width: Int, height: Int, detail: Int = 4, draw: (CGContext) -> Void) throws {
     let row = width * detail
     let context = try #require(
       unsafe CGContext(
@@ -47,5 +44,16 @@ struct ExactPicture {
       sums[place / row / detail * width + place % row / detail] += Int(byte)
     }
     coverage = sums.map { Double($0) / Double(255 * detail * detail) }
+  }
+
+  /// `differences(from:)` compares this picture with the same one by the drawing engine.
+  ///
+  /// - Parameter picture: `DrawnPicture`. A picture of the same size.
+  /// - Returns: `(largest: Double, average: Double)`. How different single pixels are. Those that
+  ///   are equal are left out of the average.
+  func differences(from picture: DrawnPicture) -> (largest: Double, average: Double) {
+    let differences = zip(picture.pixels, coverage).map { abs(Double($0.w) - $1) }
+    let changed = differences.filter { $0 > 0 }
+    return (differences.max() ?? 0, changed.reduce(0, +) / Double(max(changed.count, 1)))
   }
 }

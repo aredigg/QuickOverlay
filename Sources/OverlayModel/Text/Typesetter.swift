@@ -70,12 +70,18 @@ public final class Typesetter {
   /// `RecentValues<Request, TextLine>`. Labels stay, and numbers often come back.
   private var lines = RecentValues<Request, TextLine>(limit: 2_000)
 
+  /// `joiner` makes one shape of letters that are connected.
+  ///
+  /// `LetterJoiner`. Knows the words that were used last.
+  private var joiner = LetterJoiner()
+
   /// `init()` creates a typesetter that has not seen any text yet.
   public init() {}
 
   /// `line(_:style:)` arranges a text in one line.
   ///
-  /// Takes about 20 µs for a new text, and almost nothing for one that was used recently.
+  /// Takes about 20 µs for a new text, and almost nothing for one that was used recently. Words
+  /// whose letters are connected take longer when they are new.
   ///
   /// - Parameters:
   ///   - text: `String`. What the line says.
@@ -99,8 +105,9 @@ public final class Typesetter {
       NSAttributedString(string: text, attributes: [key: font]))
     let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
     return TextLine(
-      text: text, style: style, letters: runs.flatMap { letters(in: $0, usually: font) },
-      width: Self.steady(CTLineGetTypographicBounds(line, nil, nil, nil)),
+      text: text, style: style,
+      letters: joiner.joined(runs.flatMap { letters(in: $0, usually: font) }),
+      width: TextLine.steady(CTLineGetTypographicBounds(line, nil, nil, nil)),
       capitalHeight: CTFontGetCapHeight(font))
   }
 
@@ -110,7 +117,8 @@ public final class Typesetter {
   ///   - run: `CTRun`. The part of the line.
   ///   - font: `CTFont`. The font of the style. Core Text chooses another one for letters that it
   ///     lacks.
-  /// - Returns: `[TextLine.Letter]`. The letters that have a shape.
+  /// - Returns: `[TextLine.Letter]`. The letters that have a shape. Their places are not rounded
+  ///   yet.
   private func letters(in run: CTRun, usually font: CTFont) -> [TextLine.Letter] {
     let count = CTRunGetGlyphCount(run)
     var glyphs = [CGGlyph](repeating: 0, count: count)
@@ -122,8 +130,7 @@ public final class Typesetter {
     return zip(glyphs, places).compactMap { glyph, place in
       let outline = outline(of: Sign(font: font, glyph: glyph))
       guard !outline.curves.isEmpty else { return nil }
-      return TextLine.Letter(
-        outline: outline, position: SIMD2(Self.steady(place.x), Self.steady(-place.y)))
+      return TextLine.Letter(outline: outline, position: SIMD2(place.x, -place.y))
     }
   }
 
@@ -138,17 +145,6 @@ public final class Typesetter {
       }
       return Outline(path ?? CGMutablePath())
     }
-  }
-
-  /// `steady(_:)` rounds a length to 1/1024 of a unit.
-  ///
-  /// Core Text gives a letter a slightly different width when it sees it again. Nobody can see the
-  /// difference, but a preview and an export would not be exactly equal.
-  ///
-  /// - Parameter length: `Double`. A length from Core Text.
-  /// - Returns: `Double`. The rounded length.
-  private static func steady(_ length: Double) -> Double {
-    (length * 1024).rounded() / 1024
   }
 
   /// `font(for:)` creates the system font in a certain style.
