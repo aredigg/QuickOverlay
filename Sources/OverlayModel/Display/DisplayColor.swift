@@ -59,18 +59,17 @@ public struct DisplayColor: Sendable, Hashable {
   /// `init(red:green:blue:opacity:in:)` creates a color from the numbers in design programs.
   ///
   /// - Parameters:
-  ///   - red: `Double`. From 0 to 1.
-  ///   - green: `Double`. From 0 to 1.
-  ///   - blue: `Double`. From 0 to 1.
+  ///   - red: `Double`. From 0 to 1. Numbers outside of that are limited to it.
+  ///   - green: `Double`. From 0 to 1. Numbers outside of that are limited to it.
+  ///   - blue: `Double`. From 0 to 1. Numbers outside of that are limited to it.
   ///   - opacity: `Double`. From 0 to 1. Numbers outside of that are limited to it.
   ///   - space: `Space`. How the numbers are meant.
   public init(
     red: Double, green: Double, blue: Double, opacity: Double = 1, in space: Space = .sRGB
   ) {
-    let own = SIMD3(red, green, blue)
-    let light = SIMD3(Self.light(own.x), Self.light(own.y), Self.light(own.z))
+    let light = SIMD3(Self.light(red), Self.light(green), Self.light(blue))
     self.light = space == .displayP3 ? Self.fromP3 * light : light
-    self.opacity = opacity.isNaN ? opacity : min(max(opacity, 0), 1)
+    self.opacity = Self.limited(opacity)
   }
 
   /// `isVisible` tells if the color can be seen.
@@ -85,6 +84,15 @@ public struct DisplayColor: Sendable, Hashable {
   /// - Parameter number: `Double`. From 0 to 1, as in design programs.
   /// - Returns: `Double`. From 0 to 1. Follows the curve of the sRGB standard.
   private static func light(_ number: Double) -> Double {
-    number <= 0.04045 ? number / 12.92 : pow((number + 0.055) / 1.055, 2.4)
+    let number = limited(number)
+    return number <= 0.04045 ? number / 12.92 : pow((number + 0.055) / 1.055, 2.4)
+  }
+
+  /// `limited(_:)` moves a number into the allowed range.
+  ///
+  /// - Parameter number: `Double`. Any number.
+  /// - Returns: `Double`. From 0 to 1. A missing number stays missing.
+  private static func limited(_ number: Double) -> Double {
+    number.isNaN ? number : min(max(number, 0), 1)
   }
 }

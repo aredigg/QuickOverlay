@@ -68,6 +68,7 @@ let package = Package(
       dependencies: [
         "OverlayFoundation", "MovieContainer", "Telemetry", "Cartography", "OverlayModel",
       ],
+      resources: [.process("Localizable.xcstrings")],
       swiftSettings: strict
     ),
     .target(
@@ -114,6 +115,11 @@ let package = Package(
     .testTarget(
       name: "OverlayModelTests",
       dependencies: ["OverlayFoundation", "OverlayModel", "TestSupport"],
+      swiftSettings: strict
+    ),
+    .testTarget(
+      name: "OverlayRenderingTests",
+      dependencies: ["OverlayFoundation", "OverlayModel", "OverlayRendering", "TestSupport"],
       swiftSettings: strict
     ),
     .testTarget(

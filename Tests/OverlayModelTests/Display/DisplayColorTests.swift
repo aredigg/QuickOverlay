@@ -34,4 +34,12 @@ import Testing
       }
     }
   }
+
+  /// `numbersStayWithinTheirLimits()` fails if a color that is calculated a little too high glares,
+  /// or if a missing number becomes a color.
+  @Test func numbersStayWithinTheirLimits() {
+    #expect(DisplayColor(red: 1.01, green: 7, blue: 1e300) == .white)
+    #expect(DisplayColor(red: -0.01, green: -7, blue: -1e300) == .black)
+    #expect(DisplayColor(red: 0, green: .nan, blue: 0).light.y.isNaN)
+  }
 }

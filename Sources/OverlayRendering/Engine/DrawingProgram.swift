@@ -1,0 +1,79 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Metal
+
+/// `DrawingProgram` is one of the programs that run on the graphics processor.
+///
+/// ## Purpose
+///
+/// Connects the names in Swift with those in the files with Metal code.
+enum DrawingProgram {
+  /// `shapes` draws the simple shapes.
+  case shapes
+
+  /// `layers` puts a layer onto the one below it, and empties it for the next use.
+  case layers
+
+  /// `vertexFunction` finds out where an element is.
+  ///
+  /// `String`. The name of the function in Metal.
+  private var vertexFunction: String {
+    switch self {
+    case .shapes: "shapeVertex"
+    case .layers: "layerVertex"
+    }
+  }
+
+  /// `fragmentFunction` calculates the color of a pixel.
+  ///
+  /// `String`. The name of the function in Metal.
+  private var fragmentFunction: String {
+    switch self {
+    case .shapes: "shapeFragment"
+    case .layers: "layerFragment"
+    }
+  }
+
+  /// `library(on:)` loads the functions that belong to this module.
+  ///
+  /// - Parameter device: `any MTLDevice`. The graphics processor.
+  /// - Returns: `any MTLLibrary`. All functions in the files with Metal code.
+  /// - Throws: `any Error`. If the file with the functions is missing or damaged.
+  static func library(on device: any MTLDevice) throws -> any MTLLibrary {
+    try device.makeDefaultLibrary(bundle: #bundle)
+  }
+
+  /// `descriptor(from:)` describes the program for the compiler.
+  ///
+  /// Shapes are mixed with what is below them. The program for layers does that itself, because it
+  /// reads and changes two layers at once.
+  ///
+  /// - Parameter library: `any MTLLibrary`. Where its functions are.
+  /// - Returns: `MTL4RenderPipelineDescriptor`. Works on any layer. Which one is decided while
+  ///   drawing.
+  func descriptor(from library: any MTLLibrary) -> MTL4RenderPipelineDescriptor {
+    let descriptor = MTL4RenderPipelineDescriptor()
+    let functions = [vertexFunction, fragmentFunction].map { name in
+      let function = MTL4LibraryFunctionDescriptor()
+      function.name = name
+      function.library = library
+      return function
+    }
+    descriptor.vertexFunctionDescriptor = functions[0]
+    descriptor.fragmentFunctionDescriptor = functions[1]
+    descriptor.colorAttachmentMappingState = .inherited
+    let color = descriptor.colorAttachments[0]
+    color?.pixelFormat = FrameSlot.pixelFormat
+    switch self {
+    case .shapes:
+      color?.blendingState = .enabled
+      color?.destinationRGBBlendFactor = .oneMinusSourceAlpha
+      color?.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+    case .layers:
+      descriptor.colorAttachments[1].pixelFormat = FrameSlot.pixelFormat
+    }
+    return descriptor
+  }
+}

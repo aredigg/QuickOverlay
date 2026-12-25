@@ -1,0 +1,209 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Metal
+
+/// `FrameSlot` holds what one frame needs while it is drawn.
+///
+/// ## Purpose
+///
+/// The app prepares the next frame while the graphics processor still draws the last one. Each has
+/// a slot of its own, so they never touch the same memory.
+final class FrameSlot {
+  /// `Canvas` tells the programs how large the picture is.
+  ///
+  /// ## Purpose
+  ///
+  /// The same structure is written in Metal's language in `Element.h`. A test compares both.
+  struct Canvas {
+    /// `size` is the width and the height.
+    ///
+    /// `SIMD2<Float>`. In pixels.
+    let size: SIMD2<Float>
+  }
+
+  /// `Table` holds the numbers under which the programs find their data.
+  ///
+  /// ## Purpose
+  ///
+  /// The files with Metal code use the same numbers.
+  private enum Table: Int {
+    /// `canvas` is the size of the picture.
+    case canvas = 0
+
+    /// `elements` is what to draw.
+    case elements = 1
+  }
+
+  /// `pixelFormat` is how colors are stored while they are mixed.
+  ///
+  /// `MTLPixelFormat`. Four numbers of 16 bits, which can also be below 0 and above 1.
+  static let pixelFormat = MTLPixelFormat.rgba16Float
+
+  /// `processor` does the work.
+  ///
+  /// `GraphicsProcessor`. Shared with all other slots.
+  private let processor: GraphicsProcessor
+
+  /// `allocator` owns the memory for the commands.
+  ///
+  /// `any MTL4CommandAllocator`. Emptied before each frame.
+  private let allocator: any MTL4CommandAllocator
+
+  /// `commands` is what the graphics processor is told to do.
+  ///
+  /// `any MTL4CommandBuffer`. Written again for each frame.
+  let commands: any MTL4CommandBuffer
+
+  /// `table` tells the programs where their data is.
+  ///
+  /// `any MTL4ArgumentTable`. The numbers are those in ``Table``.
+  private let table: any MTL4ArgumentTable
+
+  /// `residency` names all memory that must stay in place while the frame is drawn.
+  ///
+  /// `any MTLResidencySet`. Metal does not find that out by itself.
+  private let residency: any MTLResidencySet
+
+  /// `canvas` holds the size of the picture.
+  ///
+  /// `SharedValues<Canvas>`. Always one value.
+  private var canvas: SharedValues<Canvas>
+
+  /// `elements` holds what to draw.
+  ///
+  /// `SharedValues<DrawnElement>`. From back to front.
+  private var elements: SharedValues<DrawnElement>
+
+  /// `layers` holds the pictures for groups that are faded or cut off.
+  ///
+  /// `[any MTLTexture]`. They exist only inside of the graphics processor and need no memory, so
+  /// they are created for each frame. They are kept here until it is done with them.
+  private var layers: [any MTLTexture] = []
+
+  /// `init(on:)` prepares an empty slot.
+  ///
+  /// - Parameter processor: `GraphicsProcessor`. Does the work.
+  /// - Throws: `RenderingError`. If there is not enough memory.
+  init(on processor: GraphicsProcessor) throws(RenderingError) {
+    let device = processor.device
+    let bindings = MTL4ArgumentTableDescriptor()
+    bindings.maxBufferBindCount = 2
+    guard let allocator = device.makeCommandAllocator(), let commands = device.makeCommandBuffer(),
+      let table = try? device.makeArgumentTable(descriptor: bindings),
+      let residency = try? device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
+    else { throw .outOfMemory }
+    self.processor = processor
+    self.allocator = allocator
+    self.commands = commands
+    self.table = table
+    self.residency = residency
+    canvas = try SharedValues(on: device, count: 1)
+    elements = try SharedValues(on: device, count: 256)
+  }
+
+  /// `prepare(_:into:)` writes all commands for a frame.
+  ///
+  /// The graphics processor must be done with the last frame of this slot.
+  ///
+  /// - Parameters:
+  ///   - plan: `DrawingPlan`. What to draw.
+  ///   - target: `any MTLTexture`. The picture to fill. What it shows before does not matter.
+  /// - Throws: `RenderingError`. If there is not enough memory.
+  func prepare(_ plan: DrawingPlan, into target: any MTLTexture) throws(RenderingError) {
+    try canvas.store([Canvas(size: SIMD2(Float(target.width), Float(target.height)))])
+    try elements.store(plan.elements)
+    table.setAddress(canvas.buffer.gpuAddress, index: Table.canvas.rawValue)
+    table.setAddress(elements.buffer.gpuAddress, index: Table.elements.rawValue)
+    residency.removeAllAllocations()
+    residency.addAllocations([canvas.buffer, elements.buffer, target])
+    residency.commit()
+    let pass = try pass(with: plan.depth, into: target)
+    allocator.reset()
+    commands.beginCommandBuffer(allocator: allocator)
+    commands.useResidencySet(residency)
+    let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
+    if let encoder {
+      encoder.setArgumentTable(table, stages: [.vertex, .fragment])
+      let whole = PixelRegion(left: 0, top: 0, right: target.width, bottom: target.height)
+      write(plan.steps, whole: whole, to: encoder)
+      encoder.endEncoding()
+    }
+    commands.endCommandBuffer()
+    if encoder == nil { throw .outOfMemory }
+  }
+
+  /// `pass(with:into:)` describes the pictures that are used at the same time.
+  ///
+  /// - Parameters:
+  ///   - depth: `Int`. How many layers are needed.
+  ///   - target: `any MTLTexture`. The picture to fill. It becomes number 0, and the layers follow.
+  /// - Returns: `MTL4RenderPassDescriptor`. All of them are transparent at first.
+  /// - Throws: `RenderingError`. If there is not enough memory.
+  private func pass(
+    with depth: Int, into target: any MTLTexture
+  ) throws(RenderingError) -> MTL4RenderPassDescriptor {
+    layers = try (0..<depth).map { _ throws(RenderingError) in
+      try processor.picture(width: target.width, height: target.height, storage: .memoryless)
+    }
+    let pass = MTL4RenderPassDescriptor()
+    pass.supportColorAttachmentMapping = true
+    for (number, texture) in ([target] + layers).enumerated() {
+      let picture = pass.colorAttachments[number]
+      picture?.texture = texture
+      picture?.loadAction = .clear
+      picture?.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+      picture?.storeAction = number == 0 ? .store : .dontCare
+    }
+    return pass
+  }
+
+  /// `write(_:whole:to:)` turns the steps of a plan into commands.
+  ///
+  /// - Parameters:
+  ///   - steps: `[DrawingStep]`. What to do, in order.
+  ///   - whole: `PixelRegion`. The whole picture.
+  ///   - encoder: `any MTL4RenderCommandEncoder`. Takes the commands.
+  private func write(
+    _ steps: [DrawingStep], whole: PixelRegion, to encoder: any MTL4RenderCommandEncoder
+  ) {
+    var regions = [whole]
+    for step in steps {
+      let level = regions.count - 1
+      let pictures = MTLLogicalToPhysicalColorAttachmentMap()
+      switch step {
+      case .draw(let program, let elements):
+        pictures[0] = level
+        encoder.setColorAttachmentMap(pictures)
+        encoder.setRenderPipelineState(processor.state(for: program))
+        encoder.drawPrimitives(
+          primitiveType: .triangleStrip, vertexStart: 0, vertexCount: 4,
+          instanceCount: elements.count, baseInstance: elements.lowerBound)
+      case .open(let region):
+        regions.append(region)
+        encoder.setScissorRect(region.rectangle)
+      case .close(let element):
+        pictures[0] = level - 1
+        pictures[1] = level
+        encoder.setColorAttachmentMap(pictures)
+        encoder.setRenderPipelineState(processor.state(for: .layers))
+        encoder.drawPrimitives(
+          primitiveType: .triangle, vertexStart: 0, vertexCount: 3, instanceCount: 1,
+          baseInstance: element)
+        regions.removeLast()
+        encoder.setScissorRect(regions[level - 1].rectangle)
+      }
+    }
+  }
+}
+
+/// This extension hands regions over to Metal.
+extension PixelRegion {
+  /// `rectangle` is the region in the form that Metal uses.
+  ///
+  /// `MTLScissorRect`. Metal stops the app if it is empty or partly outside of the picture.
+  fileprivate var rectangle: MTLScissorRect {
+    MTLScissorRect(x: left, y: top, width: right - left, height: bottom - top)
+  }
+}

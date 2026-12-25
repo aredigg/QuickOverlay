@@ -168,7 +168,8 @@ Run these in the folder of the project. All of them must pass.
 ```sh
 xcrun swift-format lint --strict --recursive App Sources Tests Package.swift
 swift run ProjectChecks
-swift test --explicit-target-dependency-import-check error
+MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 MTL_SHADER_VALIDATION_ABORT_ON_FAULT=1 \
+  swift test --explicit-target-dependency-import-check error
 xcodebuild -scheme QuickOverlay -destination 'platform=macOS' -xcconfig Strict.xcconfig test
 swift build --target OverlayInterface --triple arm64-apple-ios27.0 --sdk "$(xcrun --sdk iphoneos --show-sdk-path)"
 swift test -c release --filter SpeedTests
@@ -178,7 +179,7 @@ swift test -c release --filter SpeedTests
 |---|---|
 | 1 | Format, naming and documentation, with Apple's formatter |
 | 2 | Our own rules, with a [small program](Sources/ProjectChecks/ProjectChecks.docc/ProjectChecks.md) that finds what Apple's tools miss |
-| 3 | All shared code. The extra option stops modules that use one they may not use. |
+| 3 | All shared code. The settings in front turn on Metal's own checks, which end the test at any wrong use of the graphics processor. The option at the end stops modules that use one they may not use. |
 | 4 | The finished app, including the sandbox. Warnings in Metal code become errors, which only this command can do. |
 | 5 | That the shared code builds for iPhone |
 | 6 | The speed of everything that must be fast. Close other programs first. The goals are meant for an Apple M4, so say so if your Mac is slower. |

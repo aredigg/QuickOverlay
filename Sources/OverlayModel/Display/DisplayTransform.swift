@@ -46,7 +46,7 @@ public struct DisplayTransform: Sendable, Hashable {
   /// `scale` is how many times larger the group becomes.
   ///
   /// `Double`. Zero or more.
-  public var scale: Double { simd_length(direction) }
+  public var scale: Double { hypot(direction.x, direction.y) }
 
   /// `isVisible` tells if a group with this transform can be seen.
   ///
