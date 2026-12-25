@@ -343,6 +343,16 @@ These facts matter for the readers:
 - **The name of the rider** is in the GPX file, and the serial number of the bike's display is in the CSV file. Neither is ever shown or exported.
 - **The names can end in `.tcx-2`** if there were several rides in a day.
 
+**Files from Strava.** This was found out with 104 real activities, both walks and rides on an electric bike. Strava offers two files for each of them: the original, which is FIT or TCX, and a GPX file that Strava makes from it. The FIT files have not been read yet, because that has rules of its own ([23.3](#233-the-fit-format)).
+
+- **The GPX file holds** position, height and time, once a second. Some also have heart rate, cadence and power, but none has speed or distance. The power is in a field that neither GPX nor any of the known extensions defines.
+- **Standing still is written in two ways.** Either there is nothing for a while, or the same position is repeated, once for almost ten minutes. After such a gap on a bike, the next position is less than 22 m away in 95% of all cases.
+- **A repeated position can also be a missing one.** In rides that come from Bosch's app, Strava replaces every missing position with the last known one. The next real position tells which it was. If it is far away, the bike was moving, and the repeated ones count as missing.
+- **Positions jump.** In a typical walk, the largest speed from one second to the next is 67 km/h, and in the worst one 650 km/h. They must be cleaned (9.2) before speed is calculated from them.
+- **A heart rate can be wrong.** A few readings are below 30, and one is 11.
+- **A ride from another app is a copy.** It has the same times, and most positions differ by about 3 cm. Single ones differ by up to 7 m. Such a copy must never count as a second source either.
+- **The names can end in `.fit-2`** if there are several activities with the same title.
+
 ### 7.6 Damaged and hostile files
 
 A file from the internet can be damaged or made to cause harm. Every reader therefore checks each length before using it, limits nesting and memory use, ignores external references in XML, and stops when cancelled. The result is either the usable part of the data with a clear note, or an understandable message. It is never a crash.
@@ -1035,7 +1045,7 @@ FIT is Garmin's format and the most common one from sports watches and bike comp
 1. **One session describes the format.** It uses real files, compared with GPX files of the same rides, and descriptions that do not build on Garmin's kit. It never opens the kit, its documentation, or code that was generated from them.
 2. **The description says where each fact comes from.** A log lists everything that was read. Both are kept in this repository.
 3. **Another session writes the reader.** It gets the description and nothing else.
-4. **Each value is confirmed** with a FIT file and a GPX file of the same ride. A value that cannot be confirmed is shown as unknown, with its number.
+4. **Each value is confirmed** with a FIT file and a GPX file of the same ride. Strava gives both for each activity. Speed and distance are not in its GPX files, so they are compared with what follows from the positions. A value that cannot be confirmed is shown as unknown, with its number.
 
 **The limit of this method:** it lowers the legal doubt, but does not remove it. Garmin's licence calls its material confidential, and Claude, which writes the code, may have met descriptions of FIT in its training. Only Garmin or a lawyer can give certainty.
 
