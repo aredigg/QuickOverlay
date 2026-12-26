@@ -139,6 +139,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **4.18** Get your wishes for the interface, now that there is an app to try. (D13)
 - ☑ ☑ ☑ **4.19** Let the user remove recordings, change their order, and join or split them.
 - ☑ ☑ ☑ **4.20** Keep the tests from saving each other's projects, because macOS can then hold up the app for ten seconds.
+- ☑ ☑ ☑ **4.21** Keep an empty window open while files are being dropped on it, also if a saved project is opened meanwhile.
 
 ## Phase 5: Fields, library and picture
 

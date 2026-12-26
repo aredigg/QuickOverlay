@@ -38,7 +38,10 @@ public struct ProjectView: View {
       .overlay(alignment: .bottom) { OpeningView(workspace.media) }
       .overlay { if isReceiving { DropFrame() } }
       .dropDestination(for: URL.self) { places, _ in workspace.add(places) }
-      .onDropSessionUpdated { isReceiving = [.entering, .active].contains($0.phase) }
+      .onDropSessionUpdated { session in
+        isReceiving = [.entering, .active].contains(session.phase)
+        if session.phase == .dataTransferCompleted { workspace.isExpectingFiles = true }
+      }
       .toolbar {
         Button(.addVideos, systemImage: "plus") { workspace.chooseVideos() }
       }

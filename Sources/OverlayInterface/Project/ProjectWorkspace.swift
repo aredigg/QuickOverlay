@@ -44,6 +44,11 @@ public import OverlayModel
   /// `ClipSelection`. Empty if nothing is selected.
   public var selected: ClipSelection { ClipSelection(selection, in: self) }
 
+  /// `isExpectingFiles` tells whether something was dropped on the window that is not here yet.
+  ///
+  /// `Bool`. macOS hands over the files a moment after the drop.
+  var isExpectingFiles = false
+
   /// `init(_:)` creates a workspace for a project.
   ///
   /// - Parameter project: `OverlayProject`. A new one, or one that was saved.
@@ -54,9 +59,9 @@ public import OverlayModel
 
   /// `isUnused` tells whether there is nothing in the project yet.
   ///
-  /// `Bool`. `false` also while the first videos are being opened.
+  /// `Bool`. `false` also while the first videos are being opened, and as soon as they are dropped.
   public var isUnused: Bool {
-    project.snapshot.clips.isEmpty && media.progress == nil
+    project.snapshot.clips.isEmpty && media.progress == nil && !isExpectingFiles
   }
 
   /// `chooseVideos(for:)` opens the panel with files.
@@ -86,6 +91,7 @@ public import OverlayModel
   ///
   /// - Parameter places: `[URL]`. Files, and folders in which to look for videos.
   public func add(_ places: [URL]) {
+    isExpectingFiles = false
     media.add(places)
   }
 
