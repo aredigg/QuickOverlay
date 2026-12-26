@@ -124,7 +124,7 @@ public struct Chapter: Sendable {
   ///   - video: `RecordedVideo`. The open file.
   ///   - place: `URL`. Where it is. Its name counts too.
   public init(_ video: RecordedVideo, at place: URL) {
-    let picture = video.movie.tracks.lazy.compactMap(\.picture).first
+    let picture = video.pictures?.picture
     let number = video.movie.userData.first { $0.type == "CAME" }?.content
     origin = Origin(
       model: video.telemetry.camera ?? video.movie.details.camera,

@@ -9,12 +9,13 @@ import SwiftUI
 ///
 /// ## Purpose
 ///
-/// The user sees which videos are open, and in which order they are played.
+/// The user sees which videos are open, and in which order they are played. Everything about this
+/// order can be changed here.
 struct ClipList: View {
   /// `workspace` holds the project.
   ///
-  /// `ProjectWorkspace`. The list follows it.
-  private let workspace: ProjectWorkspace
+  /// `ProjectWorkspace`. The list follows it, and tells it what is selected.
+  @Bindable private var workspace: ProjectWorkspace
 
   /// `init(_:)` creates the list.
   ///
@@ -25,8 +26,47 @@ struct ClipList: View {
 
   /// `body` is one row for each recording.
   ///
-  /// `some View`. Can be scrolled.
+  /// `some View`. Can be scrolled. On an iPad, recordings are removed with the menu.
   var body: some View {
-    List(workspace.project.snapshot.clips) { ClipRow($0, in: workspace) }
+    List(selection: $workspace.selection) {
+      ForEach(workspace.project.snapshot.clips) { ClipRow($0, in: workspace) }
+        .onMove { workspace.moveClips(at: RangeSet($0.rangeView), to: $1) }
+    }
+    .contextMenu(forSelectionType: ProjectClip.ID.self) { ids in
+      menu(for: ClipSelection(ids, in: workspace))
+    }
+    #if os(macOS)
+      .onDeleteCommand(perform: removal)
+    #endif
+  }
+
+  /// `removal` takes the selected recordings out of the project.
+  ///
+  /// `(() -> Void)?`. `nil` if nothing is selected. macOS then dims the command.
+  private var removal: (() -> Void)? {
+    guard !workspace.selected.isEmpty else { return nil }
+    return { workspace.selected.remove() }
+  }
+
+  /// `menu(for:)` is what opens at the mouse.
+  ///
+  /// It has only commands that can be used, as in every Mac app.
+  ///
+  /// - Parameter clips: `ClipSelection`. The recordings below the mouse. Empty if it is below the
+  ///   last one.
+  /// - Returns: `some View`. The commands.
+  @ViewBuilder private func menu(for clips: ClipSelection) -> some View {
+    if clips.isEmpty {
+      Button(.addVideos, systemImage: "plus") { workspace.chooseVideos() }
+    } else {
+      if clips.canBeJoined {
+        Button(.joinVideos, systemImage: "arrow.trianglehead.merge", action: clips.join)
+      }
+      if clips.canBeSplit {
+        Button(.splitIntoFiles, systemImage: "arrow.trianglehead.branch", action: clips.split)
+      }
+      if clips.canBeJoined || clips.canBeSplit { Divider() }
+      Button(.remove, systemImage: "minus", action: clips.remove)
+    }
   }
 }

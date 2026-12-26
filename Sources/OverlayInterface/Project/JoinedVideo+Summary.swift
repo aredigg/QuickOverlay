@@ -16,9 +16,7 @@ extension JoinedVideo {
       length < .seconds(3600) ? .minuteSecond : .hourMinuteSecond
     let count = parts.count > 1 ? String(localized: .files(count: parts.count)) : nil
     let first = parts.first?.video
-    let size = first?.movie.tracks.lazy.compactMap(\.picture).first.map {
-      "\($0.width) × \($0.height)"
-    }
+    let size = first?.pictures?.picture.map { "\($0.width) × \($0.height)" }
     let camera = first?.telemetry.camera ?? first?.movie.details.camera
     return [length.formatted(.time(pattern: pattern)), count, size, camera]
       .compactMap(\.self).joined(separator: " · ")

@@ -71,6 +71,20 @@ import AppKit
     edit.add(.paste, #selector(NSText.paste(_:)), "v")
     edit.add(.delete, #selector(NSText.delete(_:)))
     edit.add(.selectAll, #selector(NSText.selectAll(_:)), "a")
+    edit.addItem(.separator())
+    edit.add(
+      .moveUp, #selector(ProjectDocument.moveVideosUp(_:)),
+      String(NSEvent.SpecialKey.upArrow.unicodeScalar), [.command, .control], symbol: "arrow.up")
+    edit.add(
+      .moveDown, #selector(ProjectDocument.moveVideosDown(_:)),
+      String(NSEvent.SpecialKey.downArrow.unicodeScalar), [.command, .control],
+      symbol: "arrow.down")
+    edit.addItem(.separator())
+    edit.add(
+      .joinVideos, #selector(ProjectDocument.joinVideos(_:)), symbol: "arrow.trianglehead.merge")
+    edit.add(
+      .splitIntoFiles, #selector(ProjectDocument.splitVideos(_:)),
+      symbol: "arrow.trianglehead.branch")
 
     let view = NSMenu(title: String(localized: .viewMenu))
     view.add(

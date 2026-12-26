@@ -9,7 +9,7 @@ import Testing
 
 @testable import OverlayModel
 
-/// `ProjectSnapshotTests` guards that new files are added to the right recording, and that nothing
+/// `ProjectSnapshotTests` guards that files are always in the right recording, and that nothing
 /// happens to the others.
 @Suite struct ProjectSnapshotTests {
   /// `file(_:)` invents a file.
@@ -84,6 +84,24 @@ import Testing
     #expect(names(divided) == [["1"], ["2", "3"]])
     let edited = add(["2"], to: [clip(["1", "x"])], with: [("1", "2")])
     #expect(names(edited) == [["1", "x"], ["2"]])
+  }
+
+  /// `recordingsCanBeJoinedAndSplit()` fails if a file gets lost or changes its place, or if a
+  /// recording that nobody has selected is touched.
+  ///
+  /// Everything that was done with a recording belongs to its identifier, so the first part keeps
+  /// it.
+  @Test func recordingsCanBeJoinedAndSplit() {
+    let old = [clip(["a"]), clip(["1", "2"]), clip(["b"]), clip(["3"]), clip(["c", "d"])]
+    var project = ProjectSnapshot()
+    project.clips = old
+    project.join([old[3].id, old[1].id])
+    #expect(names(project.clips) == [["a"], ["1", "2", "3"], ["b"], ["c", "d"]])
+    #expect(project.clips.map(\.id) == [0, 1, 2, 4].map { old[$0].id })
+    project.split([old[1].id, old[2].id])
+    #expect(names(project.clips) == [["a"], ["1"], ["2"], ["3"], ["b"], ["c", "d"]])
+    #expect([0, 1, 4, 5].map { project.clips[$0].id } == [0, 1, 2, 4].map { old[$0].id })
+    #expect(project.isPossible)
   }
 
   /// `noFileIsEverLost()` fails if any combination of files makes one disappear or appear twice, or

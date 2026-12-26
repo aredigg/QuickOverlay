@@ -113,6 +113,19 @@ import Testing
     for await isReady in Observations({ media.progress == nil }) where isReady { return }
   }
 
+  /// `window(of:showing:)` waits until the list of a project shows a certain number of recordings.
+  ///
+  /// - Parameters:
+  ///   - project: `ProjectDocument`. The project.
+  ///   - count: `Int`. How many recordings there will be.
+  /// - Returns: `NSWindow`. The window with the list.
+  /// - Throws: `CancellationError` if it takes too long.
+  func window(of project: ProjectDocument, showing count: Int) async throws -> NSWindow {
+    let window = try #require(project.windowForSheet)
+    while window.list?.numberOfRows != count { try await Task.sleep(for: .milliseconds(20)) }
+    return window
+  }
+
   /// `names(in:)` lists the recordings of a project that are open.
   ///
   /// - Parameter project: `ProjectDocument`. The project.

@@ -33,6 +33,17 @@ public import OverlayModel
   /// `MediaReference?`. `nil` if the user chooses videos to add.
   private(set) var wanted: MediaReference?
 
+  /// `selection` are the recordings that the user has selected in the list.
+  ///
+  /// `Set<ProjectClip.ID>`. Can contain some that are not in the project any more. If the user
+  /// brings them back, they are selected again.
+  public var selection: Set<ProjectClip.ID> = []
+
+  /// `selected` is what the commands in the menu bar work with.
+  ///
+  /// `ClipSelection`. Empty if nothing is selected.
+  public var selected: ClipSelection { ClipSelection(selection, in: self) }
+
   /// `init(_:)` creates a workspace for a project.
   ///
   /// - Parameter project: `OverlayProject`. A new one, or one that was saved.
@@ -76,5 +87,16 @@ public import OverlayModel
   /// - Parameter places: `[URL]`. Files, and folders in which to look for videos.
   public func add(_ places: [URL]) {
     media.add(places)
+  }
+
+  /// `moveClips(at:to:)` changes the order in which the recordings are played.
+  ///
+  /// - Parameters:
+  ///   - places: `RangeSet<Int>`. Where the recordings are now. They will be next to each other.
+  ///   - target: `Int`. The place before which they will be. For the end, it is the number of all
+  ///     recordings.
+  func moveClips(at places: RangeSet<Int>, to target: Int) {
+    let count = project.snapshot.clips[places].count
+    project.change(.moveVideos(count: count)) { $0.clips.moveSubranges(places, to: target) }
   }
 }

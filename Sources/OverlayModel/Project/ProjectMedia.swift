@@ -339,7 +339,7 @@ public import UniformTypeIdentifiers
     var new: [MediaReference] = []
     for place in findings.files {
       switch arrivals[place] {
-      case .success(let arrival) where arrival.video.movie.tracks.contains { $0.picture != nil }:
+      case .success(let arrival) where arrival.video.pictures != nil:
         guard known.insert(arrival.file.identity).inserted else { continue }
         if let files = missing[arrival.file.identity] {
           found += files.map { $0.moved(to: place, bookmark: arrival.file.bookmark) }

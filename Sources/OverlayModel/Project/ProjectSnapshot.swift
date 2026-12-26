@@ -66,6 +66,37 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
     clips = recordings.filter { !$0.files.isEmpty }
   }
 
+  /// `join(_:)` makes one recording of several.
+  ///
+  /// It takes the place of the first one, and stands for it from now on. The files are played in
+  /// the same order as before.
+  ///
+  /// - Parameter ids: `Set<ProjectClip.ID>`. The recordings. Nothing happens if there is only one.
+  public mutating func join(_ ids: Set<ProjectClip.ID>) {
+    let parts = clips.filter { ids.contains($0.id) }
+    guard var joined = parts.first else { return }
+    joined.files = parts.flatMap(\.files)
+    clips = clips.compactMap { clip in
+      guard ids.contains(clip.id) else { return clip }
+      return clip.id == joined.id ? joined : nil
+    }
+  }
+
+  /// `split(_:)` makes a recording of each file.
+  ///
+  /// The first file goes on standing for the recording that it was in.
+  ///
+  /// - Parameter ids: `Set<ProjectClip.ID>`. The recordings that are divided. Nothing happens to
+  ///   those with only one file.
+  public mutating func split(_ ids: Set<ProjectClip.ID>) {
+    clips = clips.flatMap { clip in
+      guard ids.contains(clip.id) else { return [clip] }
+      var first = clip
+      first.files = Array(clip.files.prefix(1))
+      return [first] + clip.files.dropFirst().map(ProjectClip.init)
+    }
+  }
+
   /// `replace(_:)` exchanges files.
   ///
   /// Everything else about the recordings stays as it is.

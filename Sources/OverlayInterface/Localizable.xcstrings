@@ -97,6 +97,18 @@
         }
       }
     },
+    "joinVideos" : {
+      "comment" : "Command for several videos that the user has selected. They become one row in the list, and are shown as one long recording. The menu also shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join Videos"
+          }
+        }
+      }
+    },
     "locate" : {
       "comment" : "Button next to a missing video. It lets the user show where the video is.",
       "extractionState" : "manual",
@@ -129,6 +141,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Looking for videos…"
+          }
+        }
+      }
+    },
+    "moveVideos" : {
+      "comment" : "What the user did: change the order. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move Video"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %1$(count)lld Videos"
+                }
+              }
+            }
           }
         }
       }
@@ -189,6 +225,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opening videos: %1$(opened)lld of %2$(total)lld"
+          }
+        }
+      }
+    },
+    "remove" : {
+      "comment" : "Command that takes videos out of the project. The files are not deleted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "removeVideos" : {
+      "comment" : "What the user did. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove Video"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %1$(count)lld Videos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "splitIntoFiles" : {
+      "comment" : "Command for a recording that is in several files. Each file becomes a row in the list. The menu also shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split into Files"
           }
         }
       }

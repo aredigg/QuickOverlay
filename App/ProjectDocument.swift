@@ -164,12 +164,46 @@ final class ProjectDocument: NSDocument {
     workspace.chooseVideos(for: workspace.media.missingFiles.first)
   }
 
+  /// `moveVideosUp(_:)` lets the selected recordings be played earlier.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func moveVideosUp(_ sender: Any?) {
+    workspace.selected.moveUp()
+  }
+
+  /// `moveVideosDown(_:)` lets the selected recordings be played later.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func moveVideosDown(_ sender: Any?) {
+    workspace.selected.moveDown()
+  }
+
+  /// `joinVideos(_:)` makes one recording of the selected ones.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func joinVideos(_ sender: Any?) {
+    workspace.selected.join()
+  }
+
+  /// `splitVideos(_:)` makes a recording of each file of the selected ones.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func splitVideos(_ sender: Any?) {
+    workspace.selected.split()
+  }
+
   /// `validateUserInterfaceItem(_:)` dims commands that have nothing to do at the moment.
   ///
   /// - Parameter item: `any NSValidatedUserInterfaceItem`. The menu item.
   /// - Returns: `Bool`. Whether it can be used.
   override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
-    item.action == #selector(locateVideos(_:))
-      ? !workspace.media.missingFiles.isEmpty : super.validateUserInterfaceItem(item)
+    switch item.action {
+    case #selector(locateVideos(_:)): !workspace.media.missingFiles.isEmpty
+    case #selector(moveVideosUp(_:)): workspace.selected.canMoveUp
+    case #selector(moveVideosDown(_:)): workspace.selected.canMoveDown
+    case #selector(joinVideos(_:)): workspace.selected.canBeJoined
+    case #selector(splitVideos(_:)): workspace.selected.canBeSplit
+    default: super.validateUserInterfaceItem(item)
+    }
   }
 }

@@ -155,6 +155,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ProjectDocument` | Class on the main actor, only on the Mac | A project that is open, with its window and its file |
 | `MenuBar` | Value, only on the Mac | All commands of the app, with their keys |
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
+| `ClipSelection` | Value on the main actor | Some recordings of a project, and what can be done with them: move, join, split and remove |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
 | `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of: where it is, and how to recognise it |
@@ -879,6 +880,15 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - Missing videos that are dropped on the window come back to their old place in the list. They are not added again.
 - **Everything is tried again when a disk is connected, and when the user returns to the app.** With a real disk image, the video was open 9 ms after the disk was there.
 - If the user cancels while a project is being opened, the remaining videos say that they are not open, and have the button "Open".
+
+### 16.12 Changing the list
+
+- The recordings are played in the order of the list. The user drags rows to another place, or uses "Move Up" and "Move Down" in the Edit menu, which have the keys ⌃⌘↑ and ⌃⌘↓. If several rows are selected, they come together.
+- Backspace, or "Delete" in the Edit menu, takes the selected recordings out of the project. **Their files stay on the disk**, so the app does not ask first.
+- "Join Videos" and "Split into Files" are in the Edit menu too. A joined recording has the name and the place of its first part. When a recording is split, each file gets a row of its own, also if a camera has divided it.
+- **Only videos with equally large pictures can be joined.** An overlay that fits one of them would not fit the others. A missing video must be found first.
+- The menu that opens at the mouse has only commands that can be used. In the menu bar, the others are dimmed.
+- Every change can be undone, and the menu names it, for example "Undo Remove 2 Videos".
 
 ---
 

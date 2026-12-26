@@ -181,6 +181,18 @@
         }
       }
     },
+    "joinVideos" : {
+      "comment" : "Command in the Edit menu, for several videos that the user has selected. They become one row in the list, and are shown as one long recording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join Videos"
+          }
+        }
+      }
+    },
     "locateVideos" : {
       "comment" : "Command in the File menu. The user shows where missing videos are.",
       "extractionState" : "manual",
@@ -213,6 +225,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move To…"
+          }
+        }
+      }
+    },
+    "moveDown" : {
+      "comment" : "Command in the Edit menu. The selected videos go down one row in the list, so that they are played later.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Down"
+          }
+        }
+      }
+    },
+    "moveUp" : {
+      "comment" : "Command in the Edit menu. The selected videos go up one row in the list, so that they are played earlier.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Up"
           }
         }
       }
@@ -369,6 +405,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show All"
+          }
+        }
+      }
+    },
+    "splitIntoFiles" : {
+      "comment" : "Command in the Edit menu, for a recording that is in several files. Each file becomes a row in the list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split into Files"
           }
         }
       }

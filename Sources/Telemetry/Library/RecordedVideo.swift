@@ -23,13 +23,17 @@ public struct RecordedVideo: Sendable {
   /// `GoProRecording`. Without streams if the video has none that the app understands.
   public let telemetry: GoProRecording
 
+  /// `pictures` is the track that is seen.
+  ///
+  /// `MovieTrack?`. The first one, as in every player. `nil` if the file has only sound or data.
+  public var pictures: MovieTrack? { movie.tracks.first { $0.picture != nil } }
+
   /// `length` is how long the video is shown.
   ///
   /// `Duration`. Until the last picture has ended. Sound and telemetry are often a little longer,
   /// or shorter. Until everything has ended if there are no pictures.
   public var length: Duration {
     let start = VideoTime(nanoseconds: 0)
-    let pictures = movie.tracks.first { $0.picture != nil }
     return pictures?.segments.map(\.video.upperBound).max().map(start.duration) ?? movie.length
   }
 

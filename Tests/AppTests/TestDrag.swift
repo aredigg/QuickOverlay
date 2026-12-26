@@ -3,17 +3,18 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import Testing
 
-/// `TestDrag` is a drag from another app, without anybody holding the mouse.
+/// `TestDrag` is something that is dragged, without anybody holding the mouse.
 ///
 /// ## Purpose
 ///
 /// macOS tells a window about a drag through such an object. A test can therefore drop files in the
-/// same way as the Finder does.
+/// same way as the Finder does, and move rows in the same way as the user.
 @MainActor final class TestDrag: NSObject, NSDraggingInfo {
   /// `window` is the window below the mouse.
   ///
-  /// `NSWindow`. It gets the files.
+  /// `NSWindow`. It gets what is dragged.
   private let window: NSWindow
 
   /// `draggingPasteboard` holds what is dragged.
@@ -28,13 +29,39 @@ import AppKit
   ///   - window: `NSWindow`. The window below the mouse.
   init(_ places: [URL], over window: NSWindow) {
     self.window = window
+    draggingLocation = CGPoint(x: window.frame.width / 2, y: window.frame.height / 2)
+    draggingSource = nil
+    draggingSourceOperationMask = [.copy, .link, .generic]
     super.init()
     draggingPasteboard.writeObjects(places.map { $0 as NSURL })
   }
 
-  /// `drop()` holds the files over the middle of the window, and lets them go.
+  /// `init(row:to:in:)` begins to drag a recording to another place in the list.
   ///
-  /// - Returns: `Bool`. Whether the window has taken them.
+  /// - Parameters:
+  ///   - row: `Int`. Where it is, counted from zero.
+  ///   - target: `Int`. The row before which it will be. For the end, it is the number of rows.
+  ///   - window: `NSWindow`. The window with the list.
+  /// - Throws: `ExpectationFailedError` if there is no list, or if the row cannot be dragged.
+  init(row: Int, to target: Int, in window: NSWindow) throws {
+    let list = try #require(window.list)
+    let item = try #require(list.item(atRow: row))
+    let content = try #require(list.dataSource?.outlineView?(list, pasteboardWriterForItem: item))
+    let last = list.rect(ofRow: list.numberOfRows - 1)
+    let edge = target < list.numberOfRows ? list.rect(ofRow: target).minY + 1 : last.maxY - 1
+    self.window = window
+    draggingLocation = list.convert(CGPoint(x: last.midX, y: edge), to: nil)
+    draggingSource = list
+    draggingSourceOperationMask = .move
+    super.init()
+    draggingPasteboard.writeObjects([content])
+    list.dataSource?.outlineView?(
+      list, draggingSession: NSDraggingSession(), willBeginAt: draggingLocation, forItems: [item])
+  }
+
+  /// `drop()` lets go what is dragged.
+  ///
+  /// - Returns: `Bool`. Whether the window has taken it.
   func drop() -> Bool {
     defer { draggingPasteboard.releaseGlobally() }
     guard let target = window.contentView.flatMap(target),
@@ -45,13 +72,19 @@ import AppKit
     return true
   }
 
-  /// `target(in:)` finds the view that takes files.
+  /// `target(in:)` finds the view that takes what is dragged.
+  ///
+  /// It is chosen as macOS does it: the innermost view at the front that is below the mouse and
+  /// wants something of this kind.
   ///
   /// - Parameter view: `NSView`. The view to look through, with everything inside.
   /// - Returns: `NSView?`. `nil` if nothing can be dropped here.
   private func target(in view: NSView) -> NSView? {
-    guard view.registeredDraggedTypes.isEmpty else { return view }
-    return view.subviews.lazy.compactMap(target).first
+    guard !view.isHidden, view.bounds.contains(view.convert(draggingLocation, from: nil)) else {
+      return nil
+    }
+    if let inner = view.subviews.reversed().lazy.compactMap(target).first { return inner }
+    return draggingPasteboard.availableType(from: view.registeredDraggedTypes).map { _ in view }
   }
 
   /// `draggingDestinationWindow` is the window below the mouse.
@@ -61,33 +94,33 @@ import AppKit
 
   /// `draggingLocation` is where the mouse is.
   ///
-  /// `NSPoint`. The middle of the window.
-  var draggingLocation: NSPoint { NSPoint(x: window.frame.width / 2, y: window.frame.height / 2) }
+  /// `NSPoint`. For files, the middle of the window.
+  let draggingLocation: NSPoint
 
-  /// `draggedImageLocation` is where the picture of the files is.
+  /// `draggedImageLocation` is where the picture of what is dragged is.
   ///
   /// `NSPoint`. The same place as that of the mouse.
   var draggedImageLocation: NSPoint { draggingLocation }
 
-  /// `draggedImage` is the picture of the files.
+  /// `draggedImage` is the picture of what is dragged.
   ///
   /// `NSImage?`. Always `nil`, because nobody sees it.
   var draggedImage: NSImage? { nil }
 
   /// `draggingSource` is the object that began the drag.
   ///
-  /// `Any?`. `nil`, as for every drag from another app.
-  var draggingSource: Any? { nil }
+  /// `Any?`. The list for a row. `nil` for files, as for every drag from another app.
+  let draggingSource: Any?
 
   /// `draggingSequenceNumber` stands for this drag.
   ///
   /// `Int`. The same as long as it lasts.
   let draggingSequenceNumber = 1
 
-  /// `draggingSourceOperationMask` tells what the other app allows.
+  /// `draggingSourceOperationMask` tells what may happen with it.
   ///
-  /// `NSDragOperation`. The same as the Finder.
-  let draggingSourceOperationMask: NSDragOperation = [.copy, .link, .generic]
+  /// `NSDragOperation`. For files, the same as in the Finder. Rows can only be moved.
+  let draggingSourceOperationMask: NSDragOperation
 
   /// `draggingFormation` tells how several files are arranged below the mouse.
   ///

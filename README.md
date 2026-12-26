@@ -37,6 +37,8 @@ Are you a developer? Then see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Drag one or more videos, or a folder with videos, to the window, or choose **File > Add Videos**. Parts of the same GoPro recording are joined automatically.
 
+The videos are played in the order of the list. Drag them to change it. To join or split videos yourself, select them and use the **Edit** menu. Removing a video from the list does not delete its file.
+
 Below the video you see three fields:
 
 | Field | Shows |
