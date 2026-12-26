@@ -1023,6 +1023,8 @@ Three methods are more difficult than the obvious one. They stay only as long as
 
 The quick tests, and with them those for pictures, take less than a minute and run all the time. Export and speed tests are separate and run before an item is marked as done. Speed tests are skipped unless the build is optimised, and run one after the other. Tests never use the internet.
 
+Tests inside the app keep macOS from saving their projects by itself, unless that is what they test. macOS looks for a good name when it saves a project that has none. If the project is closed within the same few hundredths of a second, which only tests do, macOS 27.3 holds up the app for up to ten seconds.
+
 ### 20.5 Not automated
 
 Real cameras, the look and feel, and other programs such as Final Cut Pro and DaVinci Resolve are checked by hand with a written list.

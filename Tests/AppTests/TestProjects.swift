@@ -46,11 +46,15 @@ import Testing
     NSDocumentController.shared.documents.compactMap { $0 as? ProjectDocument }
   }
 
-  /// `closeLater(_:)` closes a project when the test is over.
+  /// `adopt(_:)` makes a project belong to the test, which then closes it at the end.
+  ///
+  /// macOS does not save it by itself, unless the test wants that. It would look for a good name if
+  /// the project has none, and closing it meanwhile can hold up the app for ten seconds.
   ///
   /// - Parameter project: `NSDocument`. Can leave memory before, if the test closes it itself.
-  func closeLater(_ project: NSDocument) {
+  func adopt(_ project: NSDocument) {
     opened.append { [weak project] in project }
+    (project as? ProjectDocument)?.isDragging = { true }
   }
 
   /// `openNew()` does what the command "New Project" does.
@@ -61,7 +65,7 @@ import Testing
     let before = all
     NSDocumentController.shared.newDocument(nil)
     let project = try #require(all.first { !before.contains($0) })
-    closeLater(project)
+    adopt(project)
     return project
   }
 
@@ -97,7 +101,7 @@ import Testing
   func open(_ place: URL) async throws -> ProjectDocument {
     let controller = NSDocumentController.shared
     let (document, _) = try await controller.openDocument(withContentsOf: place, display: true)
-    closeLater(document)
+    adopt(document)
     return try #require(document as? ProjectDocument)
   }
 

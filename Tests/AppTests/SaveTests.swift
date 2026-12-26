@@ -137,7 +137,7 @@ import Testing
     let project = try await projects.make(with: ["a.mp4"])
     _ = try await projects.save(project)
     let copy = try #require(try project.duplicate() as? ProjectDocument)
-    projects.closeLater(copy)
+    projects.adopt(copy)
     await projects.finish(copy)
     #expect(copy.fileURL == nil && projects.names(in: copy) == ["a"])
     copy.workspace.project.change("Remove") { $0.clips = [] }
@@ -188,7 +188,7 @@ import Testing
     let place = projects.folder.appending(path: "Trip.quickoverlay")
     try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
     try Data(#"{ "version" : 1000 }"#.utf8).write(to: place.appending(path: "Project.json"))
-    let error = await #expect(throws: (any Error).self) { try await projects.open(place) }
+    let error = await #expect(throws: (any Error).self) { _ = try await projects.open(place) }
     let shown = try #require(error) as NSError
     let explanation = try #require(ProjectFileError.newer.explanation)
     #expect(shown.localizedDescription.hasSuffix(String(localized: explanation.reason)))
