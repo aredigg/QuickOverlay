@@ -68,6 +68,42 @@ import Testing
     }
   }
 
+  /// `picturesAppearAtTheSameTime(name:fragments:)` fails if the app expects a picture at another
+  /// moment than Apple's player shows it, in a video whose pictures do not last equally long.
+  ///
+  /// macOS rounds the start of the first part, so all times may differ by one nanosecond.
+  ///
+  /// - Parameters:
+  ///   - name: `String`. The name of the file.
+  ///   - fragments: `Int`. Zero for a finished file. Otherwise the recording was stopped by a
+  ///     crash.
+  /// - Throws: An error from the Mac if the video cannot be written or read.
+  @Test(arguments: ["video.mov", "video.mp4"], [0, 2])
+  func picturesAppearAtTheSameTime(name: String, fragments: Int) async throws {
+    try await TemporaryFolder.use { folder in
+      let place = folder.appending(path: name)
+      try await SystemVideo.write(
+        to: place, fragments: fragments, lengths: [1001, 500, 2002, 250, 9000, 1001, 777])
+      let track = try #require(try await MovieFile(DiskFile(place)).tracks.first)
+      let segment = try #require(track.segments.first)
+      let times = try #require(
+        PictureTimes([(track, track.segments)], end: segment.video.upperBound))
+
+      let other = try #require(try await AVURLAsset(url: place).load(.tracks).first)
+      let mapping = try #require(try await other.load(.segments).last?.timeMapping)
+      let cursor = try #require(other.makeSampleCursor(presentationTimeStamp: mapping.source.start))
+      var expected: [VideoTime] = []
+      repeat {
+        let shown = cursor.presentationTimeStamp - mapping.source.start + mapping.target.start
+        expected.append(try #require(VideoTime(shown)))
+      } while cursor.stepInPresentationOrder(byCount: 1) == 1
+      #expect(times.starts.count == expected.count && expected.count >= 40)
+      for (start, expected) in zip(times.starts, expected) {
+        #expect(abs(start.nanoseconds - expected.nanoseconds) <= 1)
+      }
+    }
+  }
+
   /// `detailsAreTheSame(name:facts:camera:)` fails if a video has another date, place, size or
   /// frame rate than in Apple's programs.
   ///

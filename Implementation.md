@@ -167,6 +167,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `TrackSegment` | Value | A part of a track, and when it is shown in the video |
 | `PictureFormat`, `FrameRate` | Values | The size that a video has on the screen, and exactly how many pictures it has in a second |
 | `PictureFraming` | Value | Which part of a stored picture is shown, and which way up |
+| `PictureTimes` | Value | When each picture of a recording is seen, also if they do not last equally long |
 | `MovieDetails` | Value | When, where and with which camera a video was recorded, as far as its file tells |
 | `MovieIdentity` | Value | Tells a video from all others, wherever its file is and whatever its name is |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
@@ -293,6 +294,14 @@ Every fragment has to be visited. An artificial recording of four hours with one
 All 40 real recordings that we compared have the same size as in the player.
 
 **The frame rate is exact,** such as 60000/1001, if at least nine of ten pictures last equally long. Otherwise it is the average. In 189 real recordings, frame rate and date were the same as in macOS.
+
+**Every picture has its own time.** The pictures of a phone do not last equally long, a busy camera leaves some out, and a cut can go through the middle of one. So the app never calculates with the frame rate. It has a list of when each picture is seen, over all files of a recording. The rules are those of Apple's player, found with about 30 videos whose pictures carry numbers:
+
+- A picture stays until the next one appears, also if the video shows nothing for a while. The first one is seen from the start.
+- A picture that a cut goes through is seen from there on. If it is on both sides of the cut, it counts once.
+- A picture that would only appear after the stated end of the track is never seen.
+
+In 40 real recordings with 12.9 million pictures, all times are the same as in macOS. One of them shows why the list matters: a single picture lasts 38.7 ms instead of 20. With 50 pictures a second, everything after it would be off by almost a whole picture. For a recording of almost six hours, with more than a million pictures, the list is ready after 15 ms, and one search takes 40 ns.
 
 **Date, camera and place are hints.** Makers write them in several ways, and the app reads the common ones: those of Apple, Android and GoPro. A date comes from the clock of the camera, which is often wrong. Many cameras do not tell the time zone, so the app keeps this doubt and shows it. A GoPro writes the start of the whole recording into every chapter, and other devices write the end. Latitude and longitude of exactly zero are ignored, because cameras write them when they do not know where they are.
 
@@ -769,6 +778,10 @@ Video and overlay can therefore never be out of step, and the "current values" f
 - The composition must pass the pictures on untouched, and it must have the size of the *stored* pictures. Otherwise macOS stretches every picture before we get it.
 - macOS also stretches them if the file states edges or the shape of a pixel, and even adds black bars. The player therefore gets a copy of the format without these two. We crop and stretch ourselves (12.7).
 - The stored pictures of all files in a recording must have the same size. They may be turned in different ways.
+- Every file must begin with a picture. If the first one comes later, the time before it has to be written as a pause. Otherwise the player sometimes shows nothing at all.
+- The composition also has a rhythm of its own, which counts after a pause. With 600 steps in a second, every picture is found. This costs nothing.
+
+With this, every picture of about 30 videos came with its exact time: with varying rates of up to 240 in a second, cut, with pauses, slowed down, joined, and at half, normal and double speed. Only when more than 240 pictures had to be shown in a second were some left out, which no screen can show anyway.
 
 ---
 

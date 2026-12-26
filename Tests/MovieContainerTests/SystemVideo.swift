@@ -15,18 +15,20 @@ import OverlayFoundation
 /// invented bytes, so no encoder is needed. Every fourth picture is stored earlier than it is
 /// shown, and every picture is shown wider than it is stored.
 enum SystemVideo {
-  /// `write(to:fragments:details:turn:)` writes the video.
+  /// `write(to:fragments:lengths:details:turn:)` writes the video.
   ///
   /// - Parameters:
   ///   - place: `URL`. Where the file is written. Its extension decides between MOV and MP4.
   ///   - fragments: `Int`. Zero for a finished file. Otherwise the file is as a crash leaves it:
   ///     the first second is in the index, and each fragment after it describes one more.
+  ///   - lengths: `[CMTimeValue]`. How long the pictures last, in parts of 1/30,000 s. After the
+  ///     last one it starts again with the first.
   ///   - details: `[AVMetadataIdentifier: String]`. What the file says about itself.
   ///   - turn: `CGAffineTransform`. How the pictures are turned when they are shown.
   /// - Throws: An error from the Mac if the video cannot be written.
   static func write(
-    to place: URL, fragments: Int, details: [AVMetadataIdentifier: String] = [:],
-    turn: CGAffineTransform = .identity
+    to place: URL, fragments: Int, lengths: [CMTimeValue] = [1001],
+    details: [AVMetadataIdentifier: String] = [:], turn: CGAffineTransform = .identity
   ) async throws {
     let isInterrupted = fragments > 0
     let output =
@@ -47,7 +49,7 @@ enum SystemVideo {
     try writer.start()
     writer.startSession(atSourceTime: .zero)
     for number in 0..<fragments * 30 + 40 {
-      try await receiver.append(picture(number, format: format))
+      try await receiver.append(picture(number, lengths: lengths, format: format))
     }
     if isInterrupted {
       while try await count(in: output) < fragments {
@@ -77,22 +79,26 @@ enum SystemVideo {
     return item
   }
 
-  /// `picture(_:format:)` creates one picture.
+  /// `picture(_:lengths:format:)` creates one picture.
   ///
   /// - Parameters:
   ///   - number: `Int`. When it is stored. The order within each group of four pictures is 0, 3, 1
   ///     and 2.
+  ///   - lengths: `[CMTimeValue]`. How long the pictures last.
   ///   - format: `CMFormatDescription`. The format that the file states.
   /// - Returns: `CMReadySampleBuffer<CMSampleBuffer.DynamicContent>`. Between 100 and 999 bytes.
   private static func picture(
-    _ number: Int, format: CMFormatDescription
+    _ number: Int, lengths: [CMTimeValue], format: CMFormatDescription
   ) -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
-    let shown = number / 4 * 4 + [1, 4, 2, 3][number % 4]
+    let start = { (number: Int) in
+      let clock = (0..<number).reduce(0) { $0 + lengths[$1 % lengths.count] }
+      return CMTime(value: clock, timescale: 30_000)
+    }
     let bytes = Data(repeating: UInt8(number % 251), count: 100 + number * 37 % 900)
     let timing = CMSampleTimingInfo(
-      duration: CMTime(value: 1001, timescale: 30_000),
-      presentationTimeStamp: CMTime(value: CMTimeValue(shown * 1001), timescale: 30_000),
-      decodeTimeStamp: CMTime(value: CMTimeValue(number * 1001), timescale: 30_000))
+      duration: CMTime(value: lengths[number % lengths.count], timescale: 30_000),
+      presentationTimeStamp: start(number / 4 * 4 + [1, 4, 2, 3][number % 4]),
+      decodeTimeStamp: start(number))
     let sample = CMReadySampleBuffer(
       dataBuffer: CMReadOnlyDataBlockBuffer(bytes), formatDescription: format,
       sampleProperties: [CMSampleBuffer.SampleProperties(size: bytes.count, timing: timing)])

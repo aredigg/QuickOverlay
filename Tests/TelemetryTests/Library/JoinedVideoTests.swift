@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import MovieContainer
 import OverlayFoundation
 import Telemetry
 import TestSupport
@@ -273,6 +274,25 @@ import Testing
       let value = times.value(at: SourceTime(nanoseconds: Int64(moment * 1e9)))
       #expect(abs((value ?? .infinity) - expected) < 0.1, "\(moment)")
     }
+  }
+
+  /// `everyPictureHasItsPlaceInTheRecording()` fails if a picture of a later file is expected at
+  /// the time that it has in its own file, or if a file without pictures disturbs the others.
+  @Test func everyPictureHasItsPlaceInTheRecording() async throws {
+    let files = [(count: 3, length: 15_000), (0, 0), (2, 10_000)].map { count, length in
+      var video = TestVideo()
+      video.add([[0]], lasting: 1000, as: TestTrack())
+      if count > 0 {
+        let pictures = (0..<count).map { [UInt8($0)] }
+        video.add(pictures, lasting: UInt32(length), as: .pictures(width: 1920, height: 1080))
+      }
+      return video.bytes
+    }
+    let times = try #require(try await join(files).pictureTimes())
+    let expected: [Int64] = [0, 500, 1000, 2500, 2833, 3167]
+    let found = times.starts + [times.end]
+    #expect(found.map { ($0.nanoseconds + 500_000) / 1_000_000 } == expected)
+    #expect(try await join([files[1]]).pictureTimes() == nil)
   }
 
   /// `nothingIsInventedForOtherFiles()` fails if a value is shown during a file that has none, or

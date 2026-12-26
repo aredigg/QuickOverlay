@@ -101,6 +101,22 @@ public struct JoinedVideo: Sendable {
     length = start.duration(to: end)
   }
 
+  /// `pictureTimes()` finds out when each picture of the whole recording is seen, on another thread
+  /// than that of the interface.
+  ///
+  /// - Returns: `PictureTimes?`. With the time of the recording. `nil` if it has no pictures.
+  @concurrent public func pictureTimes() async -> PictureTimes? {
+    let files = parts.compactMap { part in
+      part.video.pictures.map { track in
+        (
+          track,
+          track.segments.compactMap { $0.placed(at: part.start, lasting: part.video.length) }
+        )
+      }
+    }
+    return PictureTimes(files, end: VideoTime(nanoseconds: 0).advanced(by: length))
+  }
+
   /// `measurements(of:)` reads what was measured in the whole recording, on another thread than
   /// that of the interface.
   ///

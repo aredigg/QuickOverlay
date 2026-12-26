@@ -10,7 +10,7 @@ This module finds tracks, samples, timing, timecode and file details, and it can
 |---|---|
 | Opening a video | ``MovieFile``, ``MovieError`` |
 | Pictures, sound and telemetry | ``MovieTrack``, ``MovieSample`` |
-| When something is shown | ``TrackSegment``, ``TrackTime`` |
+| When something is shown | ``PictureTimes``, ``TrackSegment``, ``TrackTime`` |
 | Size, shape and frame rate | ``PictureFormat``, ``PictureFraming`` |
 | Date, camera and place | ``MovieDetails`` |
 | Telling videos apart | ``MovieIdentity`` |

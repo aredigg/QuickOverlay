@@ -102,4 +102,13 @@ public struct MovieTrack: Sendable {
   public func samples(noting problems: inout [FileError]) -> [MovieSample] {
     reader.samples(noting: &problems)
   }
+
+  /// `moments()` tells when each sample starts.
+  ///
+  /// - Returns: `[TrackTime]`. In the order in which they are shown. Two are equal if the first one
+  ///   has no length.
+  func moments() -> [TrackTime] {
+    var problems: [FileError] = []
+    return samples(noting: &problems).map(\.time.lowerBound).sorted()
+  }
 }
