@@ -14,7 +14,7 @@ import Testing
 /// it does not.
 ///
 /// The tests run inside the finished app.
-@Suite(.serialized, .timeLimit(.minutes(1))) @MainActor struct MissingVideoTests {
+@Suite(.timeLimit(.minutes(1))) @MainActor struct MissingVideoTests {
   /// `projects` opens and closes the projects of a test.
   ///
   /// `TestProjects`. Each test has its own.

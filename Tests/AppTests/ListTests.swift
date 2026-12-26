@@ -12,7 +12,7 @@ import Testing
 /// `ListTests` guards that the list of recordings obeys the mouse, the keys and the menu bar.
 ///
 /// The tests run inside the finished app.
-@Suite(.serialized, .timeLimit(.minutes(1))) @MainActor struct ListTests {
+@Suite(.timeLimit(.minutes(1))) @MainActor struct ListTests {
   /// `projects` opens and closes the projects of a test.
   ///
   /// `TestProjects`. Each test has its own.

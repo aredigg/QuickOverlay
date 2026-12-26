@@ -16,7 +16,7 @@ import Testing
 ///
 /// A project that is saved in the background can freeze the app. Such a test never ends, so the
 /// time is limited.
-@Suite(.serialized, .timeLimit(.minutes(1))) @MainActor struct SaveTests {
+@Suite(.timeLimit(.minutes(1))) @MainActor struct SaveTests {
   /// `projects` opens and closes the projects of a test.
   ///
   /// `TestProjects`. Each test has its own.
@@ -137,7 +137,7 @@ import Testing
     let project = try await projects.make(with: ["a.mp4"])
     _ = try await projects.save(project)
     let copy = try #require(try project.duplicate() as? ProjectDocument)
-    projects.adopt(copy)
+    projects.closeLater(copy)
     await projects.finish(copy)
     #expect(copy.fileURL == nil && projects.names(in: copy) == ["a"])
     copy.workspace.project.change("Remove") { $0.clips = [] }

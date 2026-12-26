@@ -15,7 +15,8 @@ import Testing
 /// ## Purpose
 ///
 /// Most tests inside the app need projects with real videos. Keep one of these as long as a test
-/// runs. Then its projects are closed, and its files are deleted.
+/// runs. Then its projects are closed, and its files are deleted. The scheme of the project runs
+/// these tests one after the other, because they share one app.
 @MainActor final class TestProjects {
   /// `kind` is the type of a project.
   ///
@@ -46,15 +47,11 @@ import Testing
     NSDocumentController.shared.documents.compactMap { $0 as? ProjectDocument }
   }
 
-  /// `adopt(_:)` makes a project belong to the test, which then closes it at the end.
-  ///
-  /// macOS does not save it by itself, unless the test wants that. It would look for a good name if
-  /// the project has none, and closing it meanwhile can hold up the app for ten seconds.
+  /// `closeLater(_:)` closes a project when the test is over.
   ///
   /// - Parameter project: `NSDocument`. Can leave memory before, if the test closes it itself.
-  func adopt(_ project: NSDocument) {
+  func closeLater(_ project: NSDocument) {
     opened.append { [weak project] in project }
-    (project as? ProjectDocument)?.isDragging = { true }
   }
 
   /// `openNew()` does what the command "New Project" does.
@@ -65,7 +62,7 @@ import Testing
     let before = all
     NSDocumentController.shared.newDocument(nil)
     let project = try #require(all.first { !before.contains($0) })
-    adopt(project)
+    closeLater(project)
     return project
   }
 
@@ -101,7 +98,7 @@ import Testing
   func open(_ place: URL) async throws -> ProjectDocument {
     let controller = NSDocumentController.shared
     let (document, _) = try await controller.openDocument(withContentsOf: place, display: true)
-    adopt(document)
+    closeLater(document)
     return try #require(document as? ProjectDocument)
   }
 
