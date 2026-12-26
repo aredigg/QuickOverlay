@@ -29,9 +29,9 @@ public struct MovieTrack: Sendable {
   /// if the file does not tell. If there are several formats, this is the first one.
   public let format: FourCharacterCode?
 
-  /// `picture` tells how large the pictures are, and how many there are in a second.
+  /// `picture` tells how the pictures are shown, and how many there are in a second.
   ///
-  /// `PictureFormat?`. `nil` for sound and other data, and if the file does not tell the size.
+  /// `PictureFormat?`. `nil` for sound and other data, and for pictures that macOS cannot show.
   public let picture: PictureFormat?
 
   /// `length` is how long the track is, whether all of it is shown or not.
@@ -72,16 +72,19 @@ public struct MovieTrack: Sendable {
     else { throw content.damage() }
     let isLong = try header.number(at: 0, as: UInt8.self) == 1
     let edits = boxes["edts"]?.boxes(noting: &problems)["elst"]
-    let formats = tables.boxes(noting: &problems)["stsd"]
+    let formats = try tables.boxes(noting: &problems)["stsd"]?.rest(from: 8)
     let time = try TimeHeader(times)
     number = try header.number(at: isLong ? 20 : 12, as: UInt32.self)
     kind = try handler.code(at: 8)
-    let entry = try formats?.rest(from: 8).boxes(noting: &problems).first
-    format = entry?.type
+    format = formats?.boxes(noting: &problems).first?.type
     reader = SampleReader(
       time: time, tables: tables, fragments: fragments[number] ?? [], fileSize: fileSize)
     picture =
-      kind == "vide" ? PictureFormat(boxes, entry: entry?.content, rate: reader.rate) : nil
+      if kind == "vide", let formats {
+        PictureFormat(formats, header: header, rate: reader.rate)
+      } else {
+        nil
+      }
 
     let end = reader.end
     length = max(time.duration, end.map(TrackTime(nanoseconds: 0).duration) ?? .zero)

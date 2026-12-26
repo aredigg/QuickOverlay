@@ -2,9 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreMedia
 public import OverlayFoundation
 
-/// `PictureFormat` tells how large the pictures of a video are, and how many there are.
+/// `PictureFormat` tells how large the pictures of a video are, how they are shown, and how many
+/// there are.
 ///
 /// ## Purpose
 ///
@@ -27,36 +29,38 @@ public struct PictureFormat: Hashable, Sendable {
   /// `FrameRate?`. `nil` if there are no pictures.
   public let rate: FrameRate?
 
-  /// `init(_:entry:rate:)` finds the size in the description of a track.
+  /// `framing` tells which part of the stored pictures is shown, and which way up.
   ///
-  /// A file can state the size in three places. The first one that has a size is used, in the same
-  /// order as Apple's player does it. The result is `nil` if there is none.
+  /// `PictureFraming`. Everything, and as it is stored, for most cameras.
+  public let framing: PictureFraming
+
+  /// `init(_:header:rate:)` finds out how the pictures of a track are shown.
+  ///
+  /// A file can state the size in many places, and they can contradict each other. Apple's player
+  /// only believes the description of the format. macOS reads it here too, so an overlay always has
+  /// the size that the video has in the player. The result is `nil` if macOS cannot read it. The
+  /// player does not show such a video either.
   ///
   /// - Parameters:
-  ///   - track: `[Box]`. The content of the box `trak`. The size is in the box `tapt` of files from
-  ///     Apple's programs, and in the header `tkhd` of all others.
-  ///   - entry: `ByteView?`. How the pictures are written. The size of the stored pictures is
-  ///     there.
+  ///   - formats: `ByteView`. The descriptions in the box `stsd`. The first one counts.
+  ///   - header: `ByteView`. The content of the box `tkhd`. Only used to turn the pictures.
   ///   - rate: `FrameRate?`. How many pictures are shown in a second.
-  init?(_ track: [Box], entry: ByteView?, rate: FrameRate?) {
-    let header = track["tkhd"]
-    let isLong = (try? header?.number(at: 0, as: UInt8.self)) == 1
-    let shape = try? header?.numbers(at: isLong ? 52 : 40, count: 11, as: Int32.self)
-    let aperture = try? track["tapt"]?.boxes()["clef"]?.numbers(at: 4, count: 2, as: Int32.self)
-    let stored = try? entry?.numbers(at: 24, count: 2, as: UInt16.self)
-    let sizes = [
-      aperture.map { SIMD2(Double($0[0]), Double($0[1])) / 65_536 },
-      shape.map { SIMD2(Double($0[9]), Double($0[10])) / 65_536 },
-      stored.map { SIMD2(Double($0[0]), Double($0[1])) },
-    ]
-    guard let size = sizes.compactMap(\.self).first(where: { $0.min() >= 0.5 }) else { return nil }
-    let turn = (shape ?? []).map { abs(Double($0)) / 65_536 }
-    let turned =
-      turn.isEmpty
-      ? size : SIMD2(turn[0], turn[1]) * size.x + SIMD2(turn[3], turn[4]) * size.y
-    let shown = turned.min() >= 0.5 ? turned : size
-    width = Int(shown.x.rounded())
-    height = Int(shown.y.rounded())
+  init?(_ formats: ByteView, header: ByteView, rate: FrameRate?) {
+    let bytes = (try? formats.numbers(at: 0, count: formats.count, as: UInt8.self)) ?? []
+    var description: CMFormatDescription?
+    unsafe CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionData(
+      allocator: nil, bigEndianImageDescriptionData: bytes, size: bytes.count,
+      stringEncoding: CFStringGetSystemEncoding(), flavor: .isoFamily,
+      formatDescriptionOut: &description)
+    guard let description else { return nil }
+    let shown = description.presentationDimensions()
+    guard min(shown.width, shown.height) >= 0.5 else { return nil }
+    let stored = description.dimensions
+    let part = description.cleanAperture(originIsAtTopLeft: true)
+      .applying(CGAffineTransform(scaleX: 1 / Double(stored.width), y: 1 / Double(stored.height)))
+    framing = PictureFraming(of: part, header: header)
+    let (long, short) = (Int(shown.width.rounded()), Int(shown.height.rounded()))
+    (width, height) = framing.right.x == 0 ? (short, long) : (long, short)
     self.rate = rate
   }
 }

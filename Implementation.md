@@ -166,6 +166,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `MovieTrack`, `MovieSample` | Values | One track, such as pictures or telemetry, and one piece of it: where it is in the file, and when it is valid |
 | `TrackSegment` | Value | A part of a track, and when it is shown in the video |
 | `PictureFormat`, `FrameRate` | Values | The size that a video has on the screen, and exactly how many pictures it has in a second |
+| `PictureFraming` | Value | Which part of a stored picture is shown, and which way up |
 | `MovieDetails` | Value | When, where and with which camera a video was recorded, as far as its file tells |
 | `MovieIdentity` | Value | Tells a video from all others, wherever its file is and whatever its name is |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
@@ -283,7 +284,15 @@ Every fragment has to be visited. An artificial recording of four hours with one
 
 **Cut videos keep their telemetry in step.** Some programs cut a video without encoding it again. They only add an edit list, which says what to show and when. The app follows it exactly as Apple's player does, which was tried with 16 different lists. There are two differences, both on purpose: a list without entries is ignored, because it says nothing, and the start-up delay of AAC sound, which macOS skips by itself, is left to macOS.
 
-**Size and frame rate are those on the screen.** Phones store upright videos lying on their side, and some cameras store narrow pictures that are shown wider. Both are taken into account by the same rules as in macOS. The frame rate is exact, such as 60000/1001, if at least nine of ten pictures last equally long. Otherwise it is the average. In 189 real recordings, size, frame rate and date were the same as in macOS.
+**Size and shape are those on the screen.** Phones store upright videos lying on their side, some cameras store narrow pictures that are shown wider, and some pictures have edges that nobody shall see. A file can state the size in four places, and they can contradict each other. So we tried with 75 videos what Apple's player does:
+
+- Only the description of the format decides about size and shape. It holds the size of the stored pictures, the part that shall be seen, and the shape of a pixel. The shape can also be hidden in the encoded video, and the player uses it then too. macOS reads the description for us, so the result is always the same. It takes 5 µs, and 200,000 damaged descriptions did no harm.
+- The header of the track only decides which way up the pictures are. The player knows quarter turns and mirrors, and only if they are exact. It ignores every other angle, and the size that is stated there.
+- The player does not show a video without a size, so the app does not either.
+
+All 40 real recordings that we compared have the same size as in the player.
+
+**The frame rate is exact,** such as 60000/1001, if at least nine of ten pictures last equally long. Otherwise it is the average. In 189 real recordings, frame rate and date were the same as in macOS.
 
 **Date, camera and place are hints.** Makers write them in several ways, and the app reads the common ones: those of Apple, Android and GoPro. A date comes from the clock of the camera, which is often wrong. Many cameras do not tell the time zone, so the app keeps this doubt and shows it. A GoPro writes the start of the whole recording into every chapter, and other devices write the end. Latitude and longitude of exactly zero are ignored, because cameras write them when they do not know where they are.
 
@@ -662,6 +671,8 @@ Video and overlay are drawn in the same step. The graphics processor reads the v
 - A test compares every kind of number, every curve and all colours with Core Image, which reads them in the same way as the player.
 - The tints of a video have only a quarter of its points. They are placed where the video says that they are, so edges get no coloured borders.
 
+**Turned, cropped and stretched video.** A decoder hands over pictures as they are stored. The step that draws them also turns them, cuts off what nobody shall see, and gives the pixels their shape. Every pixel is calculated only once, so nothing gets blurred. When a video is shown larger, the edges that were cut off do not shine in. A test lets macOS write 15 real videos and compares every pixel with what macOS makes of them.
+
 **Other sizes.** Each pixel shows the average of exactly the area behind it, as with pictures (12.3). Fine patterns therefore do not flicker when the video is shown smaller. When it is shown larger, it becomes soft, without visible steps.
 
 **HDR.** Until item 6.10, macOS turns HDR video into normal colours before we get it.
@@ -751,6 +762,13 @@ Video and overlay can therefore never be out of step, and the "current values" f
 - The overlay alone on a checked background.
 - When paused, a new picture is drawn only when something changes.
 - Drawing runs on its own thread, so a busy interface does not disturb playback.
+
+**What Apple's player needs from us.** Tried on macOS 27.3 with numbered pictures:
+
+- By itself, the player states wrong times above 72 pictures in a second, and when it plays backwards. With a video composition that follows the times of the track, every picture comes with its exact time. When it plays backwards, the stated time is the end of the picture that is shown.
+- The composition must pass the pictures on untouched, and it must have the size of the *stored* pictures. Otherwise macOS stretches every picture before we get it.
+- macOS also stretches them if the file states edges or the shape of a pixel, and even adds black bars. The player therefore gets a copy of the format without these two. We crop and stretch ourselves (12.7).
+- The stored pictures of all files in a recording must have the same size. They may be turned in different ways.
 
 ---
 
@@ -947,6 +965,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - Four files are read at the same time. One needed 2.3 s for 24 recordings from an SSD, two 2.1 s, four and eight 1.5 s.
 - Work is limited to the number of fast processor cores, and exports have lower priority than the interface. This also leaves some of Swift's shared threads free.
 - **Work that must start at once does not depend on Swift's shared threads.** When all of them are busy, a concurrent queue does not start new work either, and a continuation does not return to the main thread. Both waited 300 ms in our test, until the threads were free. An actor on a serial queue of its own started and returned within 0.15 ms.
+- **Apple's reader for videos blocks its thread.** `AVAssetReader` waits until a picture is decoded. When 16 videos were read at the same time, all of Swift's shared threads were waiting, macOS could not decode anything, and everything stood still for good. An export therefore reads on a thread of its own.
 - **A Mac app may normally keep only 256 files open.** The app raises this limit to 10,240 when it starts, because one folder can hold more videos than that. A test opens 5,000 files at the same time in the finished app.
 
 ---

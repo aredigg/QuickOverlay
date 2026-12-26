@@ -4,6 +4,7 @@
 
 public import CoreVideo
 import Metal
+public import MovieContainer
 
 /// `VideoPicture` is one picture of a video, ready to be drawn.
 ///
@@ -27,12 +28,21 @@ public struct VideoPicture: Sendable {
   /// `VideoColors`. As the video states it.
   let colors: VideoColors
 
-  /// `init(_:)` takes over a picture from a decoder.
+  /// `framing` tells which part of the picture is shown, and which way up.
   ///
-  /// - Parameter buffer: `CVReadOnlyPixelBuffer`. The picture.
+  /// `PictureFraming`. A decoder does not know that.
+  let framing: PictureFraming
+
+  /// `init(_:framing:)` takes over a picture from a decoder.
+  ///
+  /// - Parameters:
+  ///   - buffer: `CVReadOnlyPixelBuffer`. The picture, as it is stored in the file.
+  ///   - framing: `PictureFraming`. How the file wants it to be shown.
   /// - Throws: `RenderingError`. If its numbers are not known, or if the graphics processor cannot
   ///   reach them.
-  public init(_ buffer: CVReadOnlyPixelBuffer) throws(RenderingError) {
+  public init(
+    _ buffer: CVReadOnlyPixelBuffer, framing: PictureFraming
+  ) throws(RenderingError) {
     let isShared = buffer.withUnsafeBackingIOSurfaceIfPresent { _ in true } ?? false
     guard isShared, let storage = VideoStorage(buffer.pixelFormatType),
       let colors = VideoColors(of: buffer)
@@ -40,6 +50,7 @@ public struct VideoPicture: Sendable {
     self.buffer = buffer
     self.storage = storage
     self.colors = colors
+    self.framing = framing
   }
 
   /// `sizes` tells how many numbers each part of the picture has.

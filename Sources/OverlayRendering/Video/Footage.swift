@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import MovieContainer
 import OverlayModel
 import simd
 
@@ -29,7 +30,7 @@ struct Footage: BitwiseCopyable {
 
   /// `start` is where the upper left corner of the picture is in the video.
   ///
-  /// `SIMD2<Float>`. In points of the video, from its own upper left corner.
+  /// `SIMD2<Float>`. In points of the video, from the upper left corner as it is stored.
   let start: SIMD2<Float>
 
   /// `right` is how far a pixel to the right moves in the video.
@@ -42,6 +43,16 @@ struct Footage: BitwiseCopyable {
   /// `SIMD2<Float>`. In points of the video.
   let down: SIMD2<Float>
 
+  /// `low` is where the part of the video starts that may be seen.
+  ///
+  /// `SIMD2<Float>`. In points of the video. The smallest place from the left and from above.
+  let low: SIMD2<Float>
+
+  /// `high` is where that part ends.
+  ///
+  /// `SIMD2<Float>`. In points of the video. The largest place from the left and from above.
+  let high: SIMD2<Float>
+
   /// `share` tells how many tints there are for each point.
   ///
   /// `SIMD2<Float>`. Next to each other and below each other. Half a tint in both directions for
@@ -53,7 +64,7 @@ struct Footage: BitwiseCopyable {
   /// `SIMD2<Float>`. In tints. It is added to a place in the video.
   let shift: SIMD2<Float>
 
-  /// `init(of:in:)` lets a video fill a picture.
+  /// `init(of:in:)` lets the part of a video that may be seen fill a picture.
   ///
   /// - Parameters:
   ///   - video: `VideoPicture`. The picture of the video.
@@ -69,9 +80,13 @@ struct Footage: BitwiseCopyable {
     curve = video.colors.curve
     let (points, tints) = (video.sizes[0], video.sizes[1])
     let share = 1 / (points / tints).rounded(.toNearestOrAwayFromZero)
-    start = .zero
-    right = [Float(points.x / Double(size.width)), 0]
-    down = [0, Float(points.y / Double(size.height))]
+    let framing = video.framing
+    let end = framing.start + framing.right + framing.down
+    start = SIMD2<Float>(framing.start * points)
+    right = SIMD2<Float>(framing.right * points / Double(size.width))
+    down = SIMD2<Float>(framing.down * points / Double(size.height))
+    low = SIMD2<Float>(simd_min(framing.start, end) * points)
+    high = SIMD2<Float>(simd_max(framing.start, end) * points)
     self.share = SIMD2<Float>(share)
     shift = SIMD2<Float>(-video.colors.location * (1 - share) / 2)
   }

@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import MovieContainer
 import OverlayModel
 import OverlayRendering
 import TestSupport
@@ -47,7 +48,7 @@ extension SpeedTests {
       let video = try VideoPicture(
         footage.picture(width: size.width, height: size.height) { x, y in
           Double((7 * x + 13 * y) % 200) / 200
-        })
+        }, framing: .whole)
       let goal = SpeedGoal(
         name: "Drawing a video and twelve gauges in 4K", limit: .microseconds(2_500))
       let count = await goal.check(pieces: frames.count) {

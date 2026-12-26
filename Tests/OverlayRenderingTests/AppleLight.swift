@@ -7,16 +7,17 @@ import CoreImage
 import CoreVideo
 import Testing
 
-/// `AppleLight` is what Core Image makes of a picture of a video.
+/// `AppleLight` is what Core Image makes of a picture.
 ///
 /// ## Purpose
 ///
 /// Core Image reads the numbers of a video in the same way as Apple's player, and shares no code
-/// with the drawing engine. Both can only agree if both are right.
+/// with the drawing engine. Both can only agree if both are right. Finished images are only
+/// converted, so that they can be compared too.
 struct AppleLight {
   /// `width` is how many pixels are next to each other.
   ///
-  /// `Int`. The same as in the video.
+  /// `Int`. The same as in the picture.
   private let width: Int
 
   /// `pixels` holds the light.
@@ -25,17 +26,36 @@ struct AppleLight {
   /// above 1.
   private let pixels: [SIMD4<Float>]
 
-  /// `init(of:)` converts a picture.
+  /// `init(of:)` converts a picture of a video.
   ///
-  /// - Parameter picture: `CVReadOnlyPixelBuffer`. The picture of a video.
+  /// - Parameter picture: `CVReadOnlyPixelBuffer`. As it comes from a decoder.
   /// - Throws: `any Error`. If Core Image cannot do it.
   init(of picture: CVReadOnlyPixelBuffer) throws {
+    try self.init(
+      picture.withUnsafeBuffer { CIImage(cvPixelBuffer: $0) }, width: picture.size.width,
+      height: picture.size.height)
+  }
+
+  /// `init(of:)` converts a finished image.
+  ///
+  /// - Parameter image: `CGImage`. It knows what its numbers mean.
+  /// - Throws: `any Error`. If Core Image cannot do it.
+  init(of image: CGImage) throws {
+    try self.init(CIImage(cgImage: image), width: image.width, height: image.height)
+  }
+
+  /// `init(_:width:height:)` lets Core Image calculate every pixel.
+  ///
+  /// - Parameters:
+  ///   - image: `CIImage`. What to convert.
+  ///   - width: `Int`. How many pixels are next to each other.
+  ///   - height: `Int`. How many are below each other.
+  /// - Throws: `any Error`. If the color space is missing.
+  private init(_ image: CIImage, width: Int, height: Int) throws {
     let light = try #require(CGColorSpace(name: CGColorSpace.extendedLinearSRGB))
     let context = CIContext(options: [
       .workingColorSpace: light, .workingFormat: CIFormat.RGBAf, .cacheIntermediates: false,
     ])
-    let (width, height) = (picture.size.width, picture.size.height)
-    let image = picture.withUnsafeBuffer { CIImage(cvPixelBuffer: $0) }
     var pixels = [SIMD4<Float>](repeating: .zero, count: width * height)
     pixels.withUnsafeMutableBytes { bytes in
       guard let start = bytes.baseAddress else { return }

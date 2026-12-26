@@ -4,6 +4,7 @@
 
 import CoreVideo
 import Foundation
+import MovieContainer
 import OverlayModel
 import OverlayRendering
 import TestSupport
@@ -41,25 +42,28 @@ import simd
     return looks
   }()
 
-  /// `draw(_:over:width:height:encoding:)` draws a list onto a picture of a video.
+  /// `draw(_:over:framing:width:height:encoding:)` draws a list onto a picture of a video.
   ///
   /// - Parameters:
   ///   - elements: `[DisplayElement]`. What to draw, from back to front.
   ///   - picture: `CVReadOnlyPixelBuffer`. The picture of the video.
+  ///   - framing: `PictureFraming`. Which part of it is shown, and which way up.
   ///   - width: `Int?`. The width in pixels. `nil` for the width of the video.
   ///   - height: `Int?`. The height in pixels. `nil` for the height of the video.
   ///   - encoding: `PictureEncoding`. What the numbers shall mean.
   /// - Returns: `DrawnPicture`. The finished picture.
   /// - Throws: `any Error`. If this Mac cannot draw.
   private func draw(
-    _ elements: [DisplayElement] = [], over picture: CVReadOnlyPixelBuffer, width: Int? = nil,
-    height: Int? = nil, encoding: PictureEncoding = .light
+    _ elements: [DisplayElement] = [], over picture: CVReadOnlyPixelBuffer,
+    framing: PictureFraming = .whole, width: Int? = nil, height: Int? = nil,
+    encoding: PictureEncoding = .light
   ) async throws -> DrawnPicture {
     let renderer = try FrameRenderer(on: try await GraphicsProcessor())
     let size = try #require(
       PictureSize(width: width ?? picture.size.width, height: height ?? picture.size.height))
     return try await renderer.picture(
-      of: DisplayList(elements), over: try VideoPicture(picture), size: size, encoding: encoding)
+      of: DisplayList(elements), over: try VideoPicture(picture, framing: framing), size: size,
+      encoding: encoding)
   }
 
   /// `randomPicture(of:width:height:)` stores another color in every pixel.
@@ -221,6 +225,74 @@ import simd
     }
   }
 
+  /// `turnedPicturesShowTheRightPoints(right:down:)` fails if a video that is turned, mirrored and
+  /// cropped is moved by a point, or if its colors are turned in another way than its brightness.
+  ///
+  /// Points at the edge are left out. If the whole video is shown, their tints are mixed with those
+  /// behind the edge.
+  ///
+  /// - Parameters:
+  ///   - right: `SIMD2<Double>`. Where one pixel to the right leads in the stored picture.
+  ///   - down: `SIMD2<Double>`. Where one pixel down leads.
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test(
+    arguments: [
+      ([1, 0], [0, 1]), ([0, -1], [1, 0]), ([-1, 0], [0, -1]), ([0, 1], [-1, 0]),
+      ([-1, 0], [0, 1]), ([1, 0], [0, -1]), ([0, 1], [1, 0]), ([0, -1], [-1, 0]),
+    ] as [(SIMD2<Double>, SIMD2<Double>)])
+  func turnedPicturesShowTheRightPoints(
+    right: SIMD2<Double>, down: SIMD2<Double>
+  ) async throws {
+    let picture = try randomPicture(of: TestFootage())
+    let (low, high) = (SIMD2(10.0, 6.0), SIMD2(50.0, 38.0))
+    let start = low.replacing(with: high, where: right + down .< 0)
+    let (across, along) = (right * (high - low), down * (high - low))
+    let framing = PictureFraming(
+      start: start / [64, 48], right: across / [64, 48], down: along / [64, 48])
+    let (width, height) = (Int(simd_length(across)), Int(simd_length(along)))
+    let (drawn, stored) = (
+      try await draw(over: picture, framing: framing, width: width, height: height),
+      try await draw(over: picture)
+    )
+    for y in 2..<height - 2 {
+      for x in 2..<width - 2 {
+        let place = start + (Double(x) + 0.5) * right + (Double(y) + 0.5) * down
+        let expected = SIMD4<Float>(stored.pixel(x: Int(place.x), y: Int(place.y)))
+        let found = SIMD4<Float>(drawn.pixel(x: x, y: y))
+        #expect(abs(found - expected).max() < 0.001, "\(x), \(y)")
+      }
+    }
+  }
+
+  /// `hiddenEdgesStayHidden(_:location:)` fails if a dark or colored line is seen along
+  /// the edge of a video, because something shines through that nobody shall see.
+  ///
+  /// The part that is shown has 32 times 24 points and starts in the middle of a tint. It is white,
+  /// and everything around it is black and has strong tints.
+  ///
+  /// - Parameters:
+  ///   - size: `(width: Int, height: Int)`. The size of the finished picture in pixels.
+  ///   - location: `CVImageChromaField.SampleLocation`. Where the tints are.
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test(
+    arguments: [(32, 24), (20, 15), (96, 72), (47, 31)],
+    [CVImageChromaField.SampleLocation.center, .topLeft, .bottom])
+  func hiddenEdgesStayHidden(
+    _ size: (width: Int, height: Int), location: CVImageChromaField.SampleLocation
+  ) async throws {
+    var footage = TestFootage()
+    footage.location = location
+    let picture = try footage.picture(width: 64, height: 48) { x, y in
+      (13..<45).contains(x) && (7..<31).contains(y) ? 1 : 0
+    } tints: { x, y in
+      (6..<23).contains(x) && (3..<16).contains(y) ? .zero : [0.4, -0.4]
+    }
+    let framing = PictureFraming(start: [13.0 / 64, 7.0 / 48], right: [0.5, 0], down: [0, 0.5])
+    let drawn = try await draw(
+      over: picture, framing: framing, width: size.width, height: size.height)
+    #expect(drawn.pixels.allSatisfy { abs(SIMD4<Float>($0) - 1).max() < 0.001 })
+  }
+
   /// `brightness(of:)` tells how bright a pixel is, whatever its tint is.
   ///
   /// - Parameter pixel: `SIMD4<Float16>`. Red, green, blue and opacity.
@@ -311,7 +383,7 @@ import simd
       for number in 0..<60 {
         let brightness = Double(number) / 60
         let video = try VideoPicture(
-          footage.picture(width: 320, height: 180) { _, _ in brightness })
+          footage.picture(width: 320, height: 180) { _, _ in brightness }, framing: .whole)
         group.addTask { [footage] in
           let picture = try await renderer.picture(of: DisplayList(), over: video, size: size)
           let expected = footage.rounded(brightness: brightness)
@@ -343,7 +415,9 @@ import simd
       pictures.append(try footage.picture(width: 64, height: 48) { _, _ in 0.5 })
     }
     for picture in pictures {
-      #expect(throws: RenderingError.unknownVideo) { try VideoPicture(picture) }
+      #expect(throws: RenderingError.unknownVideo) {
+        try VideoPicture(picture, framing: .whole)
+      }
     }
   }
 }

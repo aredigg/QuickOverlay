@@ -60,7 +60,7 @@ struct Footage {
 
   /// `start` is where the upper left corner of the picture is in the video.
   ///
-  /// `float2`. In points of the video, from its own upper left corner.
+  /// `float2`. In points of the video, from the upper left corner as it is stored.
   float2 start;
 
   /// `right` is how far a pixel to the right moves in the video.
@@ -72,6 +72,16 @@ struct Footage {
   ///
   /// `float2`. In points of the video.
   float2 down;
+
+  /// `low` is where the part of the video starts that may be seen.
+  ///
+  /// `float2`. In points of the video. The smallest place from the left and from above.
+  float2 low;
+
+  /// `high` is where that part ends.
+  ///
+  /// `float2`. In points of the video. The largest place from the left and from above.
+  float2 high;
 
   /// `share` tells how many tints there are for each point.
   ///
@@ -96,6 +106,22 @@ inline float3 light(float3 numbers, constant LightCurve &curve) {
   return select(above, curve.slope * numbers, numbers <= curve.limit);
 }
 
+/// `inside(_:_:_:_:)` moves what a pixel sees away from edges that nobody shall see.
+///
+/// This only changes pixels at the edge of a video that is shown larger. Between two points, both
+/// of them are seen, and one could be behind the edge.
+///
+/// - Parameters:
+///   - middle: `float2`. Where the middle of the pixel is. In points.
+///   - scale: `float2`. How many points the pixel sees next to each other and below each other.
+///   - low: `float2`. The smallest place that may be seen.
+///   - high: `float2`. The largest place that may be seen.
+/// - Returns: `float2`. The nearest middle for which nothing behind an edge is seen.
+inline float2 inside(float2 middle, float2 scale, float2 low, float2 high) {
+  float2 reach = 0.5f * max(scale, 1);
+  return min(max(middle, low + reach), high - reach);
+}
+
 /// `videoFragment(_:_:_:_:)` calculates the light that a pixel gets from the video.
 ///
 /// - Parameters:
@@ -112,9 +138,12 @@ inline float3 light(float3 numbers, constant LightCurve &curve) {
   float2 scale = abs(footage.right) + abs(footage.down);
   float2 points = float2(brightness.get_width(), brightness.get_height());
   float2 pairs = float2(tints.get_width(), tints.get_height());
-  float bright = average(brightness, 0, points, middle, scale).r;
-  float2 tint = average(
-    tints, 0, pairs, middle * footage.share + footage.shift, scale * footage.share).rg;
+  float2 share = footage.share;
+  float2 place = inside(middle, scale, footage.low, footage.high);
+  float2 pair = inside(
+    middle * share + footage.shift, scale * share, footage.low * share, footage.high * share);
+  float bright = average(brightness, 0, points, place, scale).r;
+  float2 tint = average(tints, 0, pairs, pair, scale * share).rg;
   float3 numbers = footage.mixture * float4(bright, tint, 1);
   return half4(half3(footage.colors * light(numbers, footage.curve)), 1);
 }

@@ -122,7 +122,9 @@ let package = Package(
     ),
     .testTarget(
       name: "OverlayRenderingTests",
-      dependencies: ["OverlayFoundation", "OverlayModel", "OverlayRendering", "TestSupport"],
+      dependencies: [
+        "OverlayFoundation", "MovieContainer", "OverlayModel", "OverlayRendering", "TestSupport",
+      ],
       swiftSettings: strict
     ),
     .testTarget(
@@ -147,7 +149,8 @@ let package = Package(
     .testTarget(
       name: "SpeedTests",
       dependencies: [
-        "OverlayFoundation", "Telemetry", "OverlayModel", "OverlayRendering", "TestSupport",
+        "OverlayFoundation", "MovieContainer", "Telemetry", "OverlayModel", "OverlayRendering",
+        "TestSupport",
       ],
       swiftSettings: strict
     ),

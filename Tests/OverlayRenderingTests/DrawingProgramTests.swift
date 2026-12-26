@@ -96,6 +96,8 @@ import Testing
       "start": MemoryLayout<Footage>.offset(of: \.start),
       "right": MemoryLayout<Footage>.offset(of: \.right),
       "down": MemoryLayout<Footage>.offset(of: \.down),
+      "low": MemoryLayout<Footage>.offset(of: \.low),
+      "high": MemoryLayout<Footage>.offset(of: \.high),
       "share": MemoryLayout<Footage>.offset(of: \.share),
       "shift": MemoryLayout<Footage>.offset(of: \.shift),
     ]
