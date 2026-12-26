@@ -18,18 +18,18 @@ struct GoProPictures: GoProCollector {
 
   /// `faces` holds the faces of each picture.
   ///
-  /// `GoProMoments<[Face]>`. Empty for other streams.
-  private var faces = GoProMoments<[Face]>()
+  /// `SeriesBuilder<[Face]>`. Empty for other streams.
+  private var faces = SeriesBuilder<[Face]>()
 
   /// `scenes` tells what each picture seems to show.
   ///
-  /// `GoProMoments<[Scene: Double]>`. Empty for other streams.
-  private var scenes = GoProMoments<[Scene: Double]>()
+  /// `SeriesBuilder<[Scene: Double]>`. Empty for other streams.
+  private var scenes = SeriesBuilder<[Scene: Double]>()
 
   /// `hues` holds the most frequent colors of each picture.
   ///
-  /// `GoProMoments<[Hue]>`. Empty for other streams.
-  private var hues = GoProMoments<[Hue]>()
+  /// `SeriesBuilder<[Hue]>`. Empty for other streams.
+  private var hues = SeriesBuilder<[Hue]>()
 
   /// `init(_:)` starts with nothing.
   ///

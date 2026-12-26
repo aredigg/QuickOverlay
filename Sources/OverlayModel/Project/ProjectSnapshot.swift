@@ -22,6 +22,50 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
   /// `[MediaReference]`. In the order in which they are played.
   var files: [MediaReference] { clips.flatMap(\.files) }
 
+  /// `isPossible` tells if the app can have made this project.
+  ///
+  /// `Bool`. `false` if a recording has no file, or if two parts have the same identifier. The rest
+  /// of the app relies on this.
+  var isPossible: Bool {
+    let ids = clips.map(\.id) + files.map(\.id)
+    return Set(ids).count == ids.count && clips.allSatisfy { !$0.files.isEmpty }
+  }
+
+  /// `add(_:followers:)` puts new files at the end, or into the recording that they belong to.
+  ///
+  /// A recording that was there before keeps its place. Two of them only become one if a new file
+  /// is exactly between them, because the user may have divided them on purpose.
+  ///
+  /// - Parameters:
+  ///   - new: `[MediaReference]`. The new files.
+  ///   - followers: `[MediaReference.ID: MediaReference.ID]`. The files that are the next part of
+  ///     another one, by the one before them. Also of files that the project has already.
+  mutating func add(
+    _ new: [MediaReference], followers: [MediaReference.ID: MediaReference.ID]
+  ) {
+    let isNew = Set(new.map(\.id)).contains
+    var recordings = clips + new.map(ProjectClip.init)
+    var starts: [MediaReference.ID: Int] = [:]
+    var ends: [MediaReference.ID: Int] = [:]
+    for (place, recording) in recordings.enumerated() {
+      if let first = recording.files.first, let last = recording.files.last {
+        (starts[first.id], ends[last.id]) = (place, place)
+      }
+    }
+    for file in recordings.flatMap(\.files) {
+      guard let next = followers[file.id], isNew(file.id) || isNew(next),
+        let first = ends[file.id], let second = starts[next], first != second
+      else { continue }
+      let files = recordings[first].files + recordings[second].files
+      let isOnlySecondOld = first >= clips.count && second < clips.count
+      let (kept, gone) = isOnlySecondOld ? (second, first) : (first, second)
+      recordings[kept].files = files
+      recordings[gone].files = []
+      (starts[files[0].id], ends[files[files.count - 1].id]) = (kept, kept)
+    }
+    clips = recordings.filter { !$0.files.isEmpty }
+  }
+
   /// `replace(_:)` exchanges files.
   ///
   /// Everything else about the recordings stays as it is.

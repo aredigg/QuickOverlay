@@ -95,6 +95,7 @@ import Testing
     let long = try #require(try MovieIndex(ByteView(content), fileSize: 0).tracks.first)
     #expect(long.number == 7 && long.kind == "text" && long.format == nil)
     #expect(long.segments.first?.video.upperBound == VideoTime(nanoseconds: 2_500_000_000))
+    #expect(long.length == .milliseconds(2500))
   }
 
   /// `tracksWithTheSameNumberAreKept()` fails if telemetry is lost because a program gave its track

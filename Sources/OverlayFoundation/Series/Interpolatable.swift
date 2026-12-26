@@ -42,3 +42,15 @@ extension SIMD3: Interpolatable where Scalar == Double {
     self + (next - self) * fraction
   }
 }
+
+extension TimePoint: Interpolatable {
+  /// `value(towards:at:)` lets a clock run evenly.
+  ///
+  /// - Parameters:
+  ///   - next: `Self`. What the clock shows at the next reading.
+  ///   - fraction: `Double`. How much of the time to the next reading has passed, from 0 to 1.
+  /// - Returns: `Self`. What the clock shows at that moment.
+  public func value(towards next: Self, at fraction: Double) -> Self {
+    advanced(by: duration(to: next) * fraction)
+  }
+}

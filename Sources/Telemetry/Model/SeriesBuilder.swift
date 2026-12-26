@@ -4,14 +4,14 @@
 
 import OverlayFoundation
 
-/// `GoProMoments` holds the readings of one measurement while they are collected.
+/// `SeriesBuilder` holds the readings of one measurement while they are collected.
 ///
 /// ## Purpose
 ///
 /// Every reading that is left out changes the times. So each measurement has its own.
 ///
 /// The type parameter `Value` is the type of the readings.
-struct GoProMoments<Value: Sendable> {
+struct SeriesBuilder<Value: Sendable> {
   /// `times` tells when each reading was made.
   ///
   /// `[SourceTime]`. In order.
@@ -26,9 +26,10 @@ struct GoProMoments<Value: Sendable> {
   ///
   /// - Parameters:
   ///   - value: `Value?`. The reading. `nil` is left out.
-  ///   - time: `SourceTime`. When it was made.
+  ///   - time: `SourceTime`. When it was made. A reading that is not later than the one before it is
+  ///     left out too.
   mutating func add(_ value: Value?, at time: SourceTime) {
-    guard let value else { return }
+    guard let value, times.last.map({ $0 < time }) ?? true else { return }
     times.append(time)
     values.append(value)
   }

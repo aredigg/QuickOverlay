@@ -23,6 +23,16 @@ public struct RecordedVideo: Sendable {
   /// `GoProRecording`. Without streams if the video has none that the app understands.
   public let telemetry: GoProRecording
 
+  /// `length` is how long the video is shown.
+  ///
+  /// `Duration`. Until the last picture has ended. Sound and telemetry are often a little longer,
+  /// or shorter. Until everything has ended if there are no pictures.
+  public var length: Duration {
+    let start = VideoTime(nanoseconds: 0)
+    let pictures = movie.tracks.first { $0.picture != nil }
+    return pictures?.segments.map(\.video.upperBound).max().map(start.duration) ?? movie.length
+  }
+
   /// `init(_:progress:)` opens a video, on another thread than that of the interface.
   ///
   /// - Parameters:

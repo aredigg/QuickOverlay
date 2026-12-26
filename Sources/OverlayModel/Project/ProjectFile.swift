@@ -61,7 +61,9 @@ public struct ProjectFile: Codable {
       let header = try? JSONDecoder().decode(Header.self, from: text)
     else { throw .damaged }
     guard header.version <= Self.newestVersion else { throw .newer }
-    guard let content = try? JSONDecoder().decode(Self.self, from: text) else { throw .damaged }
+    guard let content = try? JSONDecoder().decode(Self.self, from: text),
+      content.project.isPossible
+    else { throw .damaged }
     self = content
   }
 

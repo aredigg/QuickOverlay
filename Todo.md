@@ -124,7 +124,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.3** Open, save and automatically save projects in the background.
 - ☑ ☑ ☑ **4.4** Find videos again after they are moved.
 - ☑ ☑ ☑ **4.5** Open one or several videos from the menu, a button, or by dropping files and folders. (O1, O2)
-- ☐ ☐ ☐ **4.6** Recognise and join chapter files. (O3)
+- ☑ ☑ ☑ **4.6** Recognise and join chapter files. (O3)
 - ☐ ☐ ☐ **4.7** Show rotated, vertical and non-square pixel video correctly. (O4, O5)
 - ☐ ☐ ☐ **4.8** Support video with varying frame rate. (O5)
 - ☐ ☐ ☐ **4.9** Draw video and overlay together in one step. (V1)
@@ -137,6 +137,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **4.16** Try large real recordings.
 - ☑ ☑ ☑ **4.17** Allow thousands of open files, because a Mac app may normally keep only 256 open.
 - ☐ ☐ ☐ **4.18** Get your wishes for the interface, now that there is an app to try. (D13)
+- ☐ ☐ ☐ **4.19** Let the user remove recordings, change their order, and join or split them.
 
 ## Phase 5: Fields, library and picture
 

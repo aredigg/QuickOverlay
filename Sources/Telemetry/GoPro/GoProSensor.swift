@@ -107,8 +107,8 @@ struct GoProSensor: GoProCollector {
 
   /// `temperatures` tells how warm the sensor was.
   ///
-  /// `GoProMoments<Double>`. In kelvin, once for each piece. Only for the acceleration sensor.
-  private var temperatures = GoProMoments<Double>()
+  /// `SeriesBuilder<Double>`. In kelvin, once for each piece. Only for the acceleration sensor.
+  private var temperatures = SeriesBuilder<Double>()
 
   /// `init(_:)` starts with nothing.
   ///
@@ -216,7 +216,7 @@ struct GoProSensor: GoProCollector {
   ) -> SampleSeries<Value>? {
     let measured = values.compactMap(\.self)
     guard measured.count < values.count else { return SampleSeries(times: times, values: measured) }
-    var moments = GoProMoments<Value>()
+    var moments = SeriesBuilder<Value>()
     for (value, time) in zip(values, times.moments) { moments.add(value, at: time) }
     return moments.series
   }

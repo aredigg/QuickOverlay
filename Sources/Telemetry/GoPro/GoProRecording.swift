@@ -45,6 +45,13 @@ public struct GoProRecording: Sendable {
   /// `[FileError]`. Empty for a recording without faults.
   public let problems: [FileError]
 
+  /// `exposures` tells which part of a long recording this is.
+  ///
+  /// `Range<Int>?`. The camera measures how long each picture is exposed, and counts these readings
+  /// from the start of the recording. It does not start again when it starts a new file. `nil` if
+  /// it does not count, or if the count is not that of one recording.
+  let exposures: Range<Int>?
+
   /// `init(_:progress:)` finds the telemetry of a video, on another thread than that of the
   /// interface.
   ///
@@ -60,7 +67,7 @@ public struct GoProRecording: Sendable {
     _ movie: MovieFile, progress: consuming Subprogress? = nil
   ) async throws(FileError) {
     var problems: [FileError] = []
-    var samples = movie.tracks.first { $0.format == "gpmd" }?.samples(noting: &problems) ?? []
+    var samples = Self.track(in: movie)?.samples(noting: &problems) ?? []
     var length = 0
     let end = samples.firstIndex { sample in
       length += sample.range.count
@@ -137,6 +144,9 @@ public struct GoProRecording: Sendable {
         }
       }
     }
+    exposures = sensors.first { $0.first?.part.sensor.key == "SHUT" }.flatMap { parts in
+      Self.range(of: parts.map(\.part.count))
+    }
     var clocks: [UInt32: GoProClock] = [:]
     for (sensor, place) in places where sensor.key == "SHUT" && sensor.number == 0 {
       clocks[sensor.device] = GoProClock(
@@ -151,6 +161,28 @@ public struct GoProRecording: Sendable {
         isReplaced: sensor.key == "GPS5" && exact.contains(sensor.device))
     }
     self.problems = problems
+  }
+
+  /// `track(in:)` finds the telemetry of a GoPro.
+  ///
+  /// - Parameter movie: `MovieFile`. The open video.
+  /// - Returns: `MovieTrack?`. `nil` if the video has none.
+  static func track(in movie: MovieFile) -> MovieTrack? {
+    movie.tracks.first { $0.format == "gpmd" }
+  }
+
+  /// `range(of:)` finds out which readings of a recording a file holds.
+  ///
+  /// - Parameter counts: `[GPMFCount]`. What the camera has counted in each piece.
+  /// - Returns: `Range<Int>?`. The numbers of the readings. `nil` if a piece is not counted, or if
+  ///   the count does not grow, because several recordings were joined.
+  private static func range(of counts: [GPMFCount]) -> Range<Int>? {
+    let ends = counts.compactMap(\.total)
+    guard ends.count == counts.count, let first = ends.first, let last = ends.last else {
+      return nil
+    }
+    let start = first - counts[0].readings
+    return zip([start] + ends, ends).allSatisfy(<) ? start..<last : nil
   }
 
   /// `payloads(at:in:progress:)` reads all pieces of telemetry, eight at the same time.

@@ -34,6 +34,9 @@ import Testing
     let vectors = try #require(self.series([1.0, 3, 2].map { SIMD3($0, -$0, 2 * $0) }))
     #expect(
       vectors.value(at: SourceTime(nanoseconds: moment)) == value.map { SIMD3($0, -$0, 2 * $0) })
+    func date(_ seconds: Double) -> ClockTime { ClockTime(nanoseconds: Int64(seconds * 1e9)) }
+    let dates = try #require(self.series([1.0, 3, 2].map(date)))
+    #expect(dates.value(at: SourceTime(nanoseconds: moment)) == value.map(date))
   }
 
   /// `hugeTimesDoNotCrash()` fails if a damaged file with impossible times can crash the app.

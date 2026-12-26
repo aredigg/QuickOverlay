@@ -103,6 +103,42 @@ import Testing
     }
   }
 
+  /// `partsBecomeOneRecording()` fails if the user must put together by hand what the camera has
+  /// divided, or if a part that is copied later does not find its recording.
+  ///
+  /// The names of the files are in another order than the recordings. Everything that is added
+  /// together is one step for the user.
+  @Test func partsBecomeOneRecording() async throws {
+    try await TemporaryFolder.use { folder in
+      let ride = TestRecording()
+      var lunch = TestRecording()
+      lunch.date = ride.date?.advanced(by: .seconds(3600))
+      let files = [
+        "GX010009.MP4": ride.file(0..<3), "GX020009.MP4": ride.file(3..<6),
+        "GX010010.MP4": lunch.file(0..<3), "GX020010.MP4": lunch.file(3..<4),
+        "GX030009.MP4": ride.file(6..<7),
+      ]
+      for (name, content) in files {
+        try Data(content).write(to: folder.appending(path: name))
+      }
+      let media = ProjectMedia(of: project)
+      media.add([folder.appending(path: "GX020009.MP4")])
+      await finish(media)
+      let first = try #require(project.snapshot.clips.first)
+      media.add([folder])
+      await finish(media)
+      let clips = project.snapshot.clips
+      #expect(
+        clips.map { $0.files.map(\.place.lastPathComponent) } == [
+          ["GX010009.MP4", "GX020009.MP4", "GX030009.MP4"], ["GX010010.MP4", "GX020010.MP4"],
+        ])
+      #expect(clips[0].id == first.id && media.rejected.isEmpty)
+      #expect(project.undoManager.undoActionName == "Add 4 Videos")
+      project.undoManager.undo()
+      #expect(project.snapshot.clips == [first])
+    }
+  }
+
   /// `aVideoIsAddedOnlyOnce()` fails if dropping a folder again adds its old videos again, if a
   /// copy of a video is added, or if nothing at all happens because there is no new one.
   @Test func aVideoIsAddedOnlyOnce() async throws {

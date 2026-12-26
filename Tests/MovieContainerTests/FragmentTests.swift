@@ -188,7 +188,8 @@ import Testing
     #expect(samples(of: 0, in: index) == ([[0x2_0000_0010, 0x2_0000_001A, 0]], []))
   }
 
-  /// `theLastPartGoesOn(_:_:)` fails if only the start of an interrupted recording is shown.
+  /// `theLastPartGoesOn(_:_:)` fails if only the start of an interrupted recording is shown, or if
+  /// nobody can tell that a part of it is not shown.
   ///
   /// The recording has four pictures. The third one is shown last, until 460 milliseconds.
   ///
@@ -212,6 +213,7 @@ import Testing
       ], edits: edits)
     let segments = index.tracks[0].segments
     #expect(segments.map { $0.track.upperBound.nanoseconds / 1_000_000 } == ends)
+    #expect(index.tracks[0].length == .milliseconds(460))
     if let last = segments.last, !last.track.isEmpty, ends.last == 460 {
       let length = last.track.lowerBound.duration(to: last.track.upperBound)
       #expect(last.video.lowerBound.duration(to: last.video.upperBound) == length)

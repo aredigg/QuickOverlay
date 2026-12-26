@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import MovieContainer
 public import OverlayFoundation
 
 /// `MeasurementValues` holds all readings of one measurement.
@@ -60,4 +61,60 @@ public enum MeasurementValues: Sendable {
   ///
   /// `SampleSeries<[Hue]>`. In the order of the camera.
   case hues(SampleSeries<[Hue]>)
+}
+
+extension MeasurementValues {
+  /// `Piece` is what one sensor has measured in one file, and when a part of it is shown.
+  ///
+  /// `(values: MeasurementValues, segment: TrackSegment, length: Duration)`. The values have the
+  /// time of the file. The segment turns it into the time of the whole recording. The length is
+  /// that of all telemetry in the file.
+  typealias Piece = (values: MeasurementValues, segment: TrackSegment, length: Duration)
+
+  /// `init(joining:)` puts together what was measured in several parts of a recording.
+  ///
+  /// The result is `nil` if nothing was measured while the parts are shown.
+  ///
+  /// - Parameter pieces: `[Piece]`. In the order in which they are shown. All of them have measured
+  ///   the same.
+  init?(joining pieces: [Piece]) {
+    let joined: MeasurementValues? =
+      switch pieces.first?.values {
+      case .numbers: ShownSeries.join(pieces).map(Self.numbers)
+      case .places: ShownSeries.join(pieces).map(Self.places)
+      case .dates: ShownSeries.join(pieces).map(Self.dates)
+      case .fixes: ShownSeries.join(pieces).map(Self.fixes)
+      case .vectors: ShownSeries.join(pieces).map(Self.vectors)
+      case .orientations: ShownSeries.join(pieces).map(Self.orientations)
+      case .states: ShownSeries.join(pieces).map(Self.states)
+      case .faces: ShownSeries.join(pieces).map(Self.faces)
+      case .scenes: ShownSeries.join(pieces).map(Self.scenes)
+      case .hues: ShownSeries.join(pieces).map(Self.hues)
+      case nil: nil
+      }
+    guard let joined else { return nil }
+    self = joined
+  }
+
+  /// `series()` hands out the readings.
+  ///
+  /// The type parameter `Value` is the type of the readings.
+  ///
+  /// - Returns: `SampleSeries<Value>?`. `nil` if they have another type.
+  func series<Value>() -> SampleSeries<Value>? {
+    let content: any Sendable =
+      switch self {
+      case .numbers(let series): series
+      case .places(let series): series
+      case .dates(let series): series
+      case .fixes(let series): series
+      case .vectors(let series): series
+      case .orientations(let series): series
+      case .states(let series): series
+      case .faces(let series): series
+      case .scenes(let series): series
+      case .hues(let series): series
+      }
+    return content as? SampleSeries<Value>
+  }
 }

@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import OverlayFoundation
+public import OverlayFoundation
 
 /// `TestVideo` writes a small video file.
 ///
@@ -11,6 +11,11 @@ import OverlayFoundation
 /// Tests need complete files in which every sample is known, also for telemetry, which macOS cannot
 /// write.
 public struct TestVideo {
+  /// `date` is when the video was recorded.
+  ///
+  /// `ClockTime?`. Written in whole seconds. `nil` if the file does not tell.
+  public var date: ClockTime?
+
   /// `details` tells more about the whole video.
   ///
   /// `[UInt8]`. Boxes that follow after the tracks, such as `udta`.
@@ -64,9 +69,11 @@ public struct TestVideo {
   /// `[UInt8]`. The samples are before the index, as in the files of a camera.
   public var bytes: [UInt8] {
     let length = tracks.map { UInt64($0.length) * 1000 / UInt64($0.timescale) }.max() ?? 0
+    let secondsFrom1904To1970: Int64 = 2_082_844_800
+    let date = date.map { UInt32($0.nanoseconds / 1_000_000_000 + secondsFrom1904To1970) } ?? 0
     let header: [UInt8] = .table(
       "mvhd",
-      [0, 0, 1000, UInt32(length), 0x1_0000, 0x100_0000, 0, 0]
+      [date, date, 1000, UInt32(length), 0x1_0000, 0x100_0000, 0, 0]
         + [0x1_0000, 0, 0, 0, 0x1_0000, 0, 0, 0, 0x4000_0000]
         + [0, 0, 0, 0, 0, 0, UInt32(tracks.count + 1)])
     return Self.start + .box("mdat", content)

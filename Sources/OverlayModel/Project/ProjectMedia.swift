@@ -171,9 +171,10 @@ public import UniformTypeIdentifiers
 
   /// `add(_:)` opens videos, and then puts them at the end of the project.
   ///
-  /// They are sorted by name, and all of them can be removed again in one step. Videos that the
-  /// project already has are not added again, but missing ones come back. If something is being
-  /// opened already, this waits until that is done.
+  /// They are sorted by name, and all of them can be removed again in one step. The parts of a long
+  /// recording are joined, also with those that are in the project already. Videos that the project
+  /// has are not added again, but missing ones come back. If something is being opened already,
+  /// this waits until that is done.
   ///
   /// - Parameter places: `[URL]`. Files, and folders in which to look for videos.
   public func add(_ places: [URL]) {
@@ -364,7 +365,25 @@ public import UniformTypeIdentifiers
     if let wanted, let file = new.first {
       project.change(.replaceVideo) { $0.replace([wanted.id: file]) }
     } else {
-      project.change(.addVideos(count: new.count)) { $0.clips += new.map(ProjectClip.init) }
+      let followers = followers(of: new)
+      project.change(.addVideos(count: new.count)) { $0.add(new, followers: followers) }
     }
+  }
+
+  /// `followers(of:)` finds the files that are the next part of a recording.
+  ///
+  /// - Parameter new: `[MediaReference]`. Files that are open, but not in the project yet.
+  /// - Returns: `[MediaReference.ID: MediaReference.ID]`. The next part, by the file before it. All
+  ///   open files of the project are compared too.
+  private func followers(of new: [MediaReference]) -> [MediaReference.ID: MediaReference.ID] {
+    var files: [MediaReference.ID] = []
+    var chapters: [Chapter] = []
+    for file in project.snapshot.files + new {
+      guard let video = video(for: file) else { continue }
+      files.append(file.id)
+      chapters.append(Chapter(video, at: file.place))
+    }
+    let pairs = Chapter.followers(in: chapters).map { (files[$0], files[$1]) }
+    return Dictionary(uniqueKeysWithValues: pairs)
   }
 }

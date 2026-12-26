@@ -35,6 +35,27 @@ public struct TrackSegment: Equatable, Sendable {
     let step = part == shown ? distance : part == 0 ? 0 : distance * shown / part
     return VideoTime(nanoseconds: Int64(clamping: Int128(video.lowerBound.nanoseconds) + step))
   }
+
+  /// `placed(at:lasting:)` describes the same part in a longer video, of which this one is a piece.
+  ///
+  /// - Parameters:
+  ///   - start: `VideoTime`. When this video starts in the longer one.
+  ///   - length: `Duration`. How much of this video is shown there.
+  /// - Returns: `TrackSegment?`. Shorter if the part lasts longer than the video. `nil` if it only
+  ///   starts afterwards.
+  public func placed(at start: VideoTime, lasting length: Duration) -> TrackSegment? {
+    let zero = VideoTime(nanoseconds: 0)
+    let end = min(video.upperBound, zero.advanced(by: length))
+    guard video.lowerBound < end else { return nil }
+    let shown = Int128(end.nanoseconds) - Int128(video.lowerBound.nanoseconds)
+    let whole = Int128(video.upperBound.nanoseconds) - Int128(video.lowerBound.nanoseconds)
+    let part = Int128(track.upperBound.nanoseconds) - Int128(track.lowerBound.nanoseconds)
+    let last = Int128(track.lowerBound.nanoseconds) + part * shown / whole
+    let way = zero.duration(to: start)
+    return TrackSegment(
+      track: track.lowerBound..<TrackTime(nanoseconds: Int64(clamping: last)),
+      video: video.lowerBound.advanced(by: way)..<end.advanced(by: way))
+  }
 }
 
 extension TrackSegment {

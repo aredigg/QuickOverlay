@@ -49,6 +49,30 @@
         }
       }
     },
+    "files" : {
+      "comment" : "Part of the details of a recording that the camera has divided, such as “1:57:20 · 22 files · 3840 × 2160”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$(count)lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$(count)lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "itemsNotUsed" : {
       "comment" : "Title of a list with files and folders that the user has chosen, but that do not help.",
       "extractionState" : "manual",

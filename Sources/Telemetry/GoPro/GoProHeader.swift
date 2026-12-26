@@ -11,7 +11,7 @@ import OverlayFoundation
 /// ## Purpose
 ///
 /// Finds the settings and the marked moments. Serial numbers and other numbers that identify a
-/// camera or a recording are never read, so nobody publishes them by mistake.
+/// camera or a recording are left out, so nobody publishes them by mistake.
 struct GoProHeader: Sendable {
   /// `camera` is the name of the model.
   ///

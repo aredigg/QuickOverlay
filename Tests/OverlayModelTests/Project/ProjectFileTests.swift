@@ -95,6 +95,37 @@ import Testing
     #expect(throws: reason) { try ProjectFile(package(text)) }
   }
 
+  /// `partsAreNeverMixedUp(_:_:)` fails if the app trusts a project in which two parts have the
+  /// same identifier, or in which a recording has no file.
+  ///
+  /// The app never saves such a project, but somebody may have copied a part of the text by hand.
+  ///
+  /// - Parameters:
+  ///   - clips: `[(Int, [Int])]`. A number for each recording, and one for each of its files.
+  ///   - isReadable: `Bool`. Whether the project should open.
+  @Test(
+    arguments: [
+      ([(1, [2, 3]), (4, [5])], true), ([(1, [2]), (1, [3])], false),
+      ([(1, [2]), (3, [2])], false), ([(1, [2, 2])], false), ([(1, [2]), (3, [])], false),
+    ] as [([(Int, [Int])], Bool)])
+  func partsAreNeverMixedUp(_ clips: [(Int, [Int])], _ isReadable: Bool) {
+    let id = { (number: Int) in "\"id\" : \"00000000-0000-0000-0000-00000000000\(number)\"" }
+    let recordings = clips.map { clip, files in
+      let files = files.map { file in
+        """
+        { \(id(file)), "place" : "file:///videos/\(file).MP4",
+          "identity" : { "fingerprint" : "AQID", "size" : 1 } }
+        """
+      }
+      return "{ \(id(clip)), \"files\" : [ \(files.joined(separator: ", ")) ] }"
+    }
+    let text = """
+      { "version" : 1, "project" : { "clips" : [ \(recordings.joined(separator: ", ")) ] } }
+      """
+    let project = try? ProjectFile(package(text)).project
+    #expect(project?.clips.count == (isReadable ? clips.count : nil))
+  }
+
   /// `otherFilesAreNoProjects()` fails if the app crashes because a file only has the right ending.
   @Test func otherFilesAreNoProjects() {
     let empty = FileWrapper(directoryWithFileWrappers: [:])

@@ -197,6 +197,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
 | `RecordedVideo` | Immutable value | An open video together with its telemetry |
 | `VideoLoader` | Value | Opens many videos at the same time, with progress, and hands over each one as soon as it is ready |
+| `Chapter` | Value | What is known about one file, to find the file that goes on where it ends |
+| `JoinedVideo` | Immutable value | A whole recording, in however many files it is: one timeline, and everything that was measured |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
@@ -307,7 +309,7 @@ AVFoundation is still used for what it does well: decoding, playing and encoding
 - Telemetry that another program copied out of a video can be opened like the video. Such a file has no times. The app then uses the camera's clock, which gives the same times as the video, or for the HERO5 to HERO7 the number of pictures in each piece: together with the known speed of the motion sensor, it tells whether the video had 24, 25 or 30 pictures a second (or a multiple). Tested with ten sample videos and a real recording of an hour, whose telemetry was opened both ways: all values were equal, and the times differed by at most 5 ms (38 ms for a Fusion).
 - No file is trusted. Boxes, pieces, readings and unpacked values are limited, so that a small damaged file cannot fill the memory. The tests open thousands of damaged files. Longer runs with 800,000 damaged recordings and 400,000 damaged videos passed; the slowest recording took 27 ms, and 14 MB of memory were used. The first run found one crash, a packed value with a wrong size, which is corrected.
 - An entry with a damaged name is left out and reported. If the next entry follows where it should, everything after it is still read.
-- Settings and highlight marks come from the file header. The app tells marks that were made by hand from those of the camera itself. The known serial numbers and other identifiers are left out, so nobody publishes them by mistake. No recording with marks in a second chapter was found, so it is not known if their time starts again in each chapter.
+- Settings and highlight marks come from the file header. The app tells marks that were made by hand from those of the camera itself. The known serial numbers and other identifiers are left out, so nobody publishes them by mistake. One number that stands for the camera is compared, to keep the files of two cameras apart (8.4), but never shown or saved. No recording with marks in a second chapter was found, so it is not known if their time starts again in each chapter.
 
 ### 7.3 DJI
 
@@ -418,7 +420,13 @@ If the original and the copy are on the same APFS disk, the copy is made instant
 
 ### 8.4 Chapters, time-lapse and slow motion
 
-- Chapter files are recognised by GoPro's naming and by the recording identifier in the file. The user can always join and split by hand.
+- A GoPro starts a new file when the old one is full. The HERO9 does it after 4 GB, which is 5 minutes and 20 seconds in 4K. The app joins these files when they are added to a project, also if a part is added later.
+- **Everything that is known about two files must fit.** They must come from the same model and the same camera, and have pictures of the same size. The date must fit too: a GoPro writes the start of the recording into all of its files. Then the names decide, such as `GX010141` and `GX020141`, or `GOPR0141` and `GP010141` for older models.
+- **Renamed files are recognised by the count of the camera.** It numbers every picture, and goes on in the next file. This was true at all 116 places where 13 real recordings continue in another file.
+- **In doubt, nothing is joined.** This is so if two files fit equally well, or if a part in the middle is missing. What the user has divided is never joined again by the app. The user can always join and split by hand.
+- **Measurements go on without a gap.** Cameras store some readings a little too early or too late, so that they are in the wrong file. The app gives each one its right time. Six real recordings were divided into three or four parts and read as one again: no reading was missing or doubled. The times differed by at most 0.06 ms for sensors with a clock, and by 4 ms for the satellite receiver.
+- If a video was cut, the values change exactly when the pictures do, and nothing is shown that was cut away.
+- This was tried with recordings that had been joined, not yet with separate files straight from a camera. Models other than the HERO8 and HERO9 are not confirmed.
 - For time-lapse, TimeWarp and slow motion, the camera's stated tempo is the starting point, and GPS time is used to check it.
 
 ---
@@ -857,6 +865,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - Folders are searched with everything inside. Hidden files, and the content of apps, projects and photo libraries, are left out. A file that the user has chosen directly is always tried, whatever its name is.
 - Videos are sorted by name, as in the Finder. The order does not depend on how they were selected.
 - A project has each video only once. If a folder is dropped again, only its new videos are added. Copies are recognised too, also under another name.
+- The parts of a long GoPro recording become one row, with the length of all of them and the number of files. A part that is added later goes to its place there ([8.4](#84-chapters-time-lapse-and-slow-motion)).
 - All videos are added in one step, which can be undone. If the user cancels, none is added.
 - Files that cannot be used do not stop the others. The app lists them with the reason, and files with the same fault share one message.
 - **A video is never a document of the app.** macOS would otherwise save the project into it.
@@ -877,7 +886,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 
 - A project is a document with the ending `.quickoverlay`. It holds the layout, settings and imported pictures. It does not hold the videos.
 - For the user, a project is one file. In fact it is a folder with the text `Project.json`, so that pictures can lie beside it. The text is always the same for the same project, and people can read it.
-- The text states the version of its format. If a later version of the app has saved the project, the message says that an update is needed. A damaged project gives another message, and is never opened as an empty one.
+- The text states the version of its format. If a later version of the app has saved the project, the message says that an update is needed. A damaged project gives another message, and is never opened as an empty one. This includes a project that the app cannot have saved, for example because somebody has copied a part of the text by hand and two files now have the same identifier.
 - **Videos are recognised by their content**, because cameras use the same names again and again. The project has the size of each file, and a fingerprint (SHA-256) of its index. The index holds the time of the recording and the size of every single picture, so two recordings never have the same one, but all copies do. It is read anyway when a video is opened. The fingerprint takes 0.3 ms for an index of 1 MB, and 13 ms for one of 40 MB.
 - A video is looked for with a saved permission first, and then at its old place. A file that has the right name but another content is never shown instead. macOS lets the app see only what the user has chosen, so it cannot search other folders by itself. [Section 16.11](#1611-missing-videos) describes how the user helps.
 - **The saved permission is a bookmark of macOS**, with less than a kilobyte for each video. It allows reading, but not writing, and works only for this app on this Mac. macOS looks at the old place first, and then for the file itself, whatever its name is now. A bookmark is made again when the file was moved, or replaced by a copy. Otherwise, the next move would not be noticed.
@@ -965,6 +974,8 @@ The speed tests check these in an optimised build. Each number is the best of se
 | Opening a video of ten minutes with all telemetry, if macOS still has the file in memory | Under 100 ms | 27 ms |
 
 The last one uses an invented video with the sensors of a HERO9 and 36,000 listed pictures. Two real recordings of 13 and 21 minutes on an external SSD take 0.09 and 0.13 s with everything, so the goal of 1 s in section 19.1 is reached. The time of the first reading of a file from the internal disk was not measured by itself. From the network drive, chapters of 5 minutes take 3 to 6 s, and almost all of it is waiting for the drive. Asking macOS not to read ahead did not help there.
+
+**Many files are faster than one**, because they are read at the same time. For a recording of two hours, the speed is there after 13 ms if it is in 22 files, and after 60 ms if it is in one. For everything that the camera has measured, it is 0.12 s and 0.5 s. Finding the recordings among 1,000 files takes 4 ms.
 
 Three methods are more difficult than the obvious one. They stay only as long as they are much faster.
 

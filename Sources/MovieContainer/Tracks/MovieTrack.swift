@@ -34,6 +34,11 @@ public struct MovieTrack: Sendable {
   /// `PictureFormat?`. `nil` for sound and other data, and if the file does not tell the size.
   public let picture: PictureFormat?
 
+  /// `length` is how long the track is, whether all of it is shown or not.
+  ///
+  /// `Duration`. Zero if the file does not tell.
+  public let length: Duration
+
   /// `segments` tells when each part of the track is shown.
   ///
   /// `[TrackSegment]`. In the order in which they are shown. Mostly only one, for the whole track.
@@ -78,7 +83,9 @@ public struct MovieTrack: Sendable {
     picture =
       kind == "vide" ? PictureFormat(boxes, entry: entry?.content, rate: reader.rate) : nil
 
-    segments = try EditList(edits, track: time, movie: movie, end: reader.end).segments
+    let end = reader.end
+    length = max(time.duration, end.map(TrackTime(nanoseconds: 0).duration) ?? .zero)
+    segments = try EditList(edits, track: time, movie: movie, end: end).segments
   }
 
   /// `samples(noting:)` finds all samples.

@@ -149,6 +149,31 @@ import Testing
     #expect(time == VideoTime(nanoseconds: expected * 1_000_000))
   }
 
+  /// `partsFindTheirPlaceInALongerVideo(_:lasting:_:)` fails if the telemetry of a later file is
+  /// shown at a wrong time, or if it is still shown after the pictures of its file have ended.
+  ///
+  /// The file starts ten seconds after the start of the longer video.
+  ///
+  /// - Parameters:
+  ///   - segment: `TrackSegment`. The part in its own file.
+  ///   - length: `Int64`. How long the file is shown, in milliseconds.
+  ///   - expected: `TrackSegment?`. The part in the longer video. `nil` if it is not shown at all.
+  @Test(
+    arguments: [
+      (segment(0..<4000, 0..<4000), 4000, segment(0..<4000, 10_000..<14_000)),
+      (segment(0..<4000, 0..<4000), 3500, segment(0..<3500, 10_000..<13_500)),
+      (segment(500..<1500, 1000..<2000), 9000, segment(500..<1500, 11_000..<12_000)),
+      (segment(500..<4500, 1000..<3000), 1500, segment(500..<1500, 11_000..<11_500)),
+      (segment(700..<700, 1000..<3000), 2000, segment(700..<700, 11_000..<12_000)),
+      (segment(0..<1000, 2000..<3000), 2000, nil), (segment(0..<0, 0..<0), 2000, nil),
+    ] as [(TrackSegment, Int64, TrackSegment?)])
+  func partsFindTheirPlaceInALongerVideo(
+    _ segment: TrackSegment, lasting length: Int64, _ expected: TrackSegment?
+  ) {
+    let start = VideoTime(nanoseconds: 10_000_000_000)
+    #expect(segment.placed(at: start, lasting: .milliseconds(length)) == expected)
+  }
+
   /// `extremeMomentsAreHarmless()` fails if a time from a damaged file crashes the app.
   @Test func extremeMomentsAreHarmless() {
     let shown = VideoTime(nanoseconds: .max - 1)..<VideoTime(nanoseconds: .max)
@@ -159,5 +184,7 @@ import Testing
     let always = VideoTime(nanoseconds: 0)..<VideoTime(nanoseconds: .max)
     let endless = TrackSegment(from: TrackTime(nanoseconds: 0), speed: .max, shown: always)
     #expect(endless.track.upperBound == TrackTime(nanoseconds: .max))
+    let last = endless.placed(at: VideoTime(nanoseconds: .max), lasting: .seconds(1))
+    #expect(last?.video.lowerBound == VideoTime(nanoseconds: .max))
   }
 }

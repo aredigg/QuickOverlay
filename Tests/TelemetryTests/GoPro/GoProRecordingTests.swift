@@ -117,6 +117,32 @@ import Testing
     #expect(problems == [])
   }
 
+  /// `aFileKnowsItsPartOfTheRecording(_:_:)` fails if the app cannot tell which pictures of a long
+  /// recording are in a file, or if it believes numbers that make no sense.
+  ///
+  /// - Parameters:
+  ///   - totals: `[UInt32?]`. How many pictures the camera has counted after each second. The last
+  ///     two were taken in this second. `nil` if it does not count.
+  ///   - expected: `Range<Int>?`. The numbers of the pictures. `nil` if nobody can know, for
+  ///     example because the file holds several recordings.
+  /// - Throws: `any Error`. If the video cannot be opened.
+  @Test(
+    arguments: [
+      ([2, 4, 6], 0..<6), ([102, 104], 100..<104), ([102, 108], 100..<108), ([2, 4, 2, 4], nil),
+      ([4, 4], nil), ([2, nil, 6], nil), ([nil, nil], nil), ([], nil),
+    ] as [([UInt32?], Range<Int>?)])
+  func aFileKnowsItsPartOfTheRecording(
+    _ totals: [UInt32?], _ expected: Range<Int>?
+  ) async throws {
+    let seconds = totals.map { total -> [UInt8] in
+      let counted: [UInt8] = total.map { .gpmf("TSMP", "L", [$0]) } ?? []
+      return device(
+        2, "Belt", stream("Heart", .gpmf("TSMP", "L", [UInt32(7)]), .gpmf("BEAT", "B", [UInt8(1)])))
+        + device(1, "Camera", stream("Exposure", counted, .gpmf("SHUT", "f", [UInt32(0), 0])))
+    }
+    #expect(try await GoProRecording(movie(seconds)).exposures == expected)
+  }
+
   /// `unknownStreamsAreKept()` fails if the user cannot see what a new camera records, because this
   /// app is older than the camera.
   @Test func unknownStreamsAreKept() async throws {

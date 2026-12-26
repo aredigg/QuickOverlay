@@ -21,39 +21,39 @@ struct GoProSatellites: GoProCollector {
 
   /// `places` holds latitude and longitude.
   ///
-  /// `GoProMoments<Coordinate>`. Only with a fix.
-  private var places = GoProMoments<Coordinate>()
+  /// `SeriesBuilder<Coordinate>`. Only with a fix.
+  private var places = SeriesBuilder<Coordinate>()
 
   /// `heights` holds the heights.
   ///
-  /// `GoProMoments<Double>`. In meters. Only if they were measured, and not assumed.
-  private var heights = GoProMoments<Double>()
+  /// `SeriesBuilder<Double>`. In meters. Only if they were measured, and not assumed.
+  private var heights = SeriesBuilder<Double>()
 
   /// `groundSpeeds` holds the speeds along the ground.
   ///
-  /// `GoProMoments<Double>`. In meters per second. Only with a fix.
-  private var groundSpeeds = GoProMoments<Double>()
+  /// `SeriesBuilder<Double>`. In meters per second. Only with a fix.
+  private var groundSpeeds = SeriesBuilder<Double>()
 
   /// `spaceSpeeds` holds the speeds in all directions.
   ///
-  /// `GoProMoments<Double>`. In meters per second. Only with a fix.
-  private var spaceSpeeds = GoProMoments<Double>()
+  /// `SeriesBuilder<Double>`. In meters per second. Only with a fix.
+  private var spaceSpeeds = SeriesBuilder<Double>()
 
   /// `dates` holds the time from the satellites.
   ///
-  /// `GoProMoments<ClockTime>`. Only with a fix. The clock of the camera is used otherwise.
-  private var dates = GoProMoments<ClockTime>()
+  /// `SeriesBuilder<ClockTime>`. Only with a fix. The clock of the camera is used otherwise.
+  private var dates = SeriesBuilder<ClockTime>()
 
   /// `fixes` tells how well the receiver knew its place.
   ///
-  /// `GoProMoments<SatelliteFix>`. Empty if the camera does not tell.
-  private var fixes = GoProMoments<SatelliteFix>()
+  /// `SeriesBuilder<SatelliteFix>`. Empty if the camera does not tell.
+  private var fixes = SeriesBuilder<SatelliteFix>()
 
   /// `dilutions` tells how badly the satellites were spread.
   ///
-  /// `GoProMoments<Double>`. Without the readings for which the camera states that it does not
+  /// `SeriesBuilder<Double>`. Without the readings for which the camera states that it does not
   /// know.
-  private var dilutions = GoProMoments<Double>()
+  private var dilutions = SeriesBuilder<Double>()
 
   /// `init(_:)` starts with nothing.
   ///

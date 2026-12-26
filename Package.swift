@@ -128,7 +128,8 @@ let package = Package(
     .testTarget(
       name: "OverlayInterfaceTests",
       dependencies: [
-        "OverlayFoundation", "MovieContainer", "OverlayModel", "OverlayInterface", "TestSupport",
+        "OverlayFoundation", "MovieContainer", "Telemetry", "OverlayModel", "OverlayInterface",
+        "TestSupport",
       ],
       swiftSettings: strict
     ),

@@ -3,7 +3,6 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
-import MovieContainer
 import OverlayFoundation
 import OverlayModel
 import SwiftUI
@@ -109,19 +108,9 @@ struct ClipRow: View {
 
   /// `details` is the line below the name, if nothing is wrong.
   ///
-  /// `Text`. The length, the size and the camera, as far as the files tell them. Empty, but as high
-  /// as later, while the files are being opened.
+  /// `Text`. Empty, but as high as later, until all files of the recording are open.
   private var details: Text {
     let videos = clip.files.compactMap(workspace.media.video)
-    guard let first = videos.first else { return Text(verbatim: " ") }
-    let length = videos.reduce(Duration.zero) { $0 + $1.movie.length }
-    let pattern: Duration.TimeFormatStyle.Pattern =
-      length < .seconds(3600) ? .minuteSecond : .hourMinuteSecond
-    let size = first.movie.tracks.lazy.compactMap(\.picture).first.map {
-      "\($0.width) × \($0.height)"
-    }
-    let camera = first.telemetry.camera ?? first.movie.details.camera
-    let known = [length.formatted(.time(pattern: pattern)), size, camera].compactMap(\.self)
-    return Text(verbatim: known.formatted(.list(type: .and, width: .narrow)))
+    return Text(verbatim: videos.count == clip.files.count ? JoinedVideo(videos).summary : " ")
   }
 }
