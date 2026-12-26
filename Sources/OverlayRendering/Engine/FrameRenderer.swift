@@ -78,62 +78,68 @@ public actor FrameRenderer {
     free = Array(slots.indices)
   }
 
-  /// `picture(of:size:encoding:)` draws a display list on a transparent background.
+  /// `picture(of:over:size:encoding:)` draws a display list, on a video or on nothing.
   ///
   /// - Parameters:
   ///   - list: `DisplayList`. What to draw.
+  ///   - video: `VideoPicture?`. What is behind it. It fills the whole picture. `nil` for a
+  ///     transparent background.
   ///   - size: `PictureSize`. The size of the picture.
   ///   - encoding: `PictureEncoding`. What the numbers of the picture shall mean.
   /// - Returns: `DrawnPicture`. The finished picture.
   /// - Throws: `RenderingError`. If there is not enough memory, or if the system stops the work.
   public func picture(
-    of list: DisplayList, size: PictureSize, encoding: PictureEncoding = .light
+    of list: DisplayList, over video: VideoPicture? = nil, size: PictureSize,
+    encoding: PictureEncoding = .light
   ) async throws(RenderingError) -> DrawnPicture {
     let target = try processor.picture(
       width: size.width, height: size.height, storage: .shared)
-    _ = try await draw(list, size: size, into: target, encoding: encoding)
+    let plan = DrawingPlan(list, size: size)
+    _ = try await draw(
+      Frame(plan: plan, video: video, size: size, target: target, encoding: encoding))
     return DrawnPicture(size: size, encoding: encoding, pixels: Self.pixels(of: target))
   }
 
-  /// `drawingTimes(of:size:encoding:)` draws one list after the other, and tells how long the
+  /// `drawingTimes(of:over:size:encoding:)` draws one list after the other, and tells how long the
   /// graphics processor was busy with each.
   ///
   /// The pictures are thrown away, because copying them would take longer than drawing them.
   ///
   /// - Parameters:
   ///   - lists: `[DisplayList]`. What to draw.
+  ///   - video: `VideoPicture?`. What is behind all of them. `nil` for a transparent background.
   ///   - size: `PictureSize`. The size of the pictures.
   ///   - encoding: `PictureEncoding`. What the numbers of the pictures shall mean.
   /// - Returns: `[Duration]`. A time for each list. Preparing the lists does not count.
   /// - Throws: `RenderingError`. If there is not enough memory, or if the system stops the work.
   public func drawingTimes(
-    of lists: [DisplayList], size: PictureSize, encoding: PictureEncoding = .light
+    of lists: [DisplayList], over video: VideoPicture? = nil, size: PictureSize,
+    encoding: PictureEncoding = .light
   ) async throws(RenderingError) -> [Duration] {
     let target = try processor.picture(
       width: size.width, height: size.height, storage: .private)
     var times: [Duration] = []
     for list in lists {
-      times.append(try await draw(list, size: size, into: target, encoding: encoding))
+      let plan = DrawingPlan(list, size: size)
+      let frame = Frame(
+        plan: plan, video: video, size: size, target: target, encoding: encoding)
+      times.append(try await draw(frame))
     }
     return times
   }
 
-  /// `draw(_:size:into:encoding:)` fills a picture.
+  /// `draw(_:)` fills a picture.
   ///
-  /// - Parameters:
-  ///   - list: `DisplayList`. What to draw.
-  ///   - size: `PictureSize`. The size of the picture.
-  ///   - target: `any MTLTexture`. The picture.
-  ///   - encoding: `PictureEncoding`. What its numbers shall mean.
+  /// - Parameter frame: `Frame`. What to draw, and where.
   /// - Returns: `Duration`. How long the graphics processor was busy.
   /// - Throws: `RenderingError`. If there is not enough memory, or if the system stops the work.
-  private func draw(
-    _ list: DisplayList, size: PictureSize, into target: any MTLTexture, encoding: PictureEncoding
-  ) async throws(RenderingError) -> Duration {
-    let plan = DrawingPlan(list, size: size)
+  private func draw(_ frame: Frame) async throws(RenderingError) -> Duration {
     let number = await takeSlot()
-    defer { giveBack(number) }
-    try slots[number].prepare(plan, with: &outlines, &images, into: target, encoding: encoding)
+    defer {
+      slots[number].finish()
+      giveBack(number)
+    }
+    try slots[number].prepare(frame, with: &outlines, &images)
     return try await run(slots[number].commands).get()
   }
 

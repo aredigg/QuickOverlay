@@ -4,14 +4,15 @@ Everything that turns an overlay into pixels.
 
 ## Overview
 
-This is the lowest module that uses Metal. Preview and export both draw through it, so that they always look the same.
+This is the lowest module that uses Metal. Preview and export both draw through it, so that they always look the same. A video is drawn in the same step as the overlay on top of it.
 
 | Subject | Start with |
 |---|---|
 | Drawing | ``GraphicsProcessor``, ``FrameRenderer`` |
 | Pictures | ``PictureSize``, ``PictureEncoding``, ``DrawnPicture`` |
+| The video behind the overlay | ``VideoPicture`` |
 | Errors | ``RenderingError`` |
 
-Inside the module, `DrawingPlan` decides what is drawn, `OutlineStore` and `ImageStore` keep letters, free shapes and images ready, and `FrameSlot` tells the graphics processor. The folder `Metal` holds the programs that run there.
+Inside the module, `DrawingPlan` decides what is drawn, `OutlineStore` and `ImageStore` keep letters, free shapes and images ready, `VideoColors` knows what the numbers of a video mean, and `FrameSlot` tells the graphics processor. The folder `Metal` holds the programs that run there.
 
 **May import:** OverlayFoundation, MovieContainer, Telemetry, Cartography and OverlayModel.

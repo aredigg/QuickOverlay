@@ -4,6 +4,7 @@
 
 import OverlayModel
 import OverlayRendering
+import TestSupport
 import Testing
 
 extension SpeedTests {
@@ -26,6 +27,31 @@ extension SpeedTests {
       let goal = SpeedGoal(name: "Drawing twelve gauges in 4K", limit: .microseconds(1_500))
       let count = await goal.check(pieces: frames.count) {
         try? await renderer.drawingTimes(of: frames, size: size).count
+      }
+      #expect(count == frames.count)
+    }
+
+    /// `videoIsDrawnInTime()` fails if a video in 4K with 60 frames each second would stutter
+    /// because the app draws it together with the overlay.
+    ///
+    /// The video is in the form that decoders prefer, with the full range of numbers. This is what
+    /// comes from the recordings of a GoPro.
+    ///
+    /// - Throws: `any Error`. If this Mac cannot draw.
+    @Test func videoIsDrawnInTime() async throws {
+      let renderer = try FrameRenderer(on: try await GraphicsProcessor())
+      let size = try #require(PictureSize(width: 3840, height: 2160))
+      let frames = (0..<60).map(try TwelveGauges().list)
+      var footage = TestFootage()
+      (footage.storage, footage.isPacked) = (.full, true)
+      let video = try VideoPicture(
+        footage.picture(width: size.width, height: size.height) { x, y in
+          Double((7 * x + 13 * y) % 200) / 200
+        })
+      let goal = SpeedGoal(
+        name: "Drawing a video and twelve gauges in 4K", limit: .microseconds(2_500))
+      let count = await goal.check(pieces: frames.count) {
+        try? await renderer.drawingTimes(of: frames, over: video, size: size).count
       }
       #expect(count == frames.count)
     }

@@ -27,16 +27,11 @@ public struct DisplayColor: Sendable, Hashable {
 
     /// `toSRGB` turns light in the colors of this space into light in the colors of sRGB.
     ///
-    /// `simd_double3x3`. Follows from the published colors of both. White stays white.
+    /// `simd_double3x3`. White stays white.
     public var toSRGB: simd_double3x3 {
       switch self {
-      case .sRGB: matrix_identity_double3x3
-      case .displayP3:
-        simd_double3x3(rows: [
-          [1.2249401762805598, -0.2249401762805598, 0],
-          [-0.0420569547096881, 1.0420569547096881, 0],
-          [-0.0196375545903344, -0.0786360455506319, 1.0982736001409663],
-        ])
+      case .sRGB: ColorPrimaries.sRGB.toSRGB
+      case .displayP3: ColorPrimaries.displayP3.toSRGB
       }
     }
   }

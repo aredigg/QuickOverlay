@@ -144,6 +144,42 @@
           }
         }
       }
+    },
+    "unknownVideoAdvice" : {
+      "comment" : "What to do about “This video cannot be shown.” HEVC and H.264 are the names of common video formats.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert the video to HEVC or H.264 with another program, and add the new file."
+          }
+        }
+      }
+    },
+    "unknownVideoProblem" : {
+      "comment" : "Title of a message. The file was opened, but its pictures cannot be used.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This video cannot be shown."
+          }
+        }
+      }
+    },
+    "unknownVideoReason" : {
+      "comment" : "The reason behind “This video cannot be shown.” It is about how colors and brightness are written, not about damage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its pictures are stored in a way that QuickOverlay does not know."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

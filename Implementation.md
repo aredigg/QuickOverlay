@@ -224,6 +224,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `OutlineCells`, `OutlineStore` | Values | An outline cut into small cells, and the memory that keeps those that were used last |
 | `ImageLevels`, `ImageStore` | Values | The sizes in which an image is kept, and the memory that keeps those that were used last |
 | `PictureSize`, `DrawnPicture` | Values | How many pixels a picture has, and a finished picture that the app itself looks at |
+| `VideoPicture` | Value | One picture of a video, in the memory of the decoder. The graphics processor reads it there. |
+| `VideoColors`, `ColorPrimaries` | Values | What the numbers of a video mean, and which red, green and blue it uses |
 | `TileStore` | Actor | Map tiles from memory, disk or network |
 | `PreviewPlayer` | Class on the main actor | Play, pause, jump, and the time of the shown frame |
 | `ExportSession` | Actor | One export from start to finish |
@@ -598,7 +600,7 @@ A display list becomes a picture in three stages:
 
 1. **Plan.** `DrawingPlan` works out where everything is in pixels, leaves out what nobody would see, and joins neighbours that can be drawn at once. This needs no graphics processor, so tests can read the result.
 2. **Write.** The plan becomes commands. This is done for the next frame while the graphics processor still draws the last one. Up to three frames are on their way at the same time, and each has its own memory. They start in order, but a later one can be finished first. An export therefore waits for its frames one by one.
-3. **Draw.** The graphics processor draws the whole frame in one go. If the picture goes to a file, the finished light is also turned into the numbers of that file (12.5). A group that is faded or cut off gets a layer of its own. Layers exist only in the small, fast memory inside the graphics processor, so they need no other memory and nothing is copied. Six can be open at the same time. Groups that are nested deeper are drawn without a layer, so elements in them that cover each other shine through.
+3. **Draw.** The graphics processor draws the whole frame in one go, and the video is the first thing in it (12.7). If the picture goes to a file, the finished light is also turned into the numbers of that file (12.5). A group that is faded or cut off gets a layer of its own. Layers exist only in the small, fast memory inside the graphics processor, so they need no other memory and nothing is copied. Six can be open at the same time. Groups that are nested deeper are drawn without a layer, so elements in them that cover each other shine through.
 
 For 850 elements in twelve groups, planning takes 0.02 ms and writing 0.01 ms.
 
@@ -649,6 +651,20 @@ Editing programs do not all blend half-transparent pixels the same way. Soft sha
 ### 12.6 Effects
 
 Shadow, glow, outline, gradient, and a panel that blurs the video behind it. Blur is not possible in a transparent export, because the video is not there. The app then uses a plain panel and says so.
+
+### 12.7 The video behind the overlay
+
+Video and overlay are drawn in the same step. The graphics processor reads the video directly from the memory of the decoder, also in the packed form that decoders prefer. Nothing is copied or converted before, so a frame in 3840×2160 with twelve gauges needs only 0.8 ms on the graphics processor. The video alone needs 0.5 ms.
+
+**Colours look like in QuickTime Player.** Every video states what its numbers mean: how brightness and tints are made from red, green and blue, which red, green and blue these are, and how much light a number stands for. What a video does not state is taken as in HD video.
+
+- The curve of HD video needed a closer look, because macOS itself is not consistent. Apple's player shows it with a power of 1.961 and a straight line for dark colours. A plain layer on the screen uses 2.4 for the same picture, which is darker. We follow the player.
+- A test compares every kind of number, every curve and all colours with Core Image, which reads them in the same way as the player.
+- The tints of a video have only a quarter of its points. They are placed where the video says that they are, so edges get no coloured borders.
+
+**Other sizes.** Each pixel shows the average of exactly the area behind it, as with pictures (12.3). Fine patterns therefore do not flicker when the video is shown smaller. When it is shown larger, it becomes soft, without visible steps.
+
+**HDR.** Until item 6.10, macOS turns HDR video into normal colours before we get it.
 
 ---
 
@@ -964,6 +980,8 @@ These are measured in the phase where the function is built. Until then, only th
 |---|---|---|---|
 | One frame right after the other | 0.8 ms | 1.1 ms | 1.3 ms |
 | 60 frames/s, as in playback | 2.3 ms | 3.0 ms | 6.1 ms |
+
+With a video in 3840×2160 behind the gauges, one frame right after the other takes 1.3 ms.
 
 At 60 frames/s, the Mac saves power and works more slowly. The slowest of 600 frames took 8 ms, which is half of the time that a frame has. The graphics processor is busy for 0.4 ms of the 0.8 ms, or for 0.5 ms if the picture goes to a file. A test makes sure that a frame takes less than 1.5 ms when it follows right after another, which leaves room for the slower pace. Another one makes sure that no memory is lost: after 20,000 frames, the app uses as much as after 2,500.
 

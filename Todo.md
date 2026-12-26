@@ -127,7 +127,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.6** Recognise and join chapter files. (O3)
 - ☐ ☐ ☐ **4.7** Show rotated, vertical and non-square pixel video correctly. (O4, O5)
 - ☐ ☐ ☐ **4.8** Support video with varying frame rate. (O5)
-- ☐ ☐ ☐ **4.9** Draw video and overlay together in one step. (V1)
+- ☑ ☑ ☑ **4.9** Draw video and overlay together in one step. (V1)
 - ☐ ☐ ☐ **4.10** Take all values from the exact time of the shown frame. (V2)
 - ☐ ☐ ☐ **4.11** Play, pause, step, and change speed and direction. (V3)
 - ☐ ☐ ☐ **4.12** Run drawing on its own thread, apart from the interface.
@@ -197,6 +197,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **6.23** Try the files in QuickTime Player and in the editing programs you use.
 - ☐ ☐ ☐ **6.24** Add `SECURITY.md`, so that security faults can be reported privately.
 - ☐ ☐ ☐ **6.25** Look for borders around soft edges in compressed files with straight transparency, and continue the colours past the edges if there are any.
+- ☐ ☐ ☐ **6.26** Compare ways to enlarge a video in an export, so that it stays as sharp as possible.
 
 ## Phase 7: More data files
 

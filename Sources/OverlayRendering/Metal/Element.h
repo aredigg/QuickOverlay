@@ -115,8 +115,8 @@ struct Element {
 
   /// `image` is where an image is in memory.
   ///
-  /// `texture2d<half>`. Holds light and opacity. Not used for other elements.
-  texture2d<half> image;
+  /// `texture2d<float>`. Holds light and opacity. Not used for other elements.
+  texture2d<float> image;
 };
 
 /// `ShapePoint` is a corner of the rectangle around a shape.

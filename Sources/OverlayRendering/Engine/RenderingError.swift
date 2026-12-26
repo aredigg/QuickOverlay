@@ -24,6 +24,9 @@ public enum RenderingError: ExplainedError, Equatable {
   /// `interrupted` means that the system stopped the work before the picture was complete.
   case interrupted
 
+  /// `unknownVideo` means that a video stores its pictures in a way that the app does not know.
+  case unknownVideo
+
   /// `init(_:)` translates what the graphics processor reports.
   ///
   /// - Parameter error: `any Error`. The error that Metal hands over with a finished picture.
@@ -53,6 +56,9 @@ public enum RenderingError: ExplainedError, Equatable {
       ErrorExplanation(
         problem: .pictureInterruptedProblem, reason: .pictureInterruptedReason,
         advice: .pictureInterruptedAdvice)
+    case .unknownVideo:
+      ErrorExplanation(
+        problem: .unknownVideoProblem, reason: .unknownVideoReason, advice: .unknownVideoAdvice)
     }
   }
 }

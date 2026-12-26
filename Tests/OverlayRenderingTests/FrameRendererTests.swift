@@ -363,6 +363,7 @@ import Testing
   @Test func errorsHelpTheUser() {
     ErrorMessages.check([
       RenderingError.noGraphicsProcessor, .outOfMemory, .interrupted, .missingPrograms,
+      .unknownVideo,
     ])
   }
 }

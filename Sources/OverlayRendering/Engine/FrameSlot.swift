@@ -34,17 +34,17 @@ final class FrameSlot {
     /// `UInt32`. 0 or 1. Metal and Swift store it in the same way.
     let isStraight: UInt32
 
-    /// `init(of:encoding:)` describes a picture.
+    /// `init(of:)` describes a picture.
     ///
-    /// - Parameters:
-    ///   - picture: `any MTLTexture`. The picture that is filled.
-    ///   - encoding: `PictureEncoding`. What its numbers mean.
-    init(of picture: any MTLTexture, encoding: PictureEncoding) {
+    /// - Parameter frame: `Frame`. The picture that is drawn.
+    init(of frame: Frame) {
       var (space, transparency) = (DisplayColor.Space.sRGB, PictureEncoding.Transparency.straight)
-      if case .encoded(let chosen, let kind) = encoding { (space, transparency) = (chosen, kind) }
+      if case .encoded(let chosen, let kind) = frame.encoding {
+        (space, transparency) = (chosen, kind)
+      }
       let (red, green, blue) = space.toSRGB.inverse.columns
       colors = simd_float3x3(SIMD3<Float>(red), SIMD3<Float>(green), SIMD3<Float>(blue))
-      size = SIMD2(Float(picture.width), Float(picture.height))
+      size = SIMD2(Float(frame.size.width), Float(frame.size.height))
       isStraight = transparency == .straight ? 1 : 0
     }
   }
@@ -60,6 +60,9 @@ final class FrameSlot {
 
     /// `elements` is what to draw.
     case elements = 1
+
+    /// `footage` is where the video is, and what its numbers mean.
+    case footage = 2
   }
 
   /// `pixelFormat` is how colors are stored while they are mixed.
@@ -103,6 +106,17 @@ final class FrameSlot {
   /// `SharedValues<DrawnElement>`. From back to front.
   private var elements: SharedValues<DrawnElement>
 
+  /// `footage` holds what the programs must know about the video.
+  ///
+  /// `SharedValues<Footage>`. Always one value. It is not used if there is no video.
+  private var footage: SharedValues<Footage>
+
+  /// `video` is the picture of the video that is drawn.
+  ///
+  /// `VideoPicture?`. Held here so that the decoder does not use its memory again too early. `nil`
+  /// if there is none, or if the frame is finished.
+  private var video: VideoPicture?
+
   /// `layers` holds the pictures for groups that are faded or cut off.
   ///
   /// `[any MTLTexture]`. They exist only inside of the graphics processor and need no memory, so
@@ -116,7 +130,8 @@ final class FrameSlot {
   init(on processor: GraphicsProcessor) throws(RenderingError) {
     let device = processor.device
     let bindings = MTL4ArgumentTableDescriptor()
-    bindings.maxBufferBindCount = 2
+    bindings.maxBufferBindCount = 3
+    bindings.maxTextureBindCount = 2
     guard let allocator = device.makeCommandAllocator(), let commands = device.makeCommandBuffer(),
       let table = try? device.makeArgumentTable(descriptor: bindings),
       let residency = try? device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
@@ -128,57 +143,75 @@ final class FrameSlot {
     self.residency = residency
     canvas = try SharedValues(on: device, count: 1)
     elements = try SharedValues(on: device, count: 256)
+    footage = try SharedValues(on: device, count: 1)
   }
 
-  /// `prepare(_:with:_:into:encoding:)` writes all commands for a frame.
+  /// `prepare(_:with:_:)` writes all commands for a frame.
   ///
-  /// The graphics processor must be done with the last frame of this slot.
+  /// The last frame of this slot must be finished.
   ///
   /// - Parameters:
-  ///   - plan: `DrawingPlan`. What to draw.
+  ///   - frame: `Frame`. What to draw, and where.
   ///   - outlines: `inout OutlineStore`. Knows the cells of the outlines, or prepares them.
   ///   - images: `inout ImageStore`. Knows the images, or prepares them.
-  ///   - target: `any MTLTexture`. The picture to fill. What it shows before does not matter.
-  ///   - encoding: `PictureEncoding`. What its numbers shall mean.
   /// - Throws: `RenderingError`. If there is not enough memory.
   func prepare(
-    _ plan: DrawingPlan, with outlines: inout OutlineStore, _ images: inout ImageStore,
-    into target: any MTLTexture, encoding: PictureEncoding
+    _ frame: Frame, with outlines: inout OutlineStore, _ images: inout ImageStore
   ) throws(RenderingError) {
-    var drawn = plan.elements
-    var needed: [any MTLAllocation] = [target]
-    for used in plan.outlines {
+    var drawn = frame.plan.elements
+    var needed: [any MTLAllocation] = [frame.target]
+    for used in frame.plan.outlines {
       let memory = try outlines.cells(of: used)
       drawn[used.element].cells = memory.gpuAddress
       needed.append(memory)
     }
-    for used in plan.images {
+    for used in frame.plan.images {
       let memory = try images.texture(of: used)
       drawn[used.element].image = memory.gpuResourceID._impl
       needed.append(memory)
     }
-    try canvas.store([Canvas(of: target, encoding: encoding)])
+    if let video = frame.video {
+      try footage.store([Footage(of: video, in: frame.size)])
+      let textures = try video.textures(on: processor.device)
+      for (number, texture) in textures.enumerated() {
+        table.setTexture(texture.gpuResourceID, index: number)
+        needed.append(texture)
+      }
+    }
+    video = frame.video
+    try canvas.store([Canvas(of: frame)])
     try elements.store(drawn)
     table.setAddress(canvas.buffer.gpuAddress, index: Table.canvas.rawValue)
     table.setAddress(elements.buffer.gpuAddress, index: Table.elements.rawValue)
-    residency.removeAllAllocations()
-    residency.addAllocations(needed + [canvas.buffer, elements.buffer])
+    table.setAddress(footage.buffer.gpuAddress, index: Table.footage.rawValue)
+    residency.addAllocations(needed + [canvas.buffer, elements.buffer, footage.buffer])
     residency.commit()
-    let lowest = encoding == .light ? 0 : 1
-    let pass = try pass(with: plan.depth + lowest, into: target)
+    let lowest = frame.encoding == .light ? 0 : 1
+    let pass = try pass(with: frame.plan.depth + lowest, into: frame.target)
     allocator.reset()
     commands.beginCommandBuffer(allocator: allocator)
     commands.useResidencySet(residency)
     let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
     if let encoder {
       encoder.setArgumentTable(table, stages: [.vertex, .fragment])
-      let whole = PixelRegion(left: 0, top: 0, right: target.width, bottom: target.height)
-      write(plan.steps, whole: whole, onto: lowest, to: encoder)
+      if frame.video != nil { fill(lowest, with: .video, to: encoder) }
+      write(frame.plan.steps, whole: PixelRegion(frame.size), onto: lowest, to: encoder)
       if lowest > 0 { mix(lowest, into: 0, with: .encoding, to: encoder) }
       encoder.endEncoding()
     }
     commands.endCommandBuffer()
     if encoder == nil { throw .outOfMemory }
+  }
+
+  /// `finish()` lets go of everything that was only needed for one frame.
+  ///
+  /// The graphics processor must be done with it. A video that is closed then takes up no memory
+  /// here.
+  func finish() {
+    video = nil
+    layers = []
+    residency.removeAllAllocations()
+    residency.commit()
   }
 
   /// `pass(with:into:)` describes the pictures that are used at the same time.
@@ -239,6 +272,22 @@ final class FrameSlot {
         encoder.setScissorRect(regions[regions.count - 1].rectangle)
       }
     }
+  }
+
+  /// `fill(_:with:to:)` lets a program replace everything in a picture.
+  ///
+  /// - Parameters:
+  ///   - level: `Int`. The number of the picture.
+  ///   - program: `DrawingProgram`. What is done with each pixel.
+  ///   - encoder: `any MTL4RenderCommandEncoder`. Takes the commands.
+  private func fill(
+    _ level: Int, with program: DrawingProgram, to encoder: any MTL4RenderCommandEncoder
+  ) {
+    let pictures = MTLLogicalToPhysicalColorAttachmentMap()
+    pictures[0] = level
+    encoder.setColorAttachmentMap(pictures)
+    encoder.setRenderPipelineState(processor.state(for: program))
+    encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
   }
 
   /// `mix(_:into:with:element:to:)` lets a program read one picture and change another.
