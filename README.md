@@ -73,6 +73,8 @@ QuickOverlay saves every change by itself. Choose **File > Save** once to give t
 
 A project does not contain your videos. It remembers where they are, and finds them again if you rename or move them. This also means that a project shows others the names of your folders.
 
+If a video is missing, connect its disk. If you have copied it to another place, click **Locate…** beside it, and choose the folder. QuickOverlay finds all missing videos in it at once, even if they have other names now.
+
 ### 6. Export
 
 Choose **File > Export**.

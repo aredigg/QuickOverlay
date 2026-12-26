@@ -49,8 +49,9 @@ import AppKit
     file.add(.newProject, #selector(NSDocumentController.newDocument(_:)), "n")
     file.add(.openProject, #selector(NSDocumentController.openDocument(_:)), "o")
     file.addItem(.separator())
-    file.add(.addVideos, #selector(ProjectDocument.addVideos(_:)), "i")
-    file.items.last?.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
+    file.add(.addVideos, #selector(ProjectDocument.addVideos(_:)), "i", symbol: "plus")
+    file.add(
+      .locateVideos, #selector(ProjectDocument.locateVideos(_:)), symbol: "questionmark.video")
     file.addItem(.separator())
     file.add(.close, #selector(NSWindow.performClose(_:)), "w")
     file.add(.save, #selector(NSDocument.save(_:)), "s")
@@ -97,7 +98,7 @@ import AppKit
 }
 
 extension NSMenu {
-  /// `add(_:_:_:_:)` puts a command at the end of the menu.
+  /// `add(_:_:_:_:symbol:)` puts a command at the end of the menu.
   ///
   /// - Parameters:
   ///   - title: `LocalizedStringResource`. What the user reads.
@@ -105,12 +106,15 @@ extension NSMenu {
   ///     the window that is in front. The command is dimmed if there is none.
   ///   - key: `String`. The key for it, or nothing.
   ///   - modifiers: `NSEvent.ModifierFlags`. The keys to hold down with it.
+  ///   - symbol: `String?`. The name of the small picture before the title. macOS chooses one for
+  ///     commands that it knows.
   func add(
     _ title: LocalizedStringResource, _ action: Selector, _ key: String = "",
-    _ modifiers: NSEvent.ModifierFlags = .command
+    _ modifiers: NSEvent.ModifierFlags = .command, symbol: String? = nil
   ) {
     let item = addItem(withTitle: String(localized: title), action: action, keyEquivalent: key)
     item.keyEquivalentModifierMask = modifiers
+    if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
   }
 
   /// `add(_:)` puts a menu inside this one, at the end.

@@ -6,12 +6,13 @@ import OverlayModel
 import TestSupport
 import Testing
 
-/// `MediaErrorTests` guards what the user reads when something is not added.
+/// `MediaErrorTests` guards what the user reads when a video cannot be used.
 @Suite struct MediaErrorTests {
   /// `everyMessageHelps()` fails if a message lacks a part, or if two faults have the same message.
   @Test func everyMessageHelps() {
     ErrorMessages.check([
       MediaError.noVideos, MediaError.closedFolder, MediaError.noPictures, MediaError.alreadyAdded,
+      MediaError.otherVideo, MediaError.notOpened, MediaError.noMissingVideos,
     ])
   }
 }

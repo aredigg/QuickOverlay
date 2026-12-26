@@ -55,6 +55,23 @@ import Testing
     #expect(movie.problems == [])
   }
 
+  /// `everyVideoHasItsOwnIdentity()` fails if two recordings can be mistaken for each other, or if
+  /// a copy of a video is not recognised.
+  ///
+  /// One picture of the second recording is one byte larger, and the next one is one byte smaller.
+  /// Everything else is the same, also the size of the file.
+  @Test func everyVideoHasItsOwnIdentity() async throws {
+    let recordings: [[[UInt8]]] = [[[1, 2], [3, 4]], [[1, 2, 3], [4]], [[1, 2], [3, 4, 5]]]
+    var identities: [MovieIdentity] = []
+    for samples in recordings + recordings.prefix(1) {
+      var video = TestVideo()
+      video.add(samples, lasting: 1000, as: .pictures(width: 1920, height: 1080))
+      identities.append(try await MovieFile(MemoryFile(video.bytes)).identity)
+    }
+    #expect(Set(identities).count == 3 && identities.first == identities.last)
+    #expect(identities[0].size == identities[1].size && identities[2].size > identities[1].size)
+  }
+
   /// `theLongestTrackDecides()` fails if a video seems to end before its last track, or if a file
   /// with nothing to show seems to last.
   @Test func theLongestTrackDecides() async throws {

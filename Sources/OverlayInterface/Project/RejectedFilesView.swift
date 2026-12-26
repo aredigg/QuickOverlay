@@ -6,7 +6,7 @@ import OverlayFoundation
 import OverlayModel
 import SwiftUI
 
-/// `RejectedFilesView` tells which files could not be added, and why.
+/// `RejectedFilesView` tells which files could not be used, and why.
 ///
 /// ## Purpose
 ///
@@ -47,7 +47,7 @@ struct RejectedFilesView: View {
 
   /// `init(_:)` sorts the files by their messages.
   ///
-  /// - Parameter files: `[RejectedFile]`. The files that could not be added.
+  /// - Parameter files: `[RejectedFile]`. The files that could not be used.
   init(_ files: [RejectedFile]) {
     var faults: [Fault] = []
     for file in files {
@@ -68,7 +68,7 @@ struct RejectedFilesView: View {
   /// `some View`. Shown on top of the window.
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text(.itemsNotAdded(count: count))
+      Text(.itemsNotUsed(count: count))
         .font(.headline)
         .padding(20)
       Divider()

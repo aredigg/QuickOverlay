@@ -2,6 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CryptoKit
+public import Foundation
+
 /// `ByteView` is a part of a file that is held in memory.
 ///
 /// ## Purpose
@@ -131,6 +134,14 @@ public struct ByteView: Sendable {
   /// - Throws: `FileError`. `damaged` if it is not completely inside of this part.
   public func code(at offset: Int) throws(FileError) -> FourCharacterCode {
     FourCharacterCode(try number(at: offset, as: UInt32.self))
+  }
+
+  /// `fingerprint` is a short value that stands for this content.
+  ///
+  /// `Data`. 32 bytes, calculated with SHA-256. The same bytes always give the same value, wherever
+  /// they are. Nobody knows two different contents with the same one.
+  public var fingerprint: Data {
+    Data(SHA256.hash(bytes: memory.span.bytes.extracting(start..<start + count)))
   }
 
   /// `damage(at:)` describes a place where something does not fit with the rest.

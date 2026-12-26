@@ -23,10 +23,15 @@ public import OverlayModel
   /// `ProjectMedia`. Adds new ones too.
   public let media: ProjectMedia
 
-  /// `isChoosingVideos` tells whether the user is choosing videos to add.
+  /// `isChoosingVideos` tells whether the panel with files is open.
   ///
-  /// `Bool`. Set it to open the panel with files.
-  public var isChoosingVideos = false
+  /// `Bool`. The panel itself sets it back when it is closed.
+  public internal(set) var isChoosingVideos = false
+
+  /// `wanted` is the missing video that the user looks for in the panel with files.
+  ///
+  /// `MediaReference?`. `nil` if the user chooses videos to add.
+  private(set) var wanted: MediaReference?
 
   /// `init(_:)` creates a workspace for a project.
   ///
@@ -41,6 +46,29 @@ public import OverlayModel
   /// `Bool`. `false` also while the first videos are being opened.
   public var isUnused: Bool {
     project.snapshot.clips.isEmpty && media.progress == nil
+  }
+
+  /// `chooseVideos(for:)` opens the panel with files.
+  ///
+  /// Nothing happens if it is open already.
+  ///
+  /// - Parameter wanted: `MediaReference?`. A missing video, whose place the user wants to show.
+  ///   The user adds videos if it is left out.
+  public func chooseVideos(for wanted: MediaReference? = nil) {
+    guard !isChoosingVideos else { return }
+    self.wanted = wanted
+    isChoosingVideos = true
+  }
+
+  /// `use(_:)` does what the panel with files was opened for.
+  ///
+  /// - Parameter places: `[URL]`. What the user has chosen. Only one place if a video is missing.
+  func use(_ places: [URL]) {
+    guard let wanted, let place = places.first else {
+      add(places)
+      return
+    }
+    media.locate(wanted, at: place)
   }
 
   /// `add(_:)` adds videos to the project, as soon as they are open.

@@ -20,6 +20,11 @@ struct MovieIndex {
   /// `[MovieTrack]`. In the order of the file.
   let tracks: [MovieTrack]
 
+  /// `identity` tells the video from all others.
+  ///
+  /// `MovieIdentity`. Depends on everything in the index.
+  let identity: MovieIdentity
+
   /// `problems` tells what is wrong.
   ///
   /// `[FileError]`. Empty for a file without faults.
@@ -35,6 +40,7 @@ struct MovieIndex {
   ///   app can play it then.
   init(_ content: ByteView, fragments: [MovieFragment] = [], fileSize: Int) throws(FileError) {
     var problems: [FileError] = []
+    identity = MovieIdentity(size: fileSize, fingerprint: content.fingerprint)
     boxes = content.boxes(noting: &problems)
     guard let header = boxes["mvhd"] else { throw content.damage() }
     let movie = try TimeHeader(header)

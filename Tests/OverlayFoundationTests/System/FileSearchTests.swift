@@ -110,6 +110,21 @@ import UniformTypeIdentifiers
     }
   }
 
+  /// `videosCanBeFoundByTheirSize()` fails if the app must open every video on a disk to find one
+  /// that has another name now, or if a file is ignored that the user has pointed to.
+  @Test func videosCanBeFoundByTheirSize() async throws {
+    let files = ["a.mp4": "1", "b.mp4": "12", "Trip/c.mp4": "123", "Trip/d.txt": "12", "e.mp4": ""]
+    try await TemporaryFolder.use(with: files) { root in
+      let findings = await search.files(in: [root], ofSizes: [2, 3])
+      let found = try paths(findings.files, in: root)
+      #expect(found == ["b.mp4", "Trip/c.mp4"] && findings.chosen.isEmpty)
+      let places = ["a.mp4", "Trip"].map { root.appending(path: $0) }
+      let mixed = await search.files(in: places, ofSizes: [3])
+      #expect(try paths(mixed.files, in: root) == ["a.mp4", "Trip/c.mp4"])
+      #expect(try paths(Array(mixed.chosen), in: root) == ["a.mp4"])
+    }
+  }
+
   /// `closedFoldersAreReported()` fails if a folder that cannot be read hides the others, or if
   /// nobody learns about it.
   @Test func closedFoldersAreReported() async throws {

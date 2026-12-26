@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import MovieContainer
 import OverlayFoundation
 import OverlayModel
 import TestSupport
@@ -24,11 +25,12 @@ import Testing
   @Test func aProjectComesBackAsItWas() async throws {
     try await TemporaryFolder.use(with: ["a.mp4": "", "b.mp4": ""]) { folder in
       let bookmark = try #require(await FileBookmark(folder.appending(path: "a.mp4")))
+      let identity = MovieIdentity(size: 7, fingerprint: Data([1, 2, 3]))
       var project = ProjectSnapshot()
-      project.clips = [
-        ProjectClip(MediaReference(folder.appending(path: "a.mp4"), bookmark: bookmark)),
-        ProjectClip(MediaReference(folder.appending(path: "Øvre Årdal 100%.mp4"), bookmark: nil)),
-      ]
+      project.clips = [("a.mp4", bookmark), ("Øvre Årdal 100%.mp4", nil)].map { name, bookmark in
+        ProjectClip(
+          MediaReference(folder.appending(path: name), bookmark: bookmark, identity: identity))
+      }
       let place = folder.appending(path: "Trip.quickoverlay")
       try ProjectFile(project).package().write(to: place, originalContentsURL: nil)
       let saved = try ProjectFile(FileWrapper(url: place, options: .immediate))
@@ -50,6 +52,10 @@ import Testing
               "files" : [
                 {
                   "id" : "0B0A5C0E-3F39-4A57-9D0A-6B8C3A1D2E4F",
+                  "identity" : {
+                    "fingerprint" : "AQID",
+                    "size" : 4003187712
+                  },
                   "place" : "file:///videos/GX010001.MP4"
                 }
               ],

@@ -20,12 +20,16 @@ import Testing
   /// `OverlayProject`. Each test has its own.
   private let project = OverlayProject()
 
-  /// `video(hasPictures:)` creates a short video with telemetry.
+  /// `video(_:hasPictures:)` creates a short video with telemetry.
   ///
-  /// - Parameter hasPictures: `Bool`. `false` for a file with nothing but telemetry.
+  /// - Parameters:
+  ///   - title: `String`. Written into the file. Videos with other titles are other recordings, but
+  ///     they are equally large if the titles are equally long.
+  ///   - hasPictures: `Bool`. `false` for a file with nothing but telemetry.
   /// - Returns: `[UInt8]`. The whole file.
-  private nonisolated static func video(hasPictures: Bool = true) -> [UInt8] {
+  private nonisolated static func video(_ title: String, hasPictures: Bool = true) -> [UInt8] {
     var video = TestVideo()
+    video.details = .box("udta", .box("name", Array(title.utf8)))
     if hasPictures {
       video.add([[1], [2], [3]], lasting: 1000, as: .pictures(width: 1920, height: 1080))
     }
@@ -39,15 +43,27 @@ import Testing
   /// `write(_:to:)` puts videos into a folder.
   ///
   /// - Parameters:
-  ///   - names: `[String]`. Their paths inside the folder.
+  ///   - paths: `[String]`. Their paths inside the folder. Each video has its name as its title.
   ///   - folder: `URL`. The folder.
   /// - Throws: Errors from Foundation if a file cannot be written.
-  private func write(_ names: [String], to folder: URL) throws {
-    for name in names {
-      let file = folder.appending(path: name)
+  private func write(_ paths: [String], to folder: URL) throws {
+    try write(
+      Dictionary(uniqueKeysWithValues: paths.map { ($0, URL(filePath: $0).lastPathComponent) }),
+      to: folder)
+  }
+
+  /// `write(_:to:)` puts videos into a folder that may have wrong names.
+  ///
+  /// - Parameters:
+  ///   - titles: `[String: String]`. The title of each video, by its path inside the folder.
+  ///   - folder: `URL`. The folder.
+  /// - Throws: Errors from Foundation if a file cannot be written.
+  private func write(_ titles: [String: String], to folder: URL) throws {
+    for (path, title) in titles {
+      let file = folder.appending(path: path)
       try FileManager.default.createDirectory(
         at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try Data(Self.video()).write(to: file)
+      try Data(Self.video(title)).write(to: file)
     }
   }
 
@@ -87,23 +103,23 @@ import Testing
     }
   }
 
-  /// `aVideoIsAddedOnlyOnce()` fails if dropping a folder again adds its old videos again, or if
-  /// nothing at all happens because there is no new one.
+  /// `aVideoIsAddedOnlyOnce()` fails if dropping a folder again adds its old videos again, if a
+  /// copy of a video is added, or if nothing at all happens because there is no new one.
   @Test func aVideoIsAddedOnlyOnce() async throws {
     try await TemporaryFolder.use { folder in
       try write(["a.mp4"], to: folder)
       let media = ProjectMedia(of: project)
       media.add([folder.appending(path: "a.mp4")])
       await finish(media)
-      try write(["b.mp4"], to: folder)
+      try write(["b.mp4": "b.mp4", "b copy.mp4": "b.mp4", "a copy.mp4": "a.mp4"], to: folder)
       media.add([folder])
       await finish(media)
-      #expect(names == ["a.mp4", "b.mp4"] && media.rejected.isEmpty)
-      media.add([folder.appending(path: "b.mp4")])
+      #expect(names == ["a.mp4", "b copy.mp4"] && media.rejected.isEmpty)
+      media.add(["a.mp4", "b.mp4"].map { folder.appending(path: $0) })
       await finish(media)
-      #expect(names == ["a.mp4", "b.mp4"])
-      #expect(media.rejected.map(\.place.lastPathComponent) == ["b.mp4"])
-      #expect(media.rejected.map { $0.error as? MediaError } == [.alreadyAdded])
+      #expect(names == ["a.mp4", "b copy.mp4"])
+      #expect(media.rejected.map(\.place.lastPathComponent) == ["a.mp4", "b.mp4"])
+      #expect(media.rejected.map { $0.error as? MediaError } == [.alreadyAdded, .alreadyAdded])
     }
   }
 
@@ -112,7 +128,7 @@ import Testing
   @Test func rejectedFilesSayWhy() async throws {
     try await TemporaryFolder.use(with: ["b.mp4": "text", "Closed/c.mp4": ""]) { folder in
       try write(["a.mp4"], to: folder)
-      try Data(Self.video(hasPictures: false)).write(to: folder.appending(path: "sound.mp4"))
+      try Data(Self.video("", hasPictures: false)).write(to: folder.appending(path: "sound.mp4"))
       let closed = folder.appending(path: "Closed").path(percentEncoded: false)
       try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: closed)
       defer {
@@ -155,7 +171,7 @@ import Testing
         do { try await Task.sleep(for: .seconds(3600)) } catch { throw .cancelled }
       }
       opened.withLock { $0 += 1 }
-      return MemoryFile(Self.video())
+      return MemoryFile(Self.video(place.lastPathComponent))
     }
     let media = ProjectMedia(of: project, loader: loader)
     let places = ["a.mp4", "b.mp4"].map { URL(filePath: "/videos/\($0)") }
@@ -176,7 +192,7 @@ import Testing
     let isSlow = Mutex(true)
     let loader = VideoLoader { (place) async throws(FileError) in
       while place.lastPathComponent == "z.mp4", isSlow.withLock({ $0 }) { await Task.yield() }
-      return MemoryFile(Self.video())
+      return MemoryFile(Self.video(place.lastPathComponent))
     }
     let media = ProjectMedia(of: project, loader: loader)
     media.add([URL(filePath: "/videos/z.mp4")])
@@ -191,24 +207,28 @@ import Testing
   /// `reopen(_:)` does what closing and opening a project do.
   ///
   /// - Parameter project: `OverlayProject`. The project that is saved.
-  /// - Returns: `(project: OverlayProject, media: ProjectMedia)`. The same project as somebody sees
-  ///   it later. All its videos were tried.
+  /// - Returns: `(project: OverlayProject, media: ProjectMedia, isRelocated: Bool)`. The same
+  ///   project as somebody sees it later. All its videos were tried. The last part tells whether
+  ///   the project should be saved again, because it knows new places.
   private func reopen(
     _ project: OverlayProject
-  ) async -> (project: OverlayProject, media: ProjectMedia) {
+  ) async -> (project: OverlayProject, media: ProjectMedia, isRelocated: Bool) {
     let saved = OverlayProject()
     saved.restore(project.snapshot)
+    var isRelocated = false
+    saved.noteRelocation = { isRelocated = true }
     let media = ProjectMedia(of: saved)
     media.open()
     await finish(media)
-    return (saved, media)
+    return (saved, media, isRelocated)
   }
 
   /// `savedVideosAreOpened()` fails if the videos of a saved project do not come back, although
-  /// some were renamed, or if the user does not see which one is missing.
+  /// some were renamed, if the user does not see what is wrong with the others, or if a wrong video
+  /// is shown.
   ///
-  /// The last video has got the name of another one, which is gone. Both then lead to the same
-  /// file. Finding a file is not a change that the user has made, so there is nothing to undo.
+  /// The last video has got the name of another one, which is gone. Finding a file is not a change
+  /// that the user has made, so there is nothing to undo.
   @Test func savedVideosAreOpened() async throws {
     try await TemporaryFolder.use { folder in
       try write(["a.mp4", "b.mp4", "c.mp4", "d.mp4"], to: folder)
@@ -224,8 +244,10 @@ import Testing
       let files = saved.project.snapshot.clips.flatMap(\.files)
       #expect(files.map(\.place.lastPathComponent) == ["Lunch.mp4", "b.mp4", "c.mp4", "c.mp4"])
       #expect(files.map(\.id) == project.snapshot.clips.flatMap(\.files).map(\.id))
-      #expect(files.map { saved.media.video(for: $0) != nil } == [true, false, true, true])
-      #expect(files.map(saved.media.problem) == [nil, .unreadable(.missing), nil, nil])
+      #expect(files.map { saved.media.video(for: $0) != nil } == [true, false, false, true])
+      let problems = files.map { saved.media.problem(with: $0)?.explanation }
+      let expected = [FileError.missing.explanation, MediaError.otherVideo.explanation]
+      #expect(problems == [nil] + expected + [nil])
       #expect(!saved.project.undoManager.canUndo && saved.media.rejected.isEmpty)
     }
   }
@@ -242,11 +264,12 @@ import Testing
       at: folder.appending(path: old), to: folder.appending(path: new))
   }
 
-  /// `aVideoIsFollowedForever()` fails if a video is found once, but lost with the next move, or if
-  /// it can be added a second time under its new name.
+  /// `aVideoIsFollowedForever()` fails if a video is found once, but lost with the next move, if it
+  /// can be added a second time under its new name, or if a project is saved every time that it is
+  /// opened.
   ///
-  /// Here it is restored from a backup, which makes another file. Then the project is opened once
-  /// while nothing has happened, and the video is renamed later.
+  /// Here the video is restored from a backup, which makes another file. Then the project is opened
+  /// once while nothing has happened, and the video is renamed later.
   @Test func aVideoIsFollowedForever() async throws {
     try await TemporaryFolder.use { folder in
       try write(["a.mp4"], to: folder)
@@ -255,9 +278,11 @@ import Testing
       await finish(media)
       try FileManager.default.removeItem(at: folder.appending(path: "a.mp4"))
       try write(["a.mp4"], to: folder)
-      let second = await reopen(await reopen(project).project)
+      let first = await reopen(project)
+      let second = await reopen(first.project)
       try rename("a.mp4", to: "Lunch.mp4", in: folder)
       let last = await reopen(second.project)
+      #expect([first, second, last].map(\.isRelocated) == [true, false, true])
       let clip = try #require(last.project.snapshot.clips.first)
       #expect(clip.name == "Lunch" && clip.files.allSatisfy { last.media.video(for: $0) != nil })
       last.media.add([folder])
@@ -266,18 +291,202 @@ import Testing
     }
   }
 
+  /// `loseVideos(_:in:)` makes a project whose videos are gone, as if their disk was erased.
+  ///
+  /// - Parameters:
+  ///   - names: `[String]`. The names of the videos, in the order of the alphabet.
+  ///   - folder: `URL`. Where they were for a moment, in the folder "Card".
+  /// - Returns: `(project: OverlayProject, media: ProjectMedia)`. The project after it was opened
+  ///   again.
+  /// - Throws: Errors from Foundation if a file cannot be written or removed.
+  private func loseVideos(
+    _ names: [String], in folder: URL
+  ) async throws -> (project: OverlayProject, media: ProjectMedia) {
+    let card = folder.appending(path: "Card")
+    try write(names, to: card)
+    let media = ProjectMedia(of: project)
+    media.add([card])
+    await finish(media)
+    try FileManager.default.removeItem(at: card)
+    let lost = await reopen(project)
+    #expect(lost.media.missingFiles.count == names.count && !lost.isRelocated)
+    return (lost.project, lost.media)
+  }
+
+  /// `oneFolderBringsBackEverything()` fails if the user must show the place of every missing
+  /// video, if one is not recognised by its new name, or if a wrong one is taken.
+  ///
+  /// The new places stay, also when the user undoes something from before, and later they are found
+  /// again without help.
+  @Test func oneFolderBringsBackEverything() async throws {
+    try await TemporaryFolder.use { folder in
+      let lost = try await loseVideos(["a.mp4", "b long.mp4", "c.mp4"], in: folder)
+      let titles = [
+        "a.mp4": "a.mp4", "Trip/Lunch.mp4": "b long.mp4", "c.mp4": "x.mp4", "new.mp4": "new.mp4",
+      ]
+      try write(titles, to: folder.appending(path: "Disk"))
+      let files = lost.project.snapshot.clips.flatMap(\.files)
+      lost.project.change("Reverse") { $0.clips.reverse() }
+      lost.media.locate(files[2], at: folder.appending(path: "Disk"))
+      await finish(lost.media)
+      lost.project.undoManager.undo()
+      #expect(lost.project.snapshot.clips.map(\.name) == ["a", "Lunch", "c"])
+      #expect(lost.media.closedFiles.map(\.id) == [files[2].id])
+      #expect(lost.media.rejected.isEmpty && !lost.project.undoManager.canUndo)
+      try rename("Disk", to: "Archive", in: folder)
+      let later = await reopen(lost.project)
+      #expect(later.media.closedFiles.map(\.id) == [files[2].id])
+    }
+  }
+
+  /// `earlierVersionsKnowTheNewPlaces()` fails if the user must look for the same videos again
+  /// after going back to an earlier version of the project.
+  @Test func earlierVersionsKnowTheNewPlaces() async throws {
+    try await TemporaryFolder.use { folder in
+      let lost = try await loseVideos(["a.mp4", "b.mp4"], in: folder)
+      let earlier = lost.project.snapshot
+      try write(["a.mp4", "b.mp4"], to: folder.appending(path: "Disk"))
+      lost.media.locate(earlier.clips[1].files[0], at: folder.appending(path: "Disk"))
+      await finish(lost.media)
+      let present = lost.project.snapshot
+      #expect(present != earlier)
+      var count = 0
+      lost.project.noteRelocation = { count += 1 }
+      lost.project.restore(earlier)
+      lost.media.open()
+      #expect(lost.project.snapshot == present && count == 1 && lost.media.progress == nil)
+    }
+  }
+
+  /// `droppedVideosComeBack()` fails if missing videos that are dropped on the window are added a
+  /// second time, or if undoing that loses them again.
+  @Test func droppedVideosComeBack() async throws {
+    try await TemporaryFolder.use { folder in
+      let lost = try await loseVideos(["a.mp4", "b.mp4"], in: folder)
+      try write(["Trip/a.mp4", "b.mp4", "c.mp4"], to: folder.appending(path: "Disk"))
+      lost.media.add([folder.appending(path: "Disk")])
+      await finish(lost.media)
+      #expect(lost.project.snapshot.clips.map(\.name) == ["a", "b", "c"])
+      #expect(lost.project.undoManager.undoActionName == "Add Video")
+      lost.project.undoManager.undo()
+      #expect(lost.project.snapshot.clips.map(\.name) == ["a", "b"])
+      #expect(lost.media.closedFiles.isEmpty && lost.media.rejected.isEmpty)
+    }
+  }
+
+  /// `anotherVideoCanTakeThePlace()` fails if the user cannot use an edited version instead of a
+  /// missing video, or cannot go back.
+  @Test func anotherVideoCanTakeThePlace() async throws {
+    try await TemporaryFolder.use { folder in
+      let lost = try await loseVideos(["a.mp4", "b.mp4"], in: folder)
+      try write(["Edited.mp4"], to: folder)
+      let clips = lost.project.snapshot.clips
+      lost.media.locate(clips[1].files[0], at: folder.appending(path: "Edited.mp4"))
+      await finish(lost.media)
+      #expect(lost.project.snapshot.clips.map(\.name) == ["a", "Edited"])
+      #expect(lost.project.snapshot.clips.map(\.id) == clips.map(\.id))
+      #expect(lost.media.closedFiles == clips[0].files && lost.media.rejected.isEmpty)
+      #expect(lost.project.undoManager.undoActionName == "Replace Video")
+      lost.project.undoManager.undo()
+      #expect(lost.project.snapshot.clips == clips && lost.media.closedFiles.count == 2)
+    }
+  }
+
+  /// `aSearchWithoutResultSaysWhy()` fails if the user looks for a missing video in the wrong
+  /// place, and nothing happens, or if a video is used that only happens to be equally large.
+  ///
+  /// The user is not told about other files in a folder, because they do not matter.
+  @Test func aSearchWithoutResultSaysWhy() async throws {
+    let damaged = ["damaged.mp4": "text", "Disk/other.mp4": "text"]
+    try await TemporaryFolder.use(with: damaged) { folder in
+      let lost = try await loseVideos(["a.mp4"], in: folder)
+      try write(["Disk/x.mp4", "open.mp4"], to: folder)
+      lost.media.add([folder.appending(path: "open.mp4")])
+      await finish(lost.media)
+      let clips = lost.project.snapshot.clips
+      for name in ["Disk", "open.mp4", "damaged.mp4"] {
+        lost.media.locate(clips[0].files[0], at: folder.appending(path: name))
+        await finish(lost.media)
+      }
+      #expect(lost.project.snapshot.clips == clips)
+      let names = lost.media.rejected.map(\.place.lastPathComponent)
+      #expect(names == ["Disk", "open.mp4", "damaged.mp4"])
+      let expected = [
+        MediaError.noMissingVideos.explanation, MediaError.alreadyAdded.explanation,
+        MovieError.notAMovie.explanation,
+      ]
+      #expect(lost.media.rejected.map(\.error.explanation) == expected)
+    }
+  }
+
+  /// `connectedDisksBringVideosBack()` fails if a missing video stays closed although its file is
+  /// there again.
+  @Test func connectedDisksBringVideosBack() async throws {
+    try await TemporaryFolder.use { folder in
+      let lost = try await loseVideos(["a.mp4", "b.mp4"], in: folder)
+      try write(["Card/a.mp4"], to: folder)
+      lost.media.retry()
+      await finish(lost.media)
+      #expect(lost.media.closedFiles.map(\.place.lastPathComponent) == ["b.mp4"])
+    }
+  }
+
+  /// `aCancelledVideoCanBeOpenedLater()` fails if the user cannot see that a video is closed after
+  /// cancelling, if the app opens it anyway, or if it stays closed forever.
+  ///
+  /// Of another video, the user must still learn that it is missing.
+  @Test func aCancelledVideoCanBeOpenedLater() async throws {
+    let isSlow = Mutex(true)
+    let loader = VideoLoader { (place) async throws(FileError) in
+      let name = place.lastPathComponent
+      if name == "missing.mp4" { throw .missing }
+      if name == "slow.mp4", isSlow.withLock({ $0 }) {
+        do { try await Task.sleep(for: .seconds(3600)) } catch { throw .cancelled }
+      }
+      return MemoryFile(Self.video(name))
+    }
+    let files = [try await reference("slow.mp4"), try await reference("missing.mp4")]
+    project.change("Add") { $0.clips = files.map(ProjectClip.init) }
+    let media = ProjectMedia(of: project, loader: loader)
+    media.open()
+    while media.missingFiles.isEmpty { await Task.yield() }
+    #expect(media.problem(with: files[0]) == nil && media.progress != nil)
+    media.cancel()
+    #expect(media.problem(with: files[0]) as? MediaError == .notOpened)
+    #expect(media.missingFiles == [files[1]])
+    isSlow.withLock { $0 = false }
+    media.retry()
+    await finish(media)
+    #expect(media.closedFiles == files)
+    media.open()
+    await finish(media)
+    #expect(media.closedFiles == [files[1]] && media.problem(with: files[0]) == nil)
+  }
+
+  /// `reference(_:)` describes a video that is not on a disk.
+  ///
+  /// - Parameter name: `String`. The name of its file, which is also its title.
+  /// - Returns: `MediaReference`. Without a bookmark.
+  /// - Throws: `MovieError` if the invented video is damaged.
+  private func reference(_ name: String) async throws -> MediaReference {
+    let identity = try await MovieFile(MemoryFile(Self.video(name))).identity
+    return MediaReference(URL(filePath: "/videos/\(name)"), bookmark: nil, identity: identity)
+  }
+
   /// `openVideosStayOpen()` fails if going back to an earlier version of a project reads all videos
-  /// again.
-  @Test func openVideosStayOpen() async {
+  /// again, or if adding a folder does.
+  @Test func openVideosStayOpen() async throws {
     let opened = Mutex<[String]>([])
     let loader = VideoLoader { (place) async throws(FileError) in
       opened.withLock { $0.append(place.lastPathComponent) }
-      return MemoryFile(Self.video())
+      return MemoryFile(Self.video(place.lastPathComponent))
     }
     let media = ProjectMedia(of: project, loader: loader)
-    media.add([URL(filePath: "/videos/a.mp4")])
-    await finish(media)
-    let new = MediaReference(URL(filePath: "/videos/b.mp4"), bookmark: nil)
+    for _ in 0..<2 {
+      media.add([URL(filePath: "/videos/a.mp4")])
+      await finish(media)
+    }
+    let new = try await reference("b.mp4")
     project.change("Add") { $0.clips.append(ProjectClip(new)) }
     media.open()
     await finish(media)

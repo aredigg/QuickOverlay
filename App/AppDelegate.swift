@@ -5,6 +5,7 @@
 import AppKit
 import OverlayFoundation
 import OverlayInterface
+import OverlayModel
 
 /// `AppDelegate` does what concerns the whole app, and not only one project.
 ///
@@ -12,6 +13,18 @@ import OverlayInterface
 ///
 /// macOS tells it when the app starts, and the commands that work without a window end up here.
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
+  /// `connecting` tells when a disk was connected.
+  ///
+  /// `NotificationCenter.ObservationToken?`. macOS tells it only as long as this exists.
+  private var connecting: NotificationCenter.ObservationToken?
+
+  /// `projects` are all open projects.
+  ///
+  /// `[ProjectDocument]`. The oldest one first.
+  private var projects: [ProjectDocument] {
+    NSDocumentController.shared.documents.compactMap { $0 as? ProjectDocument }
+  }
+
   /// `applicationWillFinishLaunching(_:)` prepares the app before the first window opens.
   ///
   /// macOS adds its own commands to the menu bar afterwards, such as those for dictation and full
@@ -21,6 +34,22 @@ import OverlayInterface
   func applicationWillFinishLaunching(_ notification: Notification) {
     OpenFileLimit.raise()
     MenuBar().install(in: NSApplication.shared)
+    connecting = NSWorkspace.shared.notificationCenter.addObserver(
+      of: NSWorkspace.shared, for: .didMountVolume
+    ) { [weak self] _ in self?.retryMissingVideos() }
+  }
+
+  /// `applicationDidBecomeActive(_:)` looks for missing videos again, because the user may have
+  /// put them back in the Finder.
+  ///
+  /// - Parameter notification: `Notification`. Says that the app is in front.
+  func applicationDidBecomeActive(_ notification: Notification) {
+    retryMissingVideos()
+  }
+
+  /// `retryMissingVideos()` opens the videos that are there again, in all projects.
+  private func retryMissingVideos() {
+    for project in projects { project.workspace.media.retry() }
   }
 
   /// `application(_:open:)` adds the videos that were dropped on the symbol of the app, or that
@@ -33,11 +62,9 @@ import OverlayInterface
   ///   - application: `NSApplication`. This app.
   ///   - urls: `[URL]`. Videos, and folders with videos.
   func application(_ application: NSApplication, open urls: [URL]) {
-    let controller = NSDocumentController.shared
-    let projects = controller.documents.compactMap { $0 as? ProjectDocument }
     let project =
       projects.first(where: \.workspace.isUnused)
-      ?? (try? controller.openUntitledDocumentAndDisplay(true)) as? ProjectDocument
+      ?? (try? NSDocumentController.shared.openUntitledDocumentAndDisplay(true)) as? ProjectDocument
     project?.workspace.add(urls)
   }
 

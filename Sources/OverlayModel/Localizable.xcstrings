@@ -169,6 +169,42 @@
         }
       }
     },
+    "noMissingVideosAdvice" : {
+      "comment" : "What to do about “The missing videos are not here.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another folder, or choose the video itself."
+          }
+        }
+      }
+    },
+    "noMissingVideosProblem" : {
+      "comment" : "Problem with a folder. The user has looked for missing videos there.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The missing videos are not here."
+          }
+        }
+      }
+    },
+    "noMissingVideosReason" : {
+      "comment" : "Reason for “The missing videos are not here.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay recognizes them by their content, even if they have other names now."
+          }
+        }
+      }
+    },
     "noPicturesAdvice" : {
       "comment" : "What to do about “This file has no pictures.”",
       "extractionState" : "manual",
@@ -205,6 +241,42 @@
         }
       }
     },
+    "notOpenedAdvice" : {
+      "comment" : "What to do about “The video is not open.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open it when you need it."
+          }
+        }
+      }
+    },
+    "notOpenedProblem" : {
+      "comment" : "Problem with a video in the list. The user has canceled the opening.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video is not open."
+          }
+        }
+      }
+    },
+    "notOpenedReason" : {
+      "comment" : "Reason for “The video is not open.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening it was canceled."
+          }
+        }
+      }
+    },
     "noVideosAdvice" : {
       "comment" : "What to do about “There are no videos here.”",
       "extractionState" : "manual",
@@ -237,6 +309,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "QuickOverlay looks for MP4 and MOV files, also in the folders inside."
+          }
+        }
+      }
+    },
+    "otherVideoAdvice" : {
+      "comment" : "What to do about “There is another video in its place.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locate the right video, or choose this one again to use it instead."
+          }
+        }
+      }
+    },
+    "otherVideoProblem" : {
+      "comment" : "Problem with a video in the list. The camera has used its name again, for example.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is another video in its place."
+          }
+        }
+      }
+    },
+    "otherVideoReason" : {
+      "comment" : "Reason for “There is another video in its place.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file has the same name, but it is not the video that was added to the project."
+          }
+        }
+      }
+    },
+    "replaceVideo" : {
+      "comment" : "What the user did. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace Video"
           }
         }
       }

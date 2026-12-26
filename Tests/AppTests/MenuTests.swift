@@ -48,6 +48,15 @@ import Testing
     #expect(dimmed.map(\.title) == [])
   }
 
+  /// `idleCommandsAreDimmed()` fails if a command can be chosen although macOS knows that there is
+  /// nothing to do.
+  @Test func idleCommandsAreDimmed() throws {
+    let projects = TestProjects()
+    let revert = NSMenuItem()
+    revert.action = #selector(NSDocument.revertToSaved(_:))
+    #expect(try !projects.openNew().validateUserInterfaceItem(revert))
+  }
+
   /// `theUsualKeysAreKnown(_:_:)` fails if keys that people use in every Mac app do nothing here.
   ///
   /// - Parameters:

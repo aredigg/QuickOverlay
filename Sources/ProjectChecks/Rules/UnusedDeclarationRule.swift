@@ -67,7 +67,8 @@ struct UnusedDeclarationRule: ProjectRule {
     "CustomTestStringConvertible": ["testDescription"], "Hashable": ["hash"],
     "LocalizedError": ["errorDescription", "failureReason", "recoverySuggestion"],
     "NSApplicationDelegate": [
-      "applicationSupportsSecureRestorableState", "applicationWillFinishLaunching",
+      "applicationDidBecomeActive", "applicationSupportsSecureRestorableState",
+      "applicationWillFinishLaunching",
     ],
     "NSDraggingInfo": [
       "animatesToDestination", "draggedImage", "draggedImageLocation", "draggingDestinationWindow",

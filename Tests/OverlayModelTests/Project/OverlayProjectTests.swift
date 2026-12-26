@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import MovieContainer
 import Observation
 import OverlayModel
 import Synchronization
@@ -15,7 +16,9 @@ import Testing
   /// - Parameter name: `String`. The name of its file.
   /// - Returns: `ProjectClip`. With one file, which does not exist.
   private func clip(_ name: String) -> ProjectClip {
-    ProjectClip(MediaReference(URL(filePath: "/videos/\(name)"), bookmark: nil))
+    let identity = MovieIdentity(size: 1, fingerprint: Data())
+    return ProjectClip(
+      MediaReference(URL(filePath: "/videos/\(name)"), bookmark: nil, identity: identity))
   }
 
   /// `everyChangeCanBeUndone()` fails if undoing or redoing loses something, if two changes can

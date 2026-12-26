@@ -157,15 +157,16 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
-| `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of |
+| `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of: where it is, and how to recognise it |
 | `ProjectMedia` | Observable class on the main actor | Opens the videos of a project in the background, keeps them open, and tells how far it is |
-| `MediaError`, `RejectedFile` | Values | Why something that was chosen is not added, and which file it is |
+| `MediaError`, `RejectedFile` | Values | Why a video is not used although its file is fine, and which file it is |
 | `ProjectFile`, `ProjectFileError` | Values | A project in the form in which it is saved, and why one cannot be opened |
 | `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
 | `MovieTrack`, `MovieSample` | Values | One track, such as pictures or telemetry, and one piece of it: where it is in the file, and when it is valid |
 | `TrackSegment` | Value | A part of a track, and when it is shown in the video |
 | `PictureFormat`, `FrameRate` | Values | The size that a video has on the screen, and exactly how many pictures it has in a second |
 | `MovieDetails` | Value | When, where and with which camera a video was recorded, as far as its file tells |
+| `MovieIdentity` | Value | Tells a video from all others, wherever its file is and whatever its name is |
 | `Box`, `OuterBox` | Values | One block of a video file: held in memory, or only its place in the file |
 | `GoProCollector` | Protocol | Understands one kind of GoPro stream, and turns it into measurements |
 | `GoProRecording`, `GoProStream` | Values | Every sensor in a video from a GoPro. Values are read only when they are needed. |
@@ -855,11 +856,20 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - There are five ways: the menu, the button in the window, dropping files and folders anywhere on the window, dropping them on the symbol of the app in the Dock, and "Open With" in the Finder. The last two start a new project, unless one is still empty.
 - Folders are searched with everything inside. Hidden files, and the content of apps, projects and photo libraries, are left out. A file that the user has chosen directly is always tried, whatever its name is.
 - Videos are sorted by name, as in the Finder. The order does not depend on how they were selected.
-- A project has each video only once. If a folder is dropped again, only its new videos are added.
+- A project has each video only once. If a folder is dropped again, only its new videos are added. Copies are recognised too, also under another name.
 - All videos are added in one step, which can be undone. If the user cancels, none is added.
 - Files that cannot be used do not stop the others. The app lists them with the reason, and files with the same fault share one message.
 - **A video is never a document of the app.** macOS would otherwise save the project into it.
 - The right to read a file is given back as soon as nothing uses the file any more. macOS gives an app only a limited number of such rights.
+
+### 16.11 Missing videos
+
+- A video that cannot be opened stays in the list, with a warning, the reason, and the button "Locate…". The File menu has the same command. The panel with files names the video, and begins where it was.
+- **The user shows a place only once.** If it is a folder, all missing videos are looked for in it and in all folders inside, also under other names. Only files that are exactly as large as a missing video are opened.
+- If the user shows another video, such as an edited version, it takes the place of the missing one. This can be undone.
+- Missing videos that are dropped on the window come back to their old place in the list. They are not added again.
+- **Everything is tried again when a disk is connected, and when the user returns to the app.** With a real disk image, the video was open 9 ms after the disk was there.
+- If the user cancels while a project is being opened, the remaining videos say that they are not open, and have the button "Open".
 
 ---
 
@@ -868,8 +878,10 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - A project is a document with the ending `.quickoverlay`. It holds the layout, settings and imported pictures. It does not hold the videos.
 - For the user, a project is one file. In fact it is a folder with the text `Project.json`, so that pictures can lie beside it. The text is always the same for the same project, and people can read it.
 - The text states the version of its format. If a later version of the app has saved the project, the message says that an update is needed. A damaged project gives another message, and is never opened as an empty one.
-- Videos are found again by saved permission, by relative location, and by size, date and recording identifier. If a file is missing, the user can point to it.
+- **Videos are recognised by their content**, because cameras use the same names again and again. The project has the size of each file, and a fingerprint (SHA-256) of its index. The index holds the time of the recording and the size of every single picture, so two recordings never have the same one, but all copies do. It is read anyway when a video is opened. The fingerprint takes 0.3 ms for an index of 1 MB, and 13 ms for one of 40 MB.
+- A video is looked for with a saved permission first, and then at its old place. A file that has the right name but another content is never shown instead. macOS lets the app see only what the user has chosen, so it cannot search other folders by itself. [Section 16.11](#1611-missing-videos) describes how the user helps.
 - **The saved permission is a bookmark of macOS**, with less than a kilobyte for each video. It allows reading, but not writing, and works only for this app on this Mac. macOS looks at the old place first, and then for the file itself, whatever its name is now. A bookmark is made again when the file was moved, or replaced by a copy. Otherwise, the next move would not be noticed.
+- New places are saved without asking the user, and undoing something does not bring back the old ones. Going back to an earlier version of the project does not either.
 - A project contains the full path of its videos, and thus often the name of the user. Templates do not.
 - **The project is saved without being asked**, about 15 seconds after a change and when the app ends, even if it has no name yet. Earlier versions can be restored through macOS.
 - It is written in the background, so that a slow disk does not hold up the window. It is read on the main thread, which takes 0.4 ms for 40 videos and 5 ms for 1,000. AppKit could also create documents on another thread, but Swift 6.4 then stops the app.

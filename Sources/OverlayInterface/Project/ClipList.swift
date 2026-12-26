@@ -27,11 +27,6 @@ struct ClipList: View {
   ///
   /// `some View`. Can be scrolled.
   var body: some View {
-    let media = workspace.media
-    List(workspace.project.snapshot.clips) { clip in
-      ClipRow(
-        name: clip.name, videos: clip.files.compactMap(media.video),
-        problem: clip.files.lazy.compactMap(media.problem).first)
-    }
+    List(workspace.project.snapshot.clips) { ClipRow($0, in: workspace) }
   }
 }

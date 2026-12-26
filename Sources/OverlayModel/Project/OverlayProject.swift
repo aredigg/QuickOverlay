@@ -23,6 +23,16 @@ import Synchronization
   /// `UndoManager`. The window and its document use it too.
   @ObservationIgnored public private(set) lazy var undoManager = UndoManager()
 
+  /// `noteRelocation` is told when files were found at another place.
+  ///
+  /// `() -> Void`. The new places should be saved, although the user has not changed anything.
+  @ObservationIgnored public var noteRelocation: () -> Void = {}
+
+  /// `relocated` are the files that were found at another place.
+  ///
+  /// `[MediaReference.ID: MediaReference]`. States from before do not know them.
+  @ObservationIgnored private var relocated: [MediaReference.ID: MediaReference] = [:]
+
   /// `snapshot` is the current state.
   ///
   /// `ProjectSnapshot`. Everything that is saved. It can be read on any thread.
@@ -43,13 +53,20 @@ import Synchronization
     withMutation(keyPath: \.snapshot) { state.withLock { $0 = snapshot } }
   }
 
-  /// `relocate(_:)` notes where files are now.
+  /// `relocate(_:)` notes where files are now, which cannot be undone.
   ///
-  /// - Parameter files: `[MediaReference]`. Files of the project that were looked for.
-  func relocate(_ files: [MediaReference]) {
+  /// The project may be an earlier version that was restored. It then gets the places that were
+  /// noted before, too.
+  ///
+  /// - Parameter files: `[MediaReference]`. Each one takes the place of the one with the same
+  ///   identifier.
+  func relocate(_ files: [MediaReference] = []) {
+    for file in files { relocated[file.id] = file }
     var next = snapshot
-    next.relocate(files)
+    next.replace(relocated)
+    guard next != snapshot else { return }
     restore(next)
+    noteRelocation()
   }
 
   /// `change(_:_:)` changes the project.
@@ -79,6 +96,8 @@ import Synchronization
   ///   - name: `LocalizedStringResource`. What the user did.
   private func replace(with next: ProjectSnapshot, _ name: LocalizedStringResource) {
     let previous = snapshot
+    var next = next
+    next.replace(relocated)
     let groupsByEvent = undoManager.groupsByEvent
     undoManager.groupsByEvent = false
     undoManager.beginUndoGrouping()

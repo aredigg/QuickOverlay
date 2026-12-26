@@ -49,6 +49,11 @@ public struct MovieFile: Sendable {
   /// `MovieDetails`. As far as the file tells.
   public let details: MovieDetails
 
+  /// `identity` tells this video from all others.
+  ///
+  /// `MovieIdentity`. A copy of the file has the same one.
+  public let identity: MovieIdentity
+
   /// `problems` holds what was wrong, although the file can be used.
   ///
   /// `[FileError]`. Empty for a file without faults.
@@ -73,6 +78,7 @@ public struct MovieFile: Sendable {
     self.index = index.boxes
     tracks = index.tracks
     details = MovieDetails(index.boxes)
+    identity = index.identity
     problems = [outline.problem].compactMap(\.self) + index.problems
     outerBoxes = outline.boxes
   }

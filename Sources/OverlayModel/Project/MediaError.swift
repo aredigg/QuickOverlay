@@ -5,12 +5,12 @@
 import Foundation
 public import OverlayFoundation
 
-/// `MediaError` tells why something that the user has chosen does not become a part of the project,
-/// although the file itself is fine.
+/// `MediaError` tells why a video is not used, although the file itself is fine.
 ///
 /// ## Purpose
 ///
-/// Something must happen when files are dropped on the app. If it cannot use them, it says why.
+/// Something must happen when files are dropped on the app, or when a project is opened. If a video
+/// does not appear, the app says why.
 public enum MediaError: ExplainedError, Equatable {
   /// `noVideos` means that there is no video in a folder.
   case noVideos
@@ -23,6 +23,15 @@ public enum MediaError: ExplainedError, Equatable {
 
   /// `alreadyAdded` means that the project has this video already.
   case alreadyAdded
+
+  /// `otherVideo` means that a file has the name of a video in the project, but is another one.
+  case otherVideo
+
+  /// `notOpened` means that the user has cancelled the opening of a video in the project.
+  case notOpened
+
+  /// `noMissingVideos` means that a folder has none of the videos that the project misses.
+  case noMissingVideos
 
   /// `explanation` is the message for the user.
   ///
@@ -41,6 +50,16 @@ public enum MediaError: ExplainedError, Equatable {
     case .alreadyAdded:
       ErrorExplanation(
         problem: .alreadyAddedProblem, reason: .alreadyAddedReason, advice: .alreadyAddedAdvice)
+    case .otherVideo:
+      ErrorExplanation(
+        problem: .otherVideoProblem, reason: .otherVideoReason, advice: .otherVideoAdvice)
+    case .notOpened:
+      ErrorExplanation(
+        problem: .notOpenedProblem, reason: .notOpenedReason, advice: .notOpenedAdvice)
+    case .noMissingVideos:
+      ErrorExplanation(
+        problem: .noMissingVideosProblem, reason: .noMissingVideosReason,
+        advice: .noMissingVideosAdvice)
     }
   }
 }

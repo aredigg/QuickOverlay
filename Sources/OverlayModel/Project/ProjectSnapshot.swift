@@ -17,15 +17,21 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
   /// `init()` creates an empty project.
   public init() {}
 
-  /// `relocate(_:)` notes where files are now.
+  /// `files` are the files of all recordings.
   ///
-  /// - Parameter files: `[MediaReference]`. Each one replaces the one that stands for the same
-  ///   file.
-  mutating func relocate(_ files: [MediaReference]) {
-    let known = Dictionary(files.map { ($0.id, $0) }) { $1 }
+  /// `[MediaReference]`. In the order in which they are played.
+  var files: [MediaReference] { clips.flatMap(\.files) }
+
+  /// `replace(_:)` exchanges files.
+  ///
+  /// Everything else about the recordings stays as it is.
+  ///
+  /// - Parameter files: `[MediaReference.ID: MediaReference]`. The new files, by the ones that they
+  ///   replace.
+  mutating func replace(_ files: [MediaReference.ID: MediaReference]) {
     clips = clips.map { clip in
       var clip = clip
-      clip.files = clip.files.map { known[$0.id] ?? $0 }
+      clip.files = clip.files.map { files[$0.id] ?? $0 }
       return clip
     }
   }

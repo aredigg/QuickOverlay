@@ -40,6 +40,20 @@ import Testing
     #expect(throws: FileError.damaged(position: 1009)) { try part.number(at: 3, as: UInt8.self) }
   }
 
+  /// `everyContentHasItsOwnFingerprint()` fails if a part of a file has another fingerprint than
+  /// the same bytes at another place, or if a changed byte is not noticed.
+  ///
+  /// The first value is the example in the definition of SHA-256. Other versions of the app must
+  /// calculate the same ones, because they are saved in projects.
+  @Test func everyContentHasItsOwnFingerprint() throws {
+    let text = ByteView(Array("--abc--".utf8), position: 5)
+    let digits = try text.part(at: 2, count: 3).fingerprint.map { String($0, radix: 16) }
+    #expect(digits.prefix(4) == ["ba", "78", "16", "bf"] && digits.count == 32)
+    #expect(try text.part(at: 2, count: 3).fingerprint == ByteView(Array("abc".utf8)).fingerprint)
+    #expect(try text.part(at: 2, count: 3).fingerprint != text.part(at: 2, count: 4).fingerprint)
+    #expect(ByteView(Array("abd".utf8)).fingerprint != ByteView(Array("abc".utf8)).fingerprint)
+  }
+
   /// `placesOutsideAreRefused(_:)` fails if anything outside can be read, although it is still in
   /// memory, or if an extreme length crashes the app.
   ///

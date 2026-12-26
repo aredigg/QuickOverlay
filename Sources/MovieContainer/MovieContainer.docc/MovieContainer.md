@@ -13,6 +13,7 @@ This module finds tracks, samples, timing, timecode and file details, and it can
 | When something is shown | ``TrackSegment``, ``TrackTime`` |
 | Size and frame rate | ``PictureFormat`` |
 | Date, camera and place | ``MovieDetails`` |
+| Telling videos apart | ``MovieIdentity`` |
 | Everything else in the file | ``OuterBox``, ``Box`` |
 
 **May import:** OverlayFoundation.

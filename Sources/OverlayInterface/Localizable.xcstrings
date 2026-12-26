@@ -49,8 +49,8 @@
         }
       }
     },
-    "itemsNotAdded" : {
-      "comment" : "Title of a list with files and folders that cannot be used.",
+    "itemsNotUsed" : {
+      "comment" : "Title of a list with files and folders that the user has chosen, but that do not help.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -59,16 +59,40 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$(count)lld item was not added"
+                  "value" : "%1$(count)lld item was not used"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$(count)lld items were not added"
+                  "value" : "%1$(count)lld items were not used"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "locate" : {
+      "comment" : "Button next to a missing video. It lets the user show where the video is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locate…"
+          }
+        }
+      }
+    },
+    "locateVideo" : {
+      "comment" : "Shown above the files, while the user is looking for a missing video, such as “GX010123.MP4”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose “%1$(name)@”, or a folder with all missing videos."
           }
         }
       }
@@ -117,6 +141,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "open" : {
+      "comment" : "Button next to a video whose opening was canceled.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
           }
         }
       }

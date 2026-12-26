@@ -126,6 +126,13 @@ let package = Package(
       swiftSettings: strict
     ),
     .testTarget(
+      name: "OverlayInterfaceTests",
+      dependencies: [
+        "OverlayFoundation", "MovieContainer", "OverlayModel", "OverlayInterface", "TestSupport",
+      ],
+      swiftSettings: strict
+    ),
+    .testTarget(
       name: "PictureTests",
       dependencies: ["OverlayFoundation", "OverlayModel", "OverlayRendering", "TestSupport"],
       resources: [.copy("References")],

@@ -40,16 +40,18 @@ public struct ProjectView: View {
       .dropDestination(for: URL.self) { places, _ in workspace.add(places) }
       .onDropSessionUpdated { isReceiving = [.entering, .active].contains($0.phase) }
       .toolbar {
-        Button(.addVideos, systemImage: "plus") { workspace.isChoosingVideos = true }
+        Button(.addVideos, systemImage: "plus") { workspace.chooseVideos() }
       }
       .fileImporter(
         isPresented: $workspace.isChoosingVideos,
-        allowedContentTypes: ProjectMedia.kinds + [.folder], allowsMultipleSelection: true
+        allowedContentTypes: ProjectMedia.kinds + [.folder],
+        allowsMultipleSelection: workspace.wanted == nil
       ) { result in
-        if let places = try? result.get() { workspace.add(places) }
+        if let places = try? result.get() { workspace.use(places) }
       }
-      .fileDialogMessage(.chooseVideos)
-      .fileDialogConfirmationLabel(.add)
+      .fileDialogMessage(message)
+      .fileDialogConfirmationLabel(workspace.wanted == nil ? Text(.add) : nil)
+      .fileDialogDefaultDirectory(workspace.wanted?.place.deletingLastPathComponent())
       .sheet(isPresented: isExplaining) {
         RejectedFilesView(workspace.media.rejected)
       }
@@ -61,7 +63,7 @@ public struct ProjectView: View {
   @ViewBuilder private var content: some View {
     let isOpening = workspace.media.progress != nil
     if workspace.project.snapshot.clips.isEmpty {
-      NoVideoView { workspace.isChoosingVideos = true }
+      NoVideoView { workspace.chooseVideos() }
         .opacity(isOpening ? 0 : 1)
         .animation(.default.delay(isOpening ? 0.5 : 0), value: isOpening)
     } else {
@@ -69,7 +71,15 @@ public struct ProjectView: View {
     }
   }
 
-  /// `isExplaining` tells whether there are files that could not be added.
+  /// `message` tells what to choose in the panel with files.
+  ///
+  /// `Text`. Names the missing video, if the user looks for one.
+  private var message: Text {
+    guard let wanted = workspace.wanted else { return Text(.chooseVideos) }
+    return Text(.locateVideo(name: wanted.place.lastPathComponent))
+  }
+
+  /// `isExplaining` tells whether there are files that could not be used.
   ///
   /// `Binding<Bool>`. When the message is closed, the files are forgotten.
   private var isExplaining: Binding<Bool> {

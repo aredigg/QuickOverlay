@@ -24,6 +24,11 @@ public struct FileSearch: Sendable {
     /// order does not depend on how the files were chosen.
     public let files: [URL]
 
+    /// `chosen` are those files that the user has pointed to.
+    ///
+    /// `Set<URL>`. All others were found in folders.
+    public let chosen: Set<URL>
+
     /// `problems` tells which folders could not be read.
     ///
     /// `[URL: FileError]`. The reason by the place of the folder. Empty if all went well.
@@ -43,33 +48,39 @@ public struct FileSearch: Sendable {
     self.kinds = kinds
   }
 
-  /// `files(in:)` looks through folders, and through all folders inside of them.
+  /// `files(in:ofSizes:)` looks through folders, and through all folders inside of them.
   ///
   /// Hidden files are left out, and so is everything inside of apps, projects and photo libraries.
   /// If the task is cancelled, this ends soon.
   ///
-  /// - Parameter places: `[URL]`. Files and folders. Files are always among the findings, whatever
-  ///   they are, so that opening them can tell what is wrong.
+  /// - Parameters:
+  ///   - places: `[URL]`. Files and folders. Files are always among the findings, whatever they
+  ///     are, so that opening them can tell what is wrong.
+  ///   - sizes: `Set<Int>?`. Only files in folders that have one of these lengths in bytes are
+  ///     found. All of them if it is left out.
   /// - Returns: `Findings`. What there is.
-  public func files(in places: [URL]) async -> Findings {
-    await WaitingThreads(count: 1).run { search(places) }
+  public func files(in places: [URL], ofSizes sizes: Set<Int>? = nil) async -> Findings {
+    await WaitingThreads(count: 1).run { search(places, sizes) }
   }
 
-  /// `search(_:)` looks through folders, and waits until the disk has answered.
+  /// `search(_:_:)` looks through folders, and waits until the disk has answered.
   ///
-  /// - Parameter places: `[URL]`. Files and folders.
+  /// - Parameters:
+  ///   - places: `[URL]`. Files and folders.
+  ///   - sizes: `Set<Int>?`. The lengths that files in folders can have. `nil` for any length.
   /// - Returns: `Findings`. What there is.
-  private func search(_ places: [URL]) -> Findings {
+  private func search(_ places: [URL], _ sizes: Set<Int>?) -> Findings {
+    var chosen: Set<URL> = []
     var found: Set<URL> = []
     var problems: [URL: FileError] = [:]
     var endings: [String: Bool] = [:]
     for place in places.map(Self.realPlace) {
       guard Self.isFolder(place) else {
-        found.insert(place)
+        chosen.insert(place)
         continue
       }
       let content = FileManager.default.enumerator(
-        at: place, includingPropertiesForKeys: [.isRegularFileKey],
+        at: place, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
         options: [.skipsHiddenFiles, .skipsPackageDescendants]
       ) { folder, error in
         problems[folder] = FileError(error)
@@ -79,10 +90,10 @@ public struct FileSearch: Sendable {
         let ending = file.pathExtension
         let isWanted = endings[ending] ?? isWanted(ending)
         endings[ending] = isWanted
-        if isWanted, Self.isFile(file) { found.insert(file) }
+        if isWanted, Self.isFile(file, ofSizes: sizes) { found.insert(file) }
       }
     }
-    return Findings(files: Self.sorted(found), problems: problems)
+    return Findings(files: Self.sorted(found.union(chosen)), chosen: chosen, problems: problems)
   }
 
   /// `isWanted(_:)` tells whether files with an ending are looked for.
@@ -113,12 +124,17 @@ public struct FileSearch: Sendable {
     return details?.isDirectory == true && details?.isPackage != true
   }
 
-  /// `isFile(_:)` tells whether something is a file of its own.
+  /// `isFile(_:ofSizes:)` tells whether something is a file of its own.
   ///
-  /// - Parameter place: `URL`. Where it is.
+  /// - Parameters:
+  ///   - place: `URL`. Where it is.
+  ///   - sizes: `Set<Int>?`. The lengths that it can have. `nil` for any length.
   /// - Returns: `Bool`. `false` for folders, and for links to files at other places.
-  private static func isFile(_ place: URL) -> Bool {
-    (try? place.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+  private static func isFile(_ place: URL, ofSizes sizes: Set<Int>?) -> Bool {
+    let details = try? place.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+    guard details?.isRegularFile == true else { return false }
+    guard let sizes else { return true }
+    return details?.fileSize.map(sizes.contains) == true
   }
 
   /// `sorted(_:)` puts files in the order that people expect.

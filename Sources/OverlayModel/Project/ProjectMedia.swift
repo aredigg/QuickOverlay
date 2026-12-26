@@ -3,9 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 public import Foundation
-public import MovieContainer
+import MovieContainer
 public import Observation
-import OverlayFoundation
+public import OverlayFoundation
 public import Telemetry
 public import UniformTypeIdentifiers
 
@@ -16,21 +16,42 @@ public import UniformTypeIdentifiers
 /// The project only knows where its videos are. This opens them in the background, keeps them open,
 /// and tells how far it is, so that the interface never waits for a disk.
 @Observable @MainActor public final class ProjectMedia {
-  /// `OpenFile` is a video that is open.
+  /// `FileState` is what has come out of a file of the project.
   ///
   /// ## Purpose
   ///
-  /// The right to read a file must last as long as the file is used.
-  private struct OpenFile {
+  /// The user must learn why a video cannot be used. The right to read a file must last as long as
+  /// the file is used.
+  private enum FileState {
+    /// `open(video:access:)` means that the video can be used.
+    ///
+    /// - Parameters:
+    ///   - video: `RecordedVideo`. The video with its telemetry.
+    ///   - access: `[FileAccess]`. The rights that were needed to open it. They last as long as
+    ///     this exists.
+    case open(video: RecordedVideo, access: [FileAccess])
+
+    /// `closed(_:)` means that the video cannot be used.
+    ///
+    /// `any ExplainedError`. The reason.
+    case closed(any ExplainedError)
+  }
+
+  /// `Arrival` is a video that was opened because the user has pointed to it, or to its folder.
+  ///
+  /// ## Purpose
+  ///
+  /// It may be new, or a missing one, or one that the project has already.
+  private struct Arrival {
+    /// `file` says where the video is.
+    ///
+    /// `MediaReference`. As if it were new in the project.
+    let file: MediaReference
+
     /// `video` is the content.
     ///
     /// `RecordedVideo`. With its telemetry.
     let video: RecordedVideo
-
-    /// `access` are the rights that were needed to open it.
-    ///
-    /// `[FileAccess]`. For everything that was chosen together with this file.
-    let access: [FileAccess]
   }
 
   /// `kinds` are the kinds of videos that can be opened.
@@ -50,9 +71,9 @@ public import UniformTypeIdentifiers
 
   /// `files` are the files that were opened, and those that could not be.
   ///
-  /// `[MediaReference.ID: Result<OpenFile, MovieError>]`. Also those that are not a part of the
-  /// project any more, because that can be undone.
-  private var files: [MediaReference.ID: Result<OpenFile, MovieError>] = [:]
+  /// `[MediaReference.ID: FileState]`. Also those that are not a part of the project any more,
+  /// because that can be undone.
+  private var files: [MediaReference.ID: FileState] = [:]
 
   /// `project` is the project that gets the videos.
   ///
@@ -90,66 +111,86 @@ public import UniformTypeIdentifiers
     work?.cancel()
   }
 
+  /// `closedFiles` are the files of the project that cannot be used at the moment.
+  ///
+  /// `[MediaReference]`. Those that are missing or damaged, and those that nobody has tried yet.
+  public var closedFiles: [MediaReference] {
+    project.snapshot.files.filter { video(for: $0) == nil }
+  }
+
+  /// `missingFiles` are the files of the project that could not be opened.
+  ///
+  /// `[MediaReference]`. In the order of the project. Without those that the user did not want to
+  /// open.
+  public var missingFiles: [MediaReference] {
+    closedFiles.filter { file in
+      problem(with: file).map { $0 as? MediaError != .notOpened } == true
+    }
+  }
+
+  /// `openPlaces` are the places of the videos that can be used.
+  ///
+  /// `Set<URL>`. The real ones, without links.
+  private var openPlaces: Set<URL> {
+    Set(project.snapshot.files.filter { video(for: $0) != nil }.map(\.place))
+  }
+
   /// `video(for:)` gives the content of a file.
   ///
   /// - Parameter file: `MediaReference`. A file of the project.
   /// - Returns: `RecordedVideo?`. `nil` if it is not open.
   public func video(for file: MediaReference) -> RecordedVideo? {
-    try? files[file.id]?.get().video
+    guard case .open(let video, _) = files[file.id] else { return nil }
+    return video
   }
 
   /// `problem(with:)` tells why a file is not open.
   ///
   /// - Parameter file: `MediaReference`. A file of the project.
-  /// - Returns: `MovieError?`. `nil` if it is open, or if nobody has tried yet.
-  public func problem(with file: MediaReference) -> MovieError? {
-    guard case .failure(let error) = files[file.id] else { return nil }
+  /// - Returns: `(any ExplainedError)?`. `nil` if it is open, or if nobody has tried yet.
+  public func problem(with file: MediaReference) -> (any ExplainedError)? {
+    guard case .closed(let error) = files[file.id] else { return nil }
     return error
   }
 
   /// `open()` opens the videos of the project that are not open yet.
   ///
-  /// Each one can be used as soon as it is ready. A file that was moved is found again.
+  /// Each one can be used as soon as it is ready. A file that was moved is found again. Call this
+  /// after a project was opened, and after an earlier version of it was restored.
   public func open() {
-    let closed = project.snapshot.clips.flatMap(\.files).filter { video(for: $0) == nil }
-    guard !closed.isEmpty else { return }
-    enqueue { [weak self, loader] progress in
-      let found = await Self.find(closed)
-      self?.project.relocate(found.map(\.file))
-      let files = Dictionary(grouping: found, by: \.file.place)
-      await loader.load(Array(files.keys), progress: progress) { loaded in
-        for (file, access) in files[loaded.place] ?? [] {
-          self?.files[file.id] = loaded.result.map { video in
-            OpenFile(video: video, access: access.map { [$0] } ?? [])
-          }
-        }
-      }
-    }
+    project.relocate()
+    open(closedFiles)
+  }
+
+  /// `retry()` tries the missing videos again.
+  ///
+  /// The user may have connected a disk, or put a file back.
+  public func retry() {
+    open(missingFiles)
   }
 
   /// `add(_:)` opens videos, and then puts them at the end of the project.
   ///
   /// They are sorted by name, and all of them can be removed again in one step. Videos that the
-  /// project already has are not added again. If something is being opened already, this waits
-  /// until that is done.
+  /// project already has are not added again, but missing ones come back. If something is being
+  /// opened already, this waits until that is done.
   ///
   /// - Parameter places: `[URL]`. Files, and folders in which to look for videos.
   public func add(_ places: [URL]) {
-    let access = places.map { FileAccess(to: $0) }
-    enqueue { [weak self, loader] progress in
-      let findings = await FileSearch(Self.kinds).files(in: places)
-      guard let known = self?.places else { return }
-      var results: [URL: Result<RecordedVideo, MovieError>] = [:]
-      var bookmarks: [URL: FileBookmark] = [:]
-      await loader.load(
-        findings.files.filter { !known.contains($0) }, progress: progress
-      ) { loaded in
-        results[loaded.place] = loaded.result
-        bookmarks[loaded.place] = await FileBookmark(loaded.place)
-      }
-      guard !Task.isCancelled else { return }
-      self?.finish(findings, results, bookmarks, chosen: places, access: access)
-    }
+    open(places, for: nil)
+  }
+
+  /// `locate(_:at:)` looks for missing videos at a place that the user has chosen.
+  ///
+  /// All missing videos are looked for, so that the user has to show a folder only once. They are
+  /// recognized by their content. If the user has chosen another video, it takes the place of the
+  /// missing one, and this can be undone.
+  ///
+  /// - Parameters:
+  ///   - file: `MediaReference`. The video that the user misses.
+  ///   - place: `URL`. A file, or a folder in which to look.
+  public func locate(_ file: MediaReference, at place: URL) {
+    open([place], for: file)
   }
 
   /// `cancel()` stops opening files.
@@ -157,27 +198,91 @@ public import UniformTypeIdentifiers
   /// Nothing is added then, not even the videos that are open already.
   public func cancel() {
     work?.cancel()
+    for file in closedFiles where files[file.id] == nil {
+      files[file.id] = .closed(MediaError.notOpened)
+    }
     endTurn(turn)
   }
 
-  /// `places` are the places of all videos in the project.
+  /// `open(_:)` opens files that belong to the project.
   ///
-  /// `Set<URL>`. The real ones, without links.
-  private var places: Set<URL> {
-    Set(project.snapshot.clips.flatMap(\.files).map(\.place))
+  /// - Parameter closed: `[MediaReference]`. The files. Nothing happens if there are none.
+  private func open(_ closed: [MediaReference]) {
+    guard !closed.isEmpty else { return }
+    enqueue { [weak self, loader] progress in
+      let found = await Self.find(closed)
+      let files = Dictionary(grouping: zip(closed, found)) { $1?.place ?? $0.place }
+      await loader.load(Array(files.keys), progress: progress) { loaded in
+        for (file, found) in files[loaded.place] ?? [] {
+          await self?.settle(file, found, loaded.result)
+        }
+      }
+    }
   }
 
   /// `find(_:)` looks for files, and does not hold up the interface meanwhile.
   ///
   /// - Parameter files: `[MediaReference]`. Files of a project that was saved.
-  /// - Returns: `[(file: MediaReference, access: FileAccess?)]`. The same files with their present
-  ///   places, and the rights to read them.
+  /// - Returns: `[FileBookmark.FoundFile?]`. Where each file is, and the right to read it. `nil`
+  ///   for those that macOS does not find.
   @concurrent private nonisolated static func find(
     _ files: [MediaReference]
-  ) async -> [(file: MediaReference, access: FileAccess?)] {
-    var found: [(file: MediaReference, access: FileAccess?)] = []
-    for file in files { found.append(await file.find()) }
+  ) async -> [FileBookmark.FoundFile?] {
+    var found: [FileBookmark.FoundFile?] = []
+    for file in files { found.append(await file.bookmark?.find()) }
     return found
+  }
+
+  /// `settle(_:_:_:)` notes what has come out of a file that belongs to the project.
+  ///
+  /// - Parameters:
+  ///   - file: `MediaReference`. The file.
+  ///   - found: `FileBookmark.FoundFile?`. Where macOS has found it. `nil` if it was looked for at
+  ///     the old place.
+  ///   - result: `Result<RecordedVideo, MovieError>`. What there is.
+  private func settle(
+    _ file: MediaReference, _ found: FileBookmark.FoundFile?,
+    _ result: Result<RecordedVideo, MovieError>
+  ) async {
+    switch result {
+    case .success(let video) where video.movie.identity == file.identity:
+      files[file.id] = .open(video: video, access: found.map { [$0.access] } ?? [])
+      if let found, found.isOutdated {
+        project.relocate([
+          file.moved(to: found.place, bookmark: await FileBookmark(found.place))
+        ])
+      }
+    case .success: files[file.id] = .closed(MediaError.otherVideo)
+    case .failure(let error): files[file.id] = .closed(error)
+    }
+  }
+
+  /// `open(_:for:)` opens what the user has pointed to.
+  ///
+  /// - Parameters:
+  ///   - places: `[URL]`. Files, and folders in which to look for videos.
+  ///   - wanted: `MediaReference?`. The missing video that the user looks for. Only missing ones
+  ///     are then taken from folders. `nil` if the user wants to add videos.
+  private func open(_ places: [URL], for wanted: MediaReference?) {
+    let access = places.map { FileAccess(to: $0) }
+    enqueue { [weak self, loader] progress in
+      guard let closed = self?.closedFiles, let known = self?.openPlaces else { return }
+      let sizes = wanted.map { _ in Set(closed.map(\.identity.size)) }
+      let findings = await FileSearch(Self.kinds).files(in: places, ofSizes: sizes)
+      var arrivals: [URL: Result<Arrival, MovieError>] = [:]
+      await loader.load(
+        findings.files.filter { !known.contains($0) }, progress: progress
+      ) { loaded in
+        let bookmark = await FileBookmark(loaded.place)
+        arrivals[loaded.place] = loaded.result.map { video in
+          let file = MediaReference(
+            loaded.place, bookmark: bookmark, identity: video.movie.identity)
+          return Arrival(file: file, video: video)
+        }
+      }
+      guard !Task.isCancelled else { return }
+      self?.finish(findings, arrivals, chosen: places, access: access, wanted: wanted)
+    }
   }
 
   /// `enqueue(_:)` does something as soon as everything before it is done.
@@ -210,41 +315,56 @@ public import UniformTypeIdentifiers
     work = nil
   }
 
-  /// `finish(_:_:_:chosen:access:)` puts open files into the project.
+  /// `finish(_:_:chosen:access:wanted:)` decides what happens to videos that were opened.
   ///
   /// - Parameters:
-  ///   - findings: `FileSearch.Findings`. What was found in the folders.
-  ///   - results: `[URL: Result<RecordedVideo, MovieError>]`. What came out of each file that is
-  ///     new.
-  ///   - bookmarks: `[URL: FileBookmark]`. Find the files again later.
+  ///   - findings: `FileSearch.Findings`. What was found.
+  ///   - arrivals: `[URL: Result<Arrival, MovieError>]`. What came out of each file that was not
+  ///     open before.
   ///   - chosen: `[URL]`. What the user has chosen.
   ///   - access: `[FileAccess]`. The rights to read all of it.
+  ///   - wanted: `MediaReference?`. The missing video that the user looks for. `nil` if the user
+  ///     wants to add videos.
   private func finish(
-    _ findings: FileSearch.Findings, _ results: [URL: Result<RecordedVideo, MovieError>],
-    _ bookmarks: [URL: FileBookmark], chosen: [URL], access: [FileAccess]
+    _ findings: FileSearch.Findings, _ arrivals: [URL: Result<Arrival, MovieError>],
+    chosen: [URL], access: [FileAccess], wanted: MediaReference?
   ) {
-    var clips: [ProjectClip] = []
     var rejected = findings.problems.sorted { $0.key.path() < $1.key.path() }.map { folder, error in
       RejectedFile(place: folder, error: error == .forbidden ? MediaError.closedFolder : error)
     }
+    let missing = Dictionary(grouping: closedFiles, by: \.identity)
+    var known = Set(project.snapshot.files.map(\.identity)).subtracting(missing.keys)
+    var found: [MediaReference] = []
+    var new: [MediaReference] = []
     for place in findings.files {
-      switch results[place] {
-      case .success(let video) where video.movie.tracks.contains { $0.picture != nil }:
-        let file = MediaReference(place, bookmark: bookmarks[place])
-        files[file.id] = .success(OpenFile(video: video, access: access))
-        clips.append(ProjectClip(file))
+      switch arrivals[place] {
+      case .success(let arrival) where arrival.video.movie.tracks.contains { $0.picture != nil }:
+        guard known.insert(arrival.file.identity).inserted else { continue }
+        if let files = missing[arrival.file.identity] {
+          found += files.map { $0.moved(to: place, bookmark: arrival.file.bookmark) }
+          for file in files { self.files[file.id] = .open(video: arrival.video, access: access) }
+        } else if wanted == nil || findings.chosen.contains(place) {
+          new.append(arrival.file)
+          files[arrival.file.id] = .open(video: arrival.video, access: access)
+        }
       case .success: rejected.append(RejectedFile(place: place, error: MediaError.noPictures))
       case .failure(let error): rejected.append(RejectedFile(place: place, error: error))
       case nil: break
       }
     }
-    if clips.isEmpty, rejected.isEmpty {
-      let isEmpty = findings.files.isEmpty
-      rejected = (isEmpty ? chosen : findings.files).map {
-        RejectedFile(place: $0, error: isEmpty ? MediaError.noVideos : .alreadyAdded)
+    if found.isEmpty, new.isEmpty, rejected.isEmpty {
+      let isKnown = !(wanted == nil ? findings.files.isEmpty : findings.chosen.isEmpty)
+      rejected = (isKnown ? findings.files : chosen).map { place in
+        let error: MediaError = wanted == nil ? .noVideos : .noMissingVideos
+        return RejectedFile(place: place, error: isKnown ? .alreadyAdded : error)
       }
     }
     self.rejected += rejected
-    project.change(.addVideos(count: clips.count)) { $0.clips += clips }
+    project.relocate(found)
+    if let wanted, let file = new.first {
+      project.change(.replaceVideo) { $0.replace([wanted.id: file]) }
+    } else {
+      project.change(.addVideos(count: new.count)) { $0.clips += new.map(ProjectClip.init) }
+    }
   }
 }

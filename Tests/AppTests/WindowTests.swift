@@ -11,16 +11,10 @@ import Testing
 ///
 /// The tests run inside the finished app.
 @MainActor @Suite struct WindowTests {
-  /// `openProject()` does what the command "New Project" does.
+  /// `projects` opens and closes the projects of a test.
   ///
-  /// - Returns: `ProjectDocument`. The new project. Its window is open.
-  /// - Throws: `ExpectationFailedError` if there is no new project.
-  private func openProject() throws -> ProjectDocument {
-    let before = NSDocumentController.shared.documents
-    NSDocumentController.shared.newDocument(nil)
-    let new = NSDocumentController.shared.documents.filter { !before.contains($0) }
-    return try #require(new.first as? ProjectDocument)
-  }
+  /// `TestProjects`. Each test has its own.
+  private let projects = TestProjects()
 
   /// `becomesTrue(_:)` waits for something that macOS does a moment later.
   ///
@@ -37,17 +31,13 @@ import Testing
 
   /// `everyWindowCanBeSeen()` fails if a new window covers another one completely.
   @Test func everyWindowCanBeSeen() throws {
-    let projects = try [openProject(), openProject(), openProject()]
-    defer { for project in projects { project.close() } }
-    let frames = projects.compactMap(\.windowForSheet?.frame)
+    let frames = try (0..<3).compactMap { _ in try projects.openNew().windowForSheet?.frame }
     #expect(Set(frames.map(\.minX)).count == 3 && Set(frames.map(\.maxY)).count == 3)
   }
 
   /// `theContentAlwaysFits()` fails if a window can be made so small that something is cut off.
   @Test func theContentAlwaysFits() async throws {
-    let project = try openProject()
-    defer { project.close() }
-    let window = try #require(project.windowForSheet)
+    let window = try #require(projects.openNew().windowForSheet)
     #expect(
       try await becomesTrue {
         window.contentMinSize.width >= 640 && window.contentMinSize.height >= 400
@@ -63,7 +53,7 @@ import Testing
     weak var document: ProjectDocument?
     weak var window: NSWindow?
     try autoreleasepool {
-      let opened = try openProject()
+      let opened = try projects.openNew()
       document = opened
       window = opened.windowForSheet
       #expect(window != nil)

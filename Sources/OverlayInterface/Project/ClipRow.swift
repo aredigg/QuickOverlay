@@ -2,8 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Foundation
 import MovieContainer
 import OverlayFoundation
+import OverlayModel
 import SwiftUI
 import Telemetry
 
@@ -11,62 +13,115 @@ import Telemetry
 ///
 /// ## Purpose
 ///
-/// Names alone do not help much, because cameras give their files numbers.
+/// Names alone do not help much, because cameras give their files numbers. If a video is missing,
+/// this is where the user learns about it, and can show where it is.
 struct ClipRow: View {
-  /// `name` is what the user calls the recording.
+  /// `ClosedFile` is a file of the recording that cannot be used.
   ///
-  /// `String`. The name of its first file.
-  let name: String
+  /// ## Purpose
+  ///
+  /// The row shows what is wrong, and a button that does something about it.
+  private struct ClosedFile {
+    /// `file` is the file.
+    ///
+    /// `MediaReference`. Tells where it was.
+    let file: MediaReference
 
-  /// `videos` are the open files of the recording.
-  ///
-  /// `[RecordedVideo]`. Empty while they are being opened.
-  let videos: [RecordedVideo]
+    /// `problem` tells why it is closed.
+    ///
+    /// `any ExplainedError`. Has an explanation for the user.
+    let problem: any ExplainedError
+  }
 
-  /// `problem` tells why a file of the recording cannot be opened.
+  /// `clip` is the recording.
   ///
-  /// `MovieError?`. `nil` if there is no problem.
-  let problem: MovieError?
+  /// `ProjectClip`. Knows its files, but not what is in them.
+  private let clip: ProjectClip
+
+  /// `workspace` holds the open files.
+  ///
+  /// `ProjectWorkspace`. The row follows it.
+  private let workspace: ProjectWorkspace
+
+  /// `init(_:in:)` creates the row.
+  ///
+  /// - Parameters:
+  ///   - clip: `ProjectClip`. The recording.
+  ///   - workspace: `ProjectWorkspace`. Holds the open files.
+  init(_ clip: ProjectClip, in workspace: ProjectWorkspace) {
+    self.clip = clip
+    self.workspace = workspace
+  }
 
   /// `body` is the name with the most important details below it.
   ///
-  /// `some View`. One row of a list.
+  /// `some View`. One row of a list. With a warning and a button if something is wrong.
   var body: some View {
-    Label {
-      VStack(alignment: .leading) {
-        Text(verbatim: name)
-        summary
-          .font(.callout)
-          .foregroundStyle(.secondary)
+    let closed = closed
+    HStack {
+      Label {
+        VStack(alignment: .leading) {
+          Text(verbatim: clip.name)
+          (closed?.problem.explanation.map { Text($0.problem) } ?? details)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
+      } icon: {
+        Image(systemName: closed == nil ? "video" : "exclamationmark.triangle.fill")
+          .symbolRenderingMode(closed == nil ? nil : .multicolor)
       }
-    } icon: {
-      Image(systemName: problem == nil ? "video" : "exclamationmark.triangle.fill")
-        .symbolRenderingMode(problem == nil ? nil : .multicolor)
+      Spacer()
+      if let closed { button(for: closed) }
     }
     .padding(.vertical, 4)
+    .help(hint(closed?.problem.explanation))
   }
 
-  /// `summary` is the line below the name.
+  /// `closed` is the first file of the recording that cannot be used.
   ///
-  /// `Text`. Says what is wrong, if something is. Empty, but as high as later, while the files are
-  /// being opened.
-  private var summary: Text {
-    if let explanation = problem?.explanation { return Text(explanation.problem) }
-    if videos.isEmpty { return Text(verbatim: " ") }
-    return Text(verbatim: details.formatted(.list(type: .and, width: .narrow)))
+  /// `ClosedFile?`. `nil` if there is none, and while the files are being opened.
+  private var closed: ClosedFile? {
+    clip.files.lazy.compactMap { file in
+      workspace.media.problem(with: file).map { ClosedFile(file: file, problem: $0) }
+    }.first
   }
 
-  /// `details` are the length, the size and the camera.
+  /// `button(for:)` solves the problem.
   ///
-  /// `[String]`. Only what the files tell.
-  private var details: [String] {
+  /// - Parameter closed: `ClosedFile`. The file that cannot be used.
+  /// - Returns: `some View`. A button that opens the file if the user has cancelled that before, or
+  ///   else lets the user show where it is.
+  private func button(for closed: ClosedFile) -> some View {
+    closed.problem as? MediaError == .notOpened
+      ? Button(.open) { workspace.media.open() }
+      : Button(.locate) { workspace.chooseVideos(for: closed.file) }
+  }
+
+  /// `hint(_:)` tells more, as soon as the mouse rests on the row.
+  ///
+  /// - Parameter explanation: `ErrorExplanation?`. What is wrong. `nil` if all is well.
+  /// - Returns: `Text`. Why it is so, and what can be done. Below it is the place of each file.
+  private func hint(_ explanation: ErrorExplanation?) -> Text {
+    let advice = explanation.map { [String(localized: $0.reason), String(localized: $0.advice)] }
+    let places = clip.files.map { $0.place.path(percentEncoded: false) }
+    return Text(verbatim: ((advice ?? []) + places).joined(separator: "\n"))
+  }
+
+  /// `details` is the line below the name, if nothing is wrong.
+  ///
+  /// `Text`. The length, the size and the camera, as far as the files tell them. Empty, but as high
+  /// as later, while the files are being opened.
+  private var details: Text {
+    let videos = clip.files.compactMap(workspace.media.video)
+    guard let first = videos.first else { return Text(verbatim: " ") }
     let length = videos.reduce(Duration.zero) { $0 + $1.movie.length }
     let pattern: Duration.TimeFormatStyle.Pattern =
       length < .seconds(3600) ? .minuteSecond : .hourMinuteSecond
-    let size = videos.first?.movie.tracks.lazy.compactMap(\.picture).first.map {
+    let size = first.movie.tracks.lazy.compactMap(\.picture).first.map {
       "\($0.width) × \($0.height)"
     }
-    let camera = videos.first.flatMap { $0.telemetry.camera ?? $0.movie.details.camera }
-    return [length.formatted(.time(pattern: pattern)), size, camera].compactMap(\.self)
+    let camera = first.telemetry.camera ?? first.movie.details.camera
+    let known = [length.formatted(.time(pattern: pattern)), size, camera].compactMap(\.self)
+    return Text(verbatim: known.formatted(.list(type: .and, width: .narrow)))
   }
 }

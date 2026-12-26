@@ -116,6 +116,7 @@ final class ProjectDocument: NSDocument {
   /// place of an empty one, such as the one that opens with the app.
   override func makeWindowControllers() {
     undoManager = project.undoManager
+    project.noteRelocation = { [weak self] in self?.updateChangeCount(.changeDiscardable) }
     workspace.media.open()
     let content = NSHostingController(rootView: ProjectView(workspace))
     content.sizingOptions = .minSize
@@ -151,6 +152,24 @@ final class ProjectDocument: NSDocument {
   ///
   /// - Parameter sender: `Any?`. The menu item.
   @objc func addVideos(_ sender: Any?) {
-    workspace.isChoosingVideos = true
+    workspace.chooseVideos()
+  }
+
+  /// `locateVideos(_:)` lets the user show where the missing videos are.
+  ///
+  /// The panel names the first one. If the user shows a folder, all of them are looked for in it.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func locateVideos(_ sender: Any?) {
+    workspace.chooseVideos(for: workspace.media.missingFiles.first)
+  }
+
+  /// `validateUserInterfaceItem(_:)` dims commands that have nothing to do at the moment.
+  ///
+  /// - Parameter item: `any NSValidatedUserInterfaceItem`. The menu item.
+  /// - Returns: `Bool`. Whether it can be used.
+  override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+    item.action == #selector(locateVideos(_:))
+      ? !workspace.media.missingFiles.isEmpty : super.validateUserInterfaceItem(item)
   }
 }

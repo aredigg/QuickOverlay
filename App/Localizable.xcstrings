@@ -181,6 +181,18 @@
         }
       }
     },
+    "locateVideos" : {
+      "comment" : "Command in the File menu. The user shows where missing videos are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locate Missing Videos…"
+          }
+        }
+      }
+    },
     "minimize" : {
       "comment" : "Command in the Window menu, as in every Mac app. Moves the window to the Dock.",
       "extractionState" : "manual",
