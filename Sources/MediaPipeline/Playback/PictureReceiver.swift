@@ -100,10 +100,20 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
   /// `AsyncStream<CMTime>.Continuation`. Only the newest one is kept, because no other jump counts.
   private let report: AsyncStream<CMTime>.Continuation
 
+  /// `bell` rings whenever a picture has come.
+  ///
+  /// `Bell`. It can be due much later.
+  let bell = Bell()
+
   /// `state` holds what must be remembered.
   ///
   /// `Mutex<State>`. Only one thread can use it at a time.
   private let state = Mutex(State())
+
+  /// `isMoreComing` tells if a picture waits until it is due.
+  ///
+  /// `Bool`. Also `true` if it is due, but nobody has taken it yet.
+  var isMoreComing: Bool { state.withLock { !$0.queue.isEmpty } }
 
   /// `init()` is called by AVFoundation when a recording is opened.
   override init() {
@@ -194,7 +204,7 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
         now: state.item?.timebase?.time)
       return false
     }
-    if isMissed { report.yield(time) }
+    if isMissed { report.yield(time) } else { bell.ring() }
     do {
       request.finish(withComposedPixelBuffer: try answer(picture, in: request.renderContext))
     } catch {

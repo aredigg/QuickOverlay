@@ -128,13 +128,30 @@ struct NumberedFilm: CustomTestStringConvertible, Hashable, Sendable {
     }
   }
 
-  /// `number(in:)` reads the number of a picture.
+  /// `number(in:row:)` reads the number of a picture.
   ///
-  /// - Parameter picture: `DrawnPicture`. As it is seen, with the size `readingSize`.
+  /// - Parameters:
+  ///   - picture: `DrawnPicture`. As it is seen, as wide as `readingSize`.
+  ///   - row: `Int`. Where to read, from the top.
   /// - Returns: `Int`. The number.
-  static func number(in picture: DrawnPicture) -> Int {
+  static func number(in picture: DrawnPicture, row: Int = 0) -> Int {
     (0..<barCount).reduce(0) { sum, bar in
-      sum + (picture.pixel(x: 2 * bar, y: 0).y > 0.3 ? 1 << bar : 0)
+      sum + (picture.pixel(x: 2 * bar, y: row).y > 0.3 ? 1 << bar : 0)
     }
+  }
+
+  /// `bars(for:)` writes a number in the same way as a film, but as something to draw.
+  ///
+  /// - Parameter number: `Int`. From 0 to 255.
+  /// - Returns: `DisplayList`. Covers the lower half of a picture that is four times as wide as it
+  ///   is high.
+  static func bars(for number: Int) -> DisplayList {
+    DisplayList(
+      (0..<barCount).map { bar in
+        .shape(
+          .rectangle(
+            center: [540 * Double(bar) + 270, 810], size: [540, 540], cornerRadius: 0),
+          number >> bar & 1 == 1 ? .white : .black)
+      })
   }
 }

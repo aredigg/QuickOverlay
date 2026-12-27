@@ -31,14 +31,16 @@ struct DependencyRule: ProjectRule {
 
   /// `homes` tells which modules can use a framework.
   ///
-  /// `[String: Set<String>]`. Frameworks that are not listed can be used everywhere.
+  /// `[String: Set<String>]`. A name that ends with `Tests` stands only for the tests of a module.
+  /// A screen only asks for pictures if there is a window, so the tests of playback open one.
+  /// Frameworks that are not listed can be used everywhere.
   private static let homes: [String: Set<String>] = {
     let drawing: Set = ["OverlayRendering", "MediaPipeline", "OverlayInterface", "App"]
     return [
       "Metal": drawing, "MetalFX": drawing, "MetalKit": drawing,
       "MetalPerformanceShaders": drawing,
       "SwiftUI": ["OverlayInterface", "App"],
-      "AppKit": ["App"],
+      "AppKit": ["App", "MediaPipelineTests"],
       "UIKit": ["App"],
     ]
   }()
@@ -109,10 +111,10 @@ struct DependencyRule: ProjectRule {
     if Self.metalFiles.contains(file.fileExtension) {
       imports = [SourceCode.Import(module: "Metal", position: SourcePosition(line: 1, column: 1))]
     }
+    let folder = file.path.split(separator: "/").dropFirst().first.map(String.init)
+    let names = [file.module, folder].compactMap(\.self)
     return imports.compactMap { found in
-      guard let homes = Self.homes[found.module], !homes.contains(file.module ?? "") else {
-        return nil
-      }
+      guard let homes = Self.homes[found.module], homes.isDisjoint(with: names) else { return nil }
       return Finding(
         path: file.path,
         position: found.position,

@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import Metal
+
 /// `DrawnPicture` is a finished picture in the memory of the app.
 ///
 /// ## Purpose
@@ -23,6 +25,26 @@ public struct DrawnPicture: Sendable, Equatable {
   ///
   /// `[SIMD4<Float16>]`. Red, green, blue and opacity, row by row from the top left.
   public let pixels: [SIMD4<Float16>]
+
+  /// `init(of:size:encoding:)` copies a picture from the graphics processor.
+  ///
+  /// - Parameters:
+  ///   - texture: `any MTLTexture`. The picture. The graphics processor must be done with it.
+  ///   - size: `PictureSize`. How large it is.
+  ///   - encoding: `PictureEncoding`. What its numbers mean.
+  init(of texture: any MTLTexture, size: PictureSize, encoding: PictureEncoding) {
+    self.size = size
+    self.encoding = encoding
+    let row = size.width * MemoryLayout<SIMD4<Float16>>.stride
+    let count = size.width * size.height
+    pixels = unsafe [SIMD4<Float16>](unsafeUninitializedCapacity: count) { memory, filled in
+      guard let start = memory.baseAddress else { return }
+      unsafe texture.getBytes(
+        start, bytesPerRow: row, from: MTLRegionMake2D(0, 0, size.width, size.height),
+        mipmapLevel: 0)
+      filled = count
+    }
+  }
 
   /// `pixel(x:y:)` returns one pixel.
   ///

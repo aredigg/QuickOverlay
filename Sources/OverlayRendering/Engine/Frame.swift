@@ -30,6 +30,11 @@ struct Frame {
   /// `any MTLTexture`. What it shows before does not matter.
   let target: any MTLTexture
 
+  /// `residency` names the memory of the target if this belongs to the screen.
+  ///
+  /// `(any MTLResidencySet)?`. macOS looks after it. `nil` if the target is our own.
+  var residency: (any MTLResidencySet)?
+
   /// `encoding` tells what the numbers of the picture shall mean.
   ///
   /// `PictureEncoding`. As it was asked for.

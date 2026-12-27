@@ -29,8 +29,9 @@ public final class PlayerPictures: Sendable {
   private struct Seen {
     /// `picture` is the picture.
     ///
-    /// `ShownPicture?`. `nil` before the first one.
-    var picture: ShownPicture?
+    /// `Result<ShownPicture, RenderingError>?`. An error if the app cannot draw it. `nil` before
+    /// the first one.
+    var picture: Result<ShownPicture, RenderingError>?
 
     /// `isPlayed` tells if the picture has come while the film was played, after the last jump.
     ///
@@ -47,7 +48,9 @@ public final class PlayerPictures: Sendable {
     /// `Int?`. Its place in the list of all pictures. `nil` if nothing was seen since the last
     /// jump.
     var place: Int? {
-      guard let number = picture?.number, isPlayed || number == target else { return nil }
+      guard let number = try? picture?.get().number, isPlayed || number == target else {
+        return nil
+      }
       return number
     }
   }
@@ -71,6 +74,16 @@ public final class PlayerPictures: Sendable {
   ///
   /// `Mutex<Seen>`. It is never held for longer than some millionths of a second.
   private let seen = Mutex(Seen())
+
+  /// `bell` rings whenever a picture has come.
+  ///
+  /// `Bell`. Then it is worth asking for a picture.
+  var bell: Bell { receiver.bell }
+
+  /// `isMoreComing` tells if a picture waits until it is due.
+  ///
+  /// `Bool`. If not, nothing changes until the bell rings.
+  var isMoreComing: Bool { receiver.isMoreComing }
 
   /// `init(of:from:)` connects a recording with the player.
   ///
@@ -121,17 +134,21 @@ public final class PlayerPictures: Sendable {
   /// - Parameter moment: `TimeInterval`. When the picture will be on the screen, in seconds on the
   ///   clock of the screen. A little ahead of now.
   /// - Returns: `ShownPicture?`. `nil` if the first picture is not ready yet.
-  /// - Throws: `RenderingError`. If the picture cannot be drawn.
+  /// - Throws: `RenderingError`. If the picture cannot be drawn. This stays so until another one is
+  ///   due.
   public func picture(at moment: TimeInterval) throws(RenderingError) -> ShownPicture? {
     try seen.withLock { seen throws(RenderingError) in
       let time = CMTime(seconds: moment, preferredTimescale: CMTime.precision)
-      guard let (number, isPlayed, picture) = receiver.take(at: time) else { return seen.picture }
-      let framing = framings.first { number < $0.end }?.framing ?? .whole
-      seen.picture = ShownPicture(
-        number: number, time: times.starts[number],
-        picture: try VideoPicture(picture, framing: framing))
-      seen.isPlayed = isPlayed
-      return seen.picture
+      if let (number, isPlayed, picture) = receiver.take(at: time) {
+        let framing = framings.first { number < $0.end }?.framing ?? .whole
+        seen.picture = Result { () throws(RenderingError) in
+          ShownPicture(
+            number: number, time: times.starts[number],
+            picture: try VideoPicture(picture, framing: framing))
+        }
+        seen.isPlayed = isPlayed
+      }
+      return try seen.picture?.get()
     }
   }
 }

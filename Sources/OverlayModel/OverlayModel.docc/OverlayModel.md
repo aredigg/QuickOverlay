@@ -11,7 +11,7 @@ This module decides what the overlay shows and where. An item returns a list of 
 | The project | ``OverlayProject``, ``ProjectSnapshot``, ``ProjectClip``, ``MediaReference`` |
 | Its open and missing videos | ``ProjectMedia``, ``RejectedFile``, ``MediaError`` |
 | Its form on the disk | ``ProjectFile``, ``ProjectFileError`` |
-| What is drawn | ``DisplayList``, ``DisplayElement``, ``DisplayGroup``, ``DisplayTransform`` |
+| What is drawn | ``Overlay``, ``DisplayList``, ``DisplayElement``, ``DisplayGroup``, ``DisplayTransform`` |
 | Shapes and colors | ``DisplayShape``, ``Outline``, ``DisplayColor``, ``ColorPrimaries`` |
 | Text | ``Typesetter``, ``TextLine``, ``TextStyle`` |
 | Gauges | ``Gauge``, ``GaugeSubject``, ``GaugeScale``, ``GaugeReading``, ``GaugeLook`` |

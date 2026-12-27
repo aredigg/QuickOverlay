@@ -26,12 +26,14 @@ struct WrittenFilms: ~Copyable {
   /// `Projector`. The next test gets it after this one.
   private let projector: Projector
 
-  /// `init(_:)` writes the files, as soon as they can be played.
+  /// `init(_:isAlone:)` writes the files, as soon as they can be played.
   ///
-  /// - Parameter films: `[NumberedFilm]`. The files of the recording, in the right order.
+  /// - Parameters:
+  ///   - films: `[NumberedFilm]`. The files of the recording, in the right order.
+  ///   - isAlone: `Bool`. `true` if the test would disturb all others that play a film.
   /// - Throws: `any Error`. If this Mac cannot write a film.
-  init(_ films: [NumberedFilm]) async throws {
-    let projector = await Projector()
+  init(_ films: [NumberedFilm], isAlone: Bool = false) async throws {
+    let projector = await Projector(isAlone: isAlone)
     let folder = try TemporaryFolder()
     var places: [URL] = []
     for (number, film) in films.enumerated() {

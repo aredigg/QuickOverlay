@@ -22,9 +22,10 @@ import Testing
 @MainActor final class FilmViewer {
   /// `Look` is what was seen at one moment.
   ///
-  /// `(number: Int, time: VideoTime, drawn: Int)`. Which picture the player says that it is, when
-  /// this one appears, and the number that is really in the picture.
-  typealias Look = (number: Int, time: VideoTime, drawn: Int)
+  /// `(number: Int, time: VideoTime, drawn: Int, moment: Double)`. Which picture the player says
+  /// that it is, when this one appears, the number that is really in the picture, and when it is
+  /// seen, in seconds on the clock of the Mac.
+  typealias Look = (number: Int, time: VideoTime, drawn: Int, moment: Double)
 
   /// `player` plays the film.
   ///
@@ -85,7 +86,7 @@ import Testing
     guard let shown = try pictures.picture(at: moment) else { return nil }
     let size = try #require(NumberedFilm.readingSize)
     let picture = try await renderer.picture(of: DisplayList(), over: shown.picture, size: size)
-    return (shown.number, shown.time, NumberedFilm.number(in: picture))
+    return (shown.number, shown.time, NumberedFilm.number(in: picture), moment)
   }
 
   /// `watch(for:)` looks again and again.
@@ -109,14 +110,15 @@ import Testing
   func watch(for seconds: Double = 5, until isEnough: (Look) -> Bool) async throws -> [Look] {
     let end = ContinuousClock.now + .seconds(seconds)
     var looks: [Look] = []
-    while ContinuousClock.now < end {
+    while true {
+      let isOver = ContinuousClock.now >= end
       if let look = try await look() {
         looks.append(look)
-        if isEnough(look) { break }
+        if isEnough(look) { return looks }
       }
+      if isOver { return looks }
       try await Task.sleep(for: .milliseconds(1))
     }
-    return looks
   }
 
   /// `wait(for:)` looks until a picture is there.

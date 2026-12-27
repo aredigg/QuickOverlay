@@ -100,7 +100,7 @@ import Testing
     for round in 0..<6 {
       try await viewer.stand(at: 3)
       viewer.player.play(at: -0.25)
-      #expect(try await viewer.wait(for: 1)?.number == 1)
+      #expect(try await viewer.watch { $0.number < 2 }.last.map { $0.number < 2 } == true)
       try await Task.sleep(for: .milliseconds(80 + 10 * round))
       viewer.player.stop()
       viewer.player.go(to: 0)

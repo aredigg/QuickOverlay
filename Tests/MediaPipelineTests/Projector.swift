@@ -17,46 +17,65 @@ struct Projector: ~Copyable {
   ///
   /// The Mac has only one set of decoders, so all tests share it.
   private struct Pool {
-    /// `freeCount` is how many more tests can play films.
+    /// `freeCount` is how many projectors nobody uses.
     ///
-    /// `Int`. More than one player at a time also makes it harder for each of them.
-    var freeCount = 8
+    /// `Int`. All of them at the start.
+    var freeCount = Projector.totalCount
 
-    /// `waiting` holds the tests that must wait.
+    /// `waiting` holds the tests that must wait, and how many projectors each of them needs.
     ///
-    /// `[CheckedContinuation<Void, Never>]`. The first one is the next.
-    var waiting: [CheckedContinuation<Void, Never>] = []
+    /// `[(count: Int, next: CheckedContinuation<Void, Never>)]`. The first one is the next, even if
+    /// there are enough for one behind it.
+    var waiting: [(count: Int, next: CheckedContinuation<Void, Never>)] = []
+
+    /// `serve()` hands out the projectors that are free.
+    ///
+    /// - Returns: `[CheckedContinuation<Void, Never>]`. The tests that can start now.
+    mutating func serve() -> [CheckedContinuation<Void, Never>] {
+      var served: [CheckedContinuation<Void, Never>] = []
+      while let first = waiting.first, first.count <= freeCount {
+        freeCount -= first.count
+        served.append(waiting.removeFirst().next)
+      }
+      return served
+    }
   }
+
+  /// `totalCount` is how many projectors there are.
+  ///
+  /// `Int`. More than one player at a time also makes it harder for each of them.
+  private static let totalCount = 8
 
   /// `pool` is used by all tests.
   ///
   /// `Mutex<Pool>`. The tests run at the same time.
   private static let pool = Mutex(Pool())
 
-  /// `init()` waits until a projector is free, and takes it.
-  init() async {
+  /// `count` is how many projectors the test has.
+  ///
+  /// `Int`. One or all of them.
+  private let count: Int
+
+  /// `init(isAlone:)` waits until a projector is free, and takes it.
+  ///
+  /// - Parameter isAlone: `Bool`. `true` if no other test may play a film meanwhile.
+  init(isAlone: Bool) async {
+    count = isAlone ? Self.totalCount : 1
     await withCheckedContinuation { next in
-      let isFree = Self.pool.withLock { pool in
-        if pool.freeCount == 0 {
-          pool.waiting.append(next)
-          return false
-        }
-        pool.freeCount -= 1
-        return true
+      let served = Self.pool.withLock { pool in
+        pool.waiting.append((count, next))
+        return pool.serve()
       }
-      if isFree { next.resume() }
+      for next in served { next.resume() }
     }
   }
 
   /// `deinit` hands the projector to the next test.
   deinit {
-    let next: CheckedContinuation<Void, Never>? = Self.pool.withLock { pool in
-      if pool.waiting.isEmpty {
-        pool.freeCount += 1
-        return nil
-      }
-      return pool.waiting.removeFirst()
+    let served = Self.pool.withLock { pool in
+      pool.freeCount += count
+      return pool.serve()
     }
-    next?.resume()
+    for next in served { next.resume() }
   }
 }

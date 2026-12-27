@@ -2,7 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreVideo
 import Foundation
+import MovieContainer
 import OverlayModel
 import OverlayRendering
 import TestSupport
@@ -348,6 +350,22 @@ import Testing
     }
     for task in tasks { try await task.value }
     #expect(finished.enumerated().allSatisfy { abs($0.offset - $0.element) < 15 })
+  }
+
+  /// `finishedPicturesAreForgotten()` fails if a video that is closed still takes up memory.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test func finishedPicturesAreForgotten() async throws {
+    let renderer = try FrameRenderer(on: try await GraphicsProcessor())
+    let size = try #require(PictureSize(width: 64, height: 36))
+    weak var memory: CVPixelBuffer?
+    do {
+      let picture = try TestFootage().picture(width: size.width, height: size.height) { _, _ in 1 }
+      picture.withUnsafeBuffer { memory = $0 }
+      let video = try VideoPicture(picture, framing: .whole)
+      _ = try await renderer.picture(of: DisplayList(), over: video, size: size)
+    }
+    #expect(memory == nil)
   }
 
   /// `sizesHaveLimits()` fails if a size that no picture can have stops the app.

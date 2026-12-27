@@ -58,6 +58,11 @@ struct PictureQueue<Picture> {
   /// `[Entry]`. In the order in which they are seen. Usually not more than ten.
   private var entries: [Entry] = []
 
+  /// `isEmpty` tells if no picture waits.
+  ///
+  /// `Bool`. It does not matter whether one is due already.
+  var isEmpty: Bool { entries.isEmpty }
+
   /// `newest(at:)` finds the picture that shall be seen.
   ///
   /// - Parameter moment: `CMTime`. Where the clock of the player is.

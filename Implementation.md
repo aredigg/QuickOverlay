@@ -212,6 +212,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `GaugeReading` | Value | What a gauge shows at one moment: a number as text, and a place on the scale |
 | `DisplayList` | Value | The shapes, text, pictures and maps for one frame |
 | `DisplayElement`, `DisplayGroup` | Values | One thing in the list, and several that are placed, cut off and faded together |
+| `Overlay` | Protocol | Everything that is drawn onto a video. It returns the list for any moment, on any thread. |
 | `Outline` | Immutable object | The edge of a letter or of any other shape |
 | `Typesetter`, `TextLine` | Class and value | Turns a text into letters, and the line that comes out of it |
 | `TextArranger` | Value | Lets Core Text choose the letters of a text and place them |
@@ -221,6 +222,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `RecentValues` | Generic value | Keeps what took time to prepare, such as letters, as long as it is used |
 | `GraphicsProcessor` | Value | The part of the Mac that draws, with all programs that run on it |
 | `FrameRenderer` | Actor | Turns display lists into pictures, several at the same time |
+| `ScreenRenderer` | Class for one thread | Draws onto the screen. It leaves out a picture rather than being late. |
 | `DrawingPlan` | Value | A display list in pixels, without what nobody would see, as a few steps for the graphics processor |
 | `ShapePlacer` | Value | Turns a simple shape into the few numbers that the graphics processor needs |
 | `OutlineCells`, `OutlineStore` | Values | An outline cut into small cells, and the memory that keeps those that were used last |
@@ -236,6 +238,9 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `PictureQueue` | Value | The pictures that wait, each with the moment at which it is due |
 | `PlayerPictures`, `ShownPicture` | Class for any thread, value | Hand out the picture for a moment to the drawing, with its number and its exact time |
 | `PlaybackError` | Value | Why macOS cannot play a recording |
+| `PreviewScreen` | Observable class on the main actor, one for each opened recording | Shows a recording and its overlay. The interface only says what is drawn, and how large. |
+| `ScreenThread`, `ScreenPainter` | Classes | The thread that draws, and what it does each time the screen can show something new |
+| `ScreenMailbox`, `Bell` | Classes for any thread | Hand the newest wishes to the drawing thread, and wake it |
 | `ExportSession` | Actor | One export from start to finish |
 | `ExportQueue` | Observable class on the main actor | Waiting, running and finished exports |
 
@@ -776,7 +781,7 @@ Video and overlay can therefore never be out of step, and the "current values" f
 - Full screen, and a second window for another display.
 - The overlay alone on a checked background.
 - When paused, a new picture is drawn only when something changes.
-- Drawing runs on its own thread, so a busy interface does not disturb playback.
+- Drawing runs on its own thread, so a busy interface does not disturb playback (14.4).
 
 ### 14.1 How a value finds its picture
 
@@ -847,6 +852,42 @@ Measured in the finished form of the app, with a video in 3840×2160 at 60 pictu
 | To the next picture, 0.15 seconds after the stop | 9 ms | 16 ms |
 
 The way over the first picture costs about 15 ms. The player takes it by itself after each stop, so the user normally does not wait for it.
+
+### 14.4 How the pictures reach the screen
+
+**A thread of its own draws them.** Before each picture of the screen, macOS calls this thread, hands over the place for the picture, and says when it will be seen. The thread takes the video picture that is due then, asks the overlay for the same moment, and draws both in one step. The interface is not involved. In a test, it is blocked while a video is played, and the video goes on as before.
+
+**The interface only leaves notes.** It says what is drawn onto the video, and how large it is. Only the newest note counts, so nothing piles up while the size of a window changes. In return, the thread tells if it is still preparing, if the right picture is seen, or what went wrong.
+
+**It rests when nothing changes.** Then macOS does not call either. A bell wakes the thread when there is a new note, or when the player has got a new picture. It draws 3.5 ms later. Before the thread looks at anything, it remembers how often the bell has rung. So nothing that comes in between is overlooked.
+
+- If the graphics processor has too much to do, a picture is left out, and the next one is on time again. An export waits instead, because it may not leave out anything.
+- If something cannot be drawn, the picture before stays, and the interface is told. It is tried again as soon as something changes.
+- Every opened recording has a screen of its own. The old one can stay until the first picture of the new one is really seen, so nothing flashes.
+- When a recording is closed, its last picture is often still being drawn. The thread waits for it before it lets go of the memory. Metal does not do this by itself: in our trials, the graphics processor then read commands that belonged to another picture already.
+- macOS can stop calling at any time, for example when the display goes to sleep. So while the thread waits for a call, it also looks once in a second if it is still needed.
+
+**What macOS tells about the screen is not always right.** We compared it with the pictures of the window that macOS really puts together:
+
+| What we tried on macOS 27.3 | What happens |
+|---|---|
+| Asking when a picture was seen | After a quarter of a second without a new one, macOS says "never", although the picture is there: 15 of 15 times |
+| A new size for each picture, up to 3840×2160 | All of them are seen, and the next picture has the new size already |
+| When a picture is seen | 30 to 40 ms after the call, as macOS says in advance |
+| Drawing before the video is in a window | The picture is there as soon as the window shows it |
+| A video that is hidden | macOS goes on calling, about 48 times in a second. So the interface must say that there is no place for it |
+| A window that is covered by others, or put away | Two calls in a second, or none |
+
+Measured in the finished form of the app, with a video in 3840×2160 at 60 pictures in a second and 40 shapes on top, in a real window on a screen with 72 pictures in a second:
+
+| What | Result |
+|---|---|
+| Pictures that were left out, or drawn twice | None of 260, with 2560×1440 and with 3840×2160 pixels on the screen |
+| Work for the processor | 22 % of one core: 11 % for drawing, and the rest for the player |
+| The same while nothing changes | 0.1 % |
+| While the size changes all the time | A picture for each one of the screen, and nothing is left out. 34 to 40 % of one core |
+| From the first note to the first picture that is seen | 22 to 35 ms |
+| Memory while playing, with 1280, 2560 and 3840 pixels across | 125, 217 and 370 MB |
 
 ---
 
@@ -1150,6 +1191,8 @@ Three methods are more difficult than the obvious one. They stay only as long as
 The quick tests, and with them those for pictures, take less than a minute and run all the time. Export and speed tests are separate and run before an item is marked as done. Speed tests are skipped unless the build is optimised, and run one after the other. Tests never use the internet.
 
 Tests inside the app run one after the other. They share one app, with one list of open projects, so they would disturb each other otherwise. The scheme of the Xcode project says so, and it costs about one second.
+
+Two tests open a real window for a moment, in a corner of the display and hardly larger than a dot. macOS only asks an app for pictures if somebody could see them. These tests are skipped while the display is asleep or locked. They belong to the module and not to the app, because Xcode runs apps under test where nobody sees them.
 
 ### 20.5 Not automated
 

@@ -116,7 +116,9 @@ import Testing
       @Suite actor Lane { var unownedExecutor: UnownedSerialExecutor { queue } }
       let all = [Window.Code(rawValue: ""), Choice.allCases, all]
       """
+    let thread = "class Lane: Thread { override func main() { } }; let all = [Lane(), all]"
     #expect(unusedNames(in: ["Sources/A/A.swift": code]) == ["all"])
+    #expect(unusedNames(in: ["Sources/A/A.swift": thread]) == ["all"])
   }
 
   /// `metalFunctionsAreUsedByName()` fails if dead Metal code can stay, or if a function that Swift

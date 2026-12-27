@@ -87,5 +87,8 @@ import Testing
     let appKit = "import AppKit"
     #expect(DependencyRule().lines(in: appKit, at: "Sources/OverlayInterface/A.swift") == [1])
     #expect(DependencyRule().lines(in: appKit, at: "App/A.swift").isEmpty)
+    #expect(DependencyRule().lines(in: appKit, at: "Sources/MediaPipeline/A.swift") == [1])
+    #expect(DependencyRule().lines(in: appKit, at: "Tests/OverlayRenderingTests/A.swift") == [1])
+    #expect(DependencyRule().lines(in: appKit, at: "Tests/MediaPipelineTests/A.swift").isEmpty)
   }
 }

@@ -130,7 +130,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.9** Draw video and overlay together in one step. (V1)
 - ☑ ☑ ☑ **4.10** Take all values from the exact time of the shown frame. (V2)
 - ☐ ☐ ☐ **4.11** Play, pause, step, and change speed and direction. (V3)
-- ☐ ☐ ☐ **4.12** Run drawing on its own thread, apart from the interface.
+- ☑ ☑ ☑ **4.12** Run drawing on its own thread, apart from the interface.
 - ☐ ☐ ☐ **4.13** Show a moving speed dial on a GoPro video.
 - ☐ ☐ ☐ **4.14** Confirm with numbered frames that none is wrong or missing in 4K at 60 frames/s with the overlay on.
 - ☐ ☐ ☐ **4.15** Measure start-up time, opening time and memory.
@@ -143,6 +143,8 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.22** Run the tests inside the app one after the other, because they share one app and disturbed each other.
 - ☑ ☑ ☑ **4.23** Make sure that a mistake of the Swift compiler cannot let tests pass that should fail.
 - ☑ ☑ ☑ **4.24** Show the right picture during a pause in a recording, also when it is played backwards.
+- ☐ ☐ ☐ **4.25** Show the selected recording in the window.
+- ☐ ☐ ☐ **4.26** Draw video with less power, by not preparing the same memory again for each picture.
 
 ## Phase 5: Fields, library and picture
 

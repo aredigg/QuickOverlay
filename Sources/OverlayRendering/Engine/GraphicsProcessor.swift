@@ -2,7 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreGraphics
 import Metal
+public import QuartzCore
 
 /// `GraphicsProcessor` is the part of the Mac that draws, ready for use.
 ///
@@ -75,6 +77,20 @@ public struct GraphicsProcessor: Sendable {
     } catch {
       throw .missingPrograms
     }
+  }
+
+  /// `makeLayer()` creates a place on the screen for pictures.
+  ///
+  /// Its pictures hold light, like all others. macOS turns this into the colors of the screen.
+  ///
+  /// - Returns: `CAMetalLayer`. It has no size yet.
+  public func makeLayer() -> CAMetalLayer {
+    let layer = CAMetalLayer()
+    layer.device = device
+    layer.pixelFormat = FrameSlot.pixelFormat
+    layer.colorspace = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)
+    layer.isOpaque = true
+    return layer
   }
 
   /// `state(for:)` returns a program that is ready to run.

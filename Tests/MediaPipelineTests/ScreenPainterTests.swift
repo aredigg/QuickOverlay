@@ -1,0 +1,236 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import CoreMedia
+import Foundation
+import Metal
+import QuartzCore
+import Testing
+
+@testable import MediaPipeline
+@testable import OverlayRendering
+
+/// `ScreenPainterTests` guards that the screen always shows the right thing, and no more often than
+/// needed.
+///
+/// The films are played by macOS, and all pictures are really drawn. Only the calls of the screen
+/// come from the tests.
+@Suite(.timeLimit(.minutes(1))) @MainActor struct ScreenPainterTests {
+  /// `theOverlayFitsThePicture(film:)` fails if anything that is drawn onto a video belongs to
+  /// another picture.
+  ///
+  /// - Parameter film: `NumberedFilm`. The film.
+  /// - Throws: `any Error`. If this Mac cannot write or play it.
+  @Test(arguments: NumberedFilm.examples) func theOverlayFitsThePicture(
+    film: NumberedFilm
+  ) async throws {
+    let films = try await WrittenFilms([film])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    screen.mailbox.show(HiddenScreen.NumberOverlay(times: viewer.times))
+    _ = try await screen.untilRest()
+    for speed in [1.0, -1, 2] {
+      viewer.player.play(at: speed)
+      var numbers: Set<Int> = []
+      while viewer.player.speed != 0 {
+        guard let picture = try await screen.refresh().picture else { continue }
+        let number = NumberedFilm.number(in: picture)
+        #expect(NumberedFilm.number(in: picture, row: 3) == number - film.hiddenCount, "\(speed)")
+        #expect(numbers.insert(number).inserted, "\(speed)")
+      }
+      #expect(numbers.count > 10, "\(speed)")
+    }
+  }
+
+  /// `onlyNewThingsAreDrawn()` fails if the same picture is drawn again and again while a film
+  /// stands still, or if something new is not drawn.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func onlyNewThingsAreDrawn() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    #expect(try await screen.untilRest().map { NumberedFilm.number(in: $0) } == [0])
+    #expect(try await screen.untilRest().isEmpty)
+    for difference in [1, 2] {
+      screen.mailbox.show(HiddenScreen.NumberOverlay(times: viewer.times, difference: difference))
+      let drawn = try await screen.untilRest()
+      #expect(drawn.map { NumberedFilm.number(in: $0, row: 3) } == [difference])
+      #expect(try await screen.untilRest().isEmpty)
+    }
+    let large = try #require(PictureSize(width: 64, height: 16))
+    screen.mailbox.resize(to: large)
+    #expect(try await screen.untilRest().map(\.size) == [large])
+    viewer.player.go(to: 20)
+    while !viewer.player.pictures.isMoreComing { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(try await screen.untilRest().count == 1)
+    #expect(try viewer.player.pictures.picture(at: 0)?.number == 20)
+    screen.mailbox.resize(to: nil)
+    #expect(try await !screen.refresh().isGoingOn)
+  }
+
+  /// `everySizeIsDrawnWhileItChanges()` fails if a picture stays soft after the size of a window
+  /// was changed, or if nothing is drawn as long as it changes.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func everySizeIsDrawnWhileItChanges() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    _ = try await screen.untilRest()
+    let sizes = (1...14).compactMap { PictureSize(width: 16 + $0 / 2, height: 4 + ($0 + 1) / 2) }
+    var drawn: [PictureSize] = []
+    for size in sizes {
+      screen.mailbox.resize(to: size)
+      if let picture = try await screen.refresh().picture { drawn.append(picture.size) }
+    }
+    drawn += try await screen.untilRest().map(\.size)
+    #expect(drawn == sizes)
+  }
+
+  /// `aMissingFirstPictureIsNotWaitedForForEver()` fails if the screen shows an old recording for
+  /// ever, because the first picture of the new one is damaged.
+  ///
+  /// It also fails if it does not wait at all, because the screen would flash then.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func aMissingFirstPictureIsNotWaitedForForEver() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let video = try await FilmViewer.video(of: films.places)
+    let recording = try #require(try await PlayableRecording(video, from: films.places))
+    let pictures = PlayerPictures(of: recording, from: PictureReceiver())
+    let screen = try await HiddenScreen(of: pictures)
+    for turn in 0..<30 {
+      let (isGoingOn, picture) = try await screen.refresh()
+      #expect(isGoingOn && picture == nil, "\(turn)")
+    }
+    #expect(screen.states.isEmpty)
+    let drawn = try await screen.untilRest()
+    #expect(drawn.count == 1)
+    #expect(drawn.first?.pixels.allSatisfy { $0.x == 0 && $0.y == 0 && $0.z == 0 } == true)
+    #expect(screen.states == [.showing])
+  }
+
+  /// `theFirstPictureIsReportedWhenItIsSeen()` fails if the interface takes the old recording away
+  /// before the new one is really on the screen, or if it waits for longer because more is drawn.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func theFirstPictureIsReportedWhenItIsSeen() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    #expect(try await viewer.wait(for: 0)?.number == 0)
+    let start = CMClock.hostTimeClock.time.seconds
+    for (turn, isSeen) in [false, false, false, false, true, true].enumerated() {
+      let now = start + Double(turn) / 100
+      if !isSeen { screen.mailbox.show(nil) }
+      let drawable = try #require(screen.layer.nextDrawable())
+      let isGoingOn = screen.painter.refresh(at: now + 0.045, before: now + 0.01, on: drawable)
+      #expect(isGoingOn != isSeen, "\(turn)")
+      try await Task.sleep(for: .milliseconds(20))
+      #expect(screen.states == (isSeen ? [.showing] : []), "\(turn)")
+    }
+  }
+
+  /// `failuresAreToldUntilSomethingWorksAgain()` fails if the user never learns that a picture
+  /// could not be drawn, if the message stays although everything works again, or if something new
+  /// is overlooked because of a failure.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func failuresAreToldUntilSomethingWorksAgain() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    let overlays = (0..<5).map { HiddenScreen.NumberOverlay(times: viewer.times, difference: $0) }
+    _ = try await screen.untilRest()
+    for overlay in overlays.prefix(2) {
+      screen.mailbox.show(overlay)
+      try await screen.refreshInVain()
+      #expect(try await screen.untilRest().isEmpty)
+      #expect(screen.states == [.showing, .failed(.interrupted)])
+    }
+    screen.mailbox.show(overlays[2])
+    #expect(try await screen.untilRest().count == 1)
+    #expect(screen.states == [.showing, .failed(.interrupted), .showing])
+    screen.mailbox.show(overlays[3])
+    try await screen.refreshInVain()
+    screen.mailbox.show(overlays[4])
+    #expect(try await screen.untilRest().map { NumberedFilm.number(in: $0, row: 3) } == [4])
+    #expect(screen.states.last == .showing)
+  }
+
+  /// `aBusyProcessorDoesNotLoseTheLastPicture()` fails if an old picture stays on the screen
+  /// because the graphics processor had too much to do for a moment.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func aBusyProcessorDoesNotLoseTheLastPicture() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    _ = try await screen.untilRest()
+    let spare = try await GraphicsProcessor().makeLayer()
+    spare.drawableSize = screen.layer.drawableSize
+    let gate = try #require(spare.device?.makeSharedEvent())
+    screen.painter.renderer.queue.waitForEvent(gate, value: 1)
+    for difference in 1...4 {
+      screen.mailbox.show(HiddenScreen.NumberOverlay(times: viewer.times, difference: difference))
+      let layer = difference < 4 ? screen.layer : spare
+      let drawable = try #require(layer.nextDrawable())
+      #expect(screen.painter.refresh(at: 0, before: 0, on: drawable))
+    }
+    gate.signaledValue = 1
+    while screen.painter.renderer.isBusy {
+      try await Task.sleep(for: .milliseconds(1))
+      #expect(screen.painter.renderer.settle() == nil)
+    }
+    #expect(try await screen.untilRest().map { NumberedFilm.number(in: $0, row: 3) } == [4])
+  }
+
+  /// `aRestLastsUntilThereIsSomethingNew()` fails if the thread does not rest although nothing
+  /// changes, or although there is no place for the video, for example because the window is too
+  /// small.
+  ///
+  /// It would use a whole processor core then.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func aRestLastsUntilThereIsSomethingNew() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    let (mailbox, painter) = (screen.mailbox, screen.painter)
+    _ = try await screen.untilRest()
+    for hasPlace in [true, false] {
+      if !hasPlace {
+        mailbox.resize(to: nil)
+        painter.rest()
+      }
+      #expect(painter.adjust() == hasPlace)
+      let start = ContinuousClock.now
+      Task.detached {
+        try? await Task.sleep(for: .milliseconds(50))
+        mailbox.show(nil)
+      }
+      painter.rest()
+      #expect(ContinuousClock.now - start > .milliseconds(40), "\(hasPlace)")
+    }
+  }
+
+  /// `waitingPicturesAreNotForgotten()` fails if the thread rests although some pictures are not
+  /// due yet.
+  ///
+  /// The end of a film would never be seen then.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func waitingPicturesAreNotForgotten() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    _ = try await screen.untilRest()
+    viewer.player.play(at: 0.1)
+    try await Task.sleep(for: .milliseconds(200))
+    var result = try await screen.refresh()
+    while result.picture != nil { result = try await screen.refresh() }
+    #expect(result.isGoingOn)
+  }
+}

@@ -73,6 +73,7 @@ struct UnusedDeclarationRule: ProjectRule {
       "containsTweening", "enablePostProcessing", "passthroughTrackID", "requiredSourceTrackIDs",
       "timeRange",
     ],
+    "CAMetalDisplayLinkDelegate": ["metalDisplayLink"],
     "CustomStringConvertible": ["description"],
     "CustomTestStringConvertible": ["testDescription"], "Hashable": ["hash"],
     "LocalizedError": ["errorDescription", "failureReason", "recoverySuggestion"],
@@ -272,6 +273,7 @@ struct UnusedDeclarationRule: ProjectRule {
   private func isCalledBySystem(
     _ declaration: Declaration, in type: Declaration?, conformingTo protocols: Set<String>
   ) -> Bool {
+    if declaration.modifiers.contains("override") { return true }
     switch declaration.kind {
     case .initializer, .deinitializer, .subscript, .extension:
       return true
@@ -285,7 +287,6 @@ struct UnusedDeclarationRule: ProjectRule {
       return type?.kind == .actor
     default:
       return !Self.systemAttributes.isDisjoint(with: declaration.attributes)
-        || declaration.modifiers.contains("override")
         || protocols.contains { Self.requiredNames[$0]?.contains(declaration.name) == true }
     }
   }

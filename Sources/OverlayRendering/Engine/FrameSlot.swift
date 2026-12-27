@@ -159,7 +159,7 @@ final class FrameSlot {
     _ frame: Frame, with outlines: inout OutlineStore, _ images: inout ImageStore
   ) throws(RenderingError) {
     var drawn = frame.plan.elements
-    var needed: [any MTLAllocation] = [frame.target]
+    var needed: [any MTLAllocation] = frame.residency == nil ? [frame.target] : []
     for used in frame.plan.outlines {
       let memory = try outlines.cells(of: used)
       drawn[used.element].cells = memory.gpuAddress
@@ -191,6 +191,7 @@ final class FrameSlot {
     allocator.reset()
     commands.beginCommandBuffer(allocator: allocator)
     commands.useResidencySet(residency)
+    if let screen = frame.residency { commands.useResidencySet(screen) }
     let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
     if let encoder {
       encoder.setArgumentTable(table, stages: [.vertex, .fragment])

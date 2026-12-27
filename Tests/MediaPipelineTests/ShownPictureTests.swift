@@ -154,7 +154,7 @@ import Testing
   @Test func aPauseShowsThePictureBefore() async throws {
     let starts = (0..<20).map { Int64($0) * 3000 }
     let first = NumberedFilm("first", starts: starts, shown: 0..<60_000)
-    var second = NumberedFilm("second", starts: starts.map { $0 + 27_001 }, shown: 0..<87_001)
+    var second = NumberedFilm("second", starts: starts.map { $0 + 54_001 }, shown: 0..<114_001)
     second.first = starts.count
     let films = try await WrittenFilms([first, second])
     let viewer = try await FilmViewer(films.places)
@@ -165,7 +165,9 @@ import Testing
       #expect(looks.allSatisfy { $0.drawn == $0.number }, "\(start)")
       #expect(looks.last.map { $0.number != 19 } == true, "\(start)")
       if start != 19 || speed > 0 {
-        #expect(looks.count { $0.number == 19 } * 2 > looks.count, "\(start)")
+        let times = zip(looks, looks.dropFirst()).map { ($0.number, $1.moment - $0.moment) }
+        let pause = times.filter { $0.0 == 19 }.map(\.1).reduce(0, +)
+        #expect(pause * 2 > times.map(\.1).reduce(0, +), "\(start)")
       }
       viewer.player.stop()
     }

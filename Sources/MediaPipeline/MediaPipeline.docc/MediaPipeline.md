@@ -10,8 +10,11 @@ This module moves video frames from the file, through the drawing, to the screen
 |---|---|
 | Playback | ``PlayableRecording``, ``PreviewPlayer`` |
 | The picture that is seen | ``PlayerPictures``, ``ShownPicture`` |
+| Drawing onto the screen | ``PreviewScreen`` |
 | Errors | ``PlaybackError`` |
 
 Inside the module, `PictureReceiver` gets every picture that macOS has decoded. AVFoundation creates it, and `NumberedPictures` tells it what it must know. `PictureRecognition` finds out which picture of the recording it is, and notices if it is a wrong or an old one. Then it waits in a `PictureQueue` until it is due. So every value that is shown can be taken from the exact time of the picture.
+
+A `ScreenThread` draws, and does not depend on the interface. `ScreenPainter` does the work each time the screen can show something new. The interface leaves its wishes in a `ScreenMailbox`. While nothing changes, the thread rests until the `Bell` rings.
 
 **May import:** all modules except OverlayInterface.
