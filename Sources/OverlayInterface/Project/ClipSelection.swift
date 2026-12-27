@@ -36,7 +36,7 @@ import Telemetry
   /// `clips` are the recordings that are in the project.
   ///
   /// `[ProjectClip]`. In the order in which they are played.
-  private var clips: [ProjectClip] {
+  var clips: [ProjectClip] {
     workspace.project.snapshot.clips.filter { ids.contains($0.id) }
   }
 

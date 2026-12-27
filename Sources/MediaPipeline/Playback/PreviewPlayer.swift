@@ -102,13 +102,20 @@ import OverlayFoundation
 
   /// `display` keeps the display awake while the recording is played.
   ///
-  /// `AwakeDisplay?`. `nil` if it stands still.
+  /// `AwakeDisplay?`. `nil` as soon as it stands still, and the last jump is finished. If another
+  /// recording goes on at once, the display does not go dark in between.
   private var display: AwakeDisplay?
 
   /// `nextSpeed` is how fast the recording is played after the jump.
   ///
   /// `Double?`. `nil` if it stands still then, or if there is no jump.
   private var nextSpeed: Double?
+
+  /// `endSpeed` is how fast the recording was played when it came to its end by itself.
+  ///
+  /// `Double?`. Negative if it was played backwards to its beginning. `nil` before that, and as
+  /// soon as it is told to do something else.
+  public private(set) var endSpeed: Double?
 
   /// `speed` tells how fast the recording is played.
   ///
@@ -120,14 +127,23 @@ import OverlayFoundation
   /// `VideoTime`. The picture that was drawn last can be a little ahead of it.
   private var clock: VideoTime { VideoTime(player.currentTime()) ?? times.end }
 
-  /// `init(_:)` opens a recording, and stands still at its first picture.
+  /// `init(_:readyFor:)` opens a recording, and stands still at its first picture.
   ///
   /// macOS only decodes pictures if it has somewhere to put them. So the player gets a video
   /// output, but nobody ever asks this one for a picture.
   ///
-  /// - Parameter recording: `PlayableRecording`. The recording.
+  /// If the recording will be played soon, macOS decodes the next pictures already now. Otherwise,
+  /// it only begins with that when the recording is played, and needs up to a tenth of a second.
+  /// This is not offered later. If it happened during a jump, in rare cases no picture would ever
+  /// come again.
+  ///
+  /// - Parameters:
+  ///   - recording: `PlayableRecording`. The recording.
+  ///   - speed: `Double?`. How fast it will be played soon. `nil` if nobody knows whether it will.
   /// - Throws: `PlaybackError`. If macOS cannot play it.
-  public init(_ recording: PlayableRecording) async throws(PlaybackError) {
+  public init(
+    _ recording: PlayableRecording, readyFor speed: Double? = nil
+  ) async throws(PlaybackError) {
     Self.isObservable
     let item = AVPlayerItem(asset: recording.sequence)
     item.videoComposition = recording.delivery
@@ -150,6 +166,9 @@ import OverlayFoundation
     }
     await item.whenPrepared()
     if let error = item.error { throw PlaybackError(error) }
+    if let speed, player.status == .readyToPlay {
+      player.preroll(atRate: Float(speed), completionHandler: nil)
+    }
   }
 
   /// `play(at:)` starts to play from the picture that is seen.
@@ -159,6 +178,7 @@ import OverlayFoundation
   ///
   /// - Parameter speed: `Double`. How fast, but not 0. Negative numbers go backwards.
   public func play(at speed: Double) {
+    endSpeed = nil
     if direction != nil, direction != speed.sign { stop() }
     let isOver = self.speed == 0 && target == times.starts.count - 1
     if isOver, speed > 0 { jump(to: 0) }
@@ -179,7 +199,7 @@ import OverlayFoundation
   /// of the player's clock. The player goes to exactly this picture. If nobody looks at the
   /// pictures, it stays where its clock is.
   public func stop() {
-    nextSpeed = nil
+    (nextSpeed, endSpeed) = (nil, nil)
     if direction != nil { jump(to: hold()) }
   }
 
@@ -216,8 +236,10 @@ import OverlayFoundation
   private func arriveAtTheEnd() {
     let end = direction == .minus ? 0 : times.starts.count - 1
     guard direction != nil, times.index(at: clock) == end else { return }
+    let speed = speed
     _ = hold()
     jump(to: end)
+    endSpeed = speed
   }
 
   /// `hold()` stands still, and lets nothing else be seen than now.
@@ -225,7 +247,6 @@ import OverlayFoundation
   /// - Returns: `Int`. The picture that is seen, as a place in the list of all pictures.
   private func hold() -> Int {
     defer { player.rate = 0 }
-    display = nil
     return pictures.hold(at: clock, within: .seconds(1) * max(1, abs(speed)))
   }
 
@@ -234,8 +255,7 @@ import OverlayFoundation
   /// - Parameter number: `Int`. The picture. It must exist.
   private func jump(to number: Int) {
     pictures.expect(number)
-    target = number
-    repetitions = 0
+    (target, endSpeed, repetitions) = (number, nil, 0)
     jump()
   }
 
@@ -291,7 +311,7 @@ import OverlayFoundation
         await player.seek(to: moment, toleranceBefore: .zero, toleranceAfter: .zero)
       }
       isJumping = false
-      if let nextSpeed { play(at: nextSpeed) }
+      if let nextSpeed { play(at: nextSpeed) } else { display = nil }
     }
   }
 }

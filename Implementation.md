@@ -157,7 +157,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `PlaybackMenu` | Class, only on the Mac | The commands for playing. Knows when a key belongs to a text or to another window, and takes care of keys that are held down |
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `ClipSelection` | Value on the main actor | Some recordings of a project, and what can be done with them: move, join, split and remove |
-| `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window, and keep the one before until the new one has something to show |
+| `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window, and the next one in advance. The one before stays until the new one has something to show |
 | `Playback` | Observable class on the main actor | What the menu bar, the keys and the buttons do with this recording, so that all of them agree |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
@@ -836,6 +836,7 @@ The player itself makes mistakes. Each of them was seen in our trials, most of t
 | At the end, the last picture is left out. | Now and then | The player goes to the last picture |
 | A video has ended, and is started again somewhere else. It stops at once. | 1 of 3000 | macOS may not stop at the end. We do this |
 | A player is given up before it has prepared its video, because the user goes through the list quickly. Then the whole app crashes. | 1 of 3000 | We always wait until it is prepared, even if nobody needs it any more |
+| It is asked to decode pictures in advance (14.5) while it jumps. Then no picture ever comes. | 1 of 200 | It is only asked when the recording is opened, before it can be moved |
 
 The user sees nothing of all this, because the picture before stays until the right one is there. While a video is played, one of 60,000 pictures was an old one. It is not shown, and the next one follows at once.
 
@@ -908,6 +909,19 @@ Measured in the finished form of the app, with a video in 3840×2160 at 60 pictu
 | While the size changes all the time | A picture for each one of the screen, and nothing is left out. 33 % of one core |
 | From the first note to the first picture that is seen | 22 to 35 ms |
 | Memory while playing, with 1280, 2560 and 3840 pixels across | 125, 217 and 370 MB |
+
+### 14.5 From one recording to the next
+
+When a recording has ended, the next one in the list follows ([16.14](#1614-playing)). Opening it takes 0.08 s or more, so this happens in advance. During the last two seconds that the user sees, the next recording is opened behind the one that is played. It has a player, a queue and a screen of its own, and its first picture is drawn already. If the user stops, or changes the list, it is given up again.
+
+An open recording does not start at once either. The player only begins to decode the next pictures when it is played, and with 3840×2160 this takes up to 0.1 s. So it is asked to do this in advance as well.
+
+| From the last picture of a recording to the second one of the next | 320×180 | 3840×2160 |
+|---|---|---|
+| Opened in advance | 50 to 135 ms | 133 to 149 ms, once 416 ms |
+| The next pictures are decoded in advance too | 49 to 87 ms | 50 to 88 ms, once 133 ms |
+
+So the video stands still for about 0.07 s. It takes 11 ms until macOS says that the recording has ended, and about 10 ms until the next one is played. Then its first 35 ms are left out, as after each start, because the drawing works that much ahead. **This is only so in the preview.** An export reads all pictures one after the other, and leaves out none.
 
 ---
 
@@ -1060,7 +1074,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 
 ### 16.12 Changing the list
 
-- The recordings are played in the order of the list. The user drags rows to another place, or uses "Move Up" and "Move Down" in the Edit menu, which have the keys ⌃⌘↑ and ⌃⌘↓. If several rows are selected, they come together.
+- The recordings are played in the order of the list, one after the other ([16.14](#1614-playing)). The user drags rows to another place, or uses "Move Up" and "Move Down" in the Edit menu, which have the keys ⌃⌘↑ and ⌃⌘↓. If several rows are selected, they come together.
 - Backspace, or "Delete" in the Edit menu, takes the selected recordings out of the project. **Their files stay on the disk**, so the app does not ask first.
 - "Join Videos" and "Split into Files" are in the Edit menu too. A joined recording has the name and the place of its first part. When a recording is split, each file gets a row of its own, also if a camera has divided it.
 - **Only videos with equally large pictures can be joined.** An overlay that fits one of them would not fit the others. A missing video must be found first.
@@ -1069,7 +1083,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 
 ### 16.13 Showing a recording
 
-- The first recording is seen at once. When the user selects another one, that is seen instead. If several are selected, or none, the one that is seen stays. The list marks it with a filled symbol.
+- The first recording is seen at once. When the user selects another one, that is seen instead. If several are selected, or none, the one that is seen stays. The list marks it with a filled symbol, and scrolls to it if it is not in sight.
 - **Nothing flashes.** The old recording stays until the first picture of the new one is on the screen. With a video in 3840×2160 on the Mac's own disk, this takes 0.08 s. A wheel turns only if it takes longer than half a second.
 - If the user goes through the list quickly, only the last recording counts. The others are given up at once.
 - When a recording is removed, the next one is seen. So the user can go through a list, and take out what is not needed.
@@ -1093,7 +1107,9 @@ The bar below the video has buttons, the time, a slider, the length and the spee
 - **The speeds are 0.25, 0.5, 1, 2 and 4.** The choice counts for all recordings of the window.
 - **Each press of an arrow key counts**, also if the picture before is not on the screen yet. If the key is held down, the pictures go by as fast as the key is repeated.
 - While the user holds the slider, the video stands still and follows it. Then it goes on as before.
-- At the end, the last picture stays. The command "Play" then starts from the beginning.
+- **When a recording has ended, the next one in the list follows**, at the same speed. If one is selected, the selection moves along. If several are selected, only these are played. After the last one, its last picture stays, and the command "Play" starts it from its beginning.
+- If the next recording cannot be played, for example because its file is missing, the reason stands in its place, and nothing is played any more.
+- Nothing follows if the user goes to the end by hand, or plays backwards to the beginning.
 - When the user selects another recording, the one before stops. A key that is pressed while the new one is being opened is not lost: it is played as soon as it is seen.
 - When a window is closed, its sound stops at once.
 - **The display stays awake while a video is played.** macOS does not do this by itself if an app draws the pictures.

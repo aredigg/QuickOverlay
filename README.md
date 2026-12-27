@@ -67,7 +67,9 @@ Select an item to change its size, colours, font and units in the panel on the r
 
 ### 4. Watch the result
 
-Press Space to play. Choose **View > Enter Full Screen** to see the video with its overlay on the whole screen, without making a file.
+Press Space to play. When a video has ended, the next one in the list follows. To play only some of them, select these first.
+
+Choose **View > Enter Full Screen** to see the video with its overlay on the whole screen, without making a file.
 
 ### 5. Save your project
 

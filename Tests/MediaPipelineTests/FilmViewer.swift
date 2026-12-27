@@ -52,16 +52,19 @@ import Testing
   /// `FrameRenderer`. As the app does it.
   private let renderer: FrameRenderer
 
-  /// `init(_:)` opens a recording.
+  /// `init(_:readyFor:)` opens a recording.
   ///
-  /// - Parameter places: `[URL]`. Its files, in the right order.
+  /// - Parameters:
+  ///   - places: `[URL]`. Its files, in the right order.
+  ///   - speed: `Double?`. How fast the test will play it soon. The player is not told if it is
+  ///     left out.
   /// - Throws: `any Error`. If it cannot be played.
-  init(_ places: [URL]) async throws {
+  init(_ places: [URL], readyFor speed: Double? = nil) async throws {
     renderer = try FrameRenderer(on: try await GraphicsProcessor())
     video = try await Self.video(of: places)
     let recording = try #require(try await PlayableRecording(video, from: places))
     times = recording.times
-    player = try await PreviewPlayer(recording)
+    player = try await PreviewPlayer(recording, readyFor: speed)
     pictures = player.pictures
   }
 

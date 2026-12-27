@@ -12,6 +12,11 @@ import OverlayRendering
 /// Keeps together what belongs to the same recording. While another one is being opened, there are
 /// two of them.
 @MainActor struct OpenClip: Identifiable {
+  /// `request` tells which recording this is.
+  ///
+  /// `ProjectPreview.Request`. For what it was opened.
+  let request: ProjectPreview.Request
+
   /// `name` is what the user calls the recording.
   ///
   /// `String`. VoiceOver reads it.

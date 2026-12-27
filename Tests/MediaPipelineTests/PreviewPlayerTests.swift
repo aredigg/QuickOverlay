@@ -266,13 +266,13 @@ import Testing
     let films = try await WrittenFilms([Self.film], isAlone: true)
     let viewer = try await FilmViewer(films.places)
     #expect(WakefulReasons.now().isEmpty)
-    viewer.player.play(at: 1)
-    #expect(WakefulReasons.now().count == 1)
-    viewer.player.stop()
-    #expect(WakefulReasons.now().isEmpty)
-    viewer.player.play(at: 4)
-    try await viewer.waitForTheEnd()
-    #expect(WakefulReasons.now().isEmpty)
+    for speed in [1.0, 4] {
+      viewer.player.play(at: speed)
+      #expect(WakefulReasons.now().count == 1)
+      if speed == 1 { viewer.player.stop() } else { try await viewer.waitForTheEnd() }
+      while !WakefulReasons.now().isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+      #expect(viewer.player.speed == 0)
+    }
   }
 
   /// `picturesAreChosenAhead()` fails if it does not matter when a picture will be on the screen.
@@ -343,6 +343,32 @@ import Testing
       #expect(numbers == (speed > 0 ? numbers.sorted() : numbers.sorted(by: >)), "\(speed)")
       #expect(looks.allSatisfy { $0.drawn == $0.number + film.hiddenCount }, "\(speed)")
     }
+  }
+
+  /// `theEndIsTold()` fails if nobody learns that a film has come to its end by itself, or if this
+  /// still counts after the user has done something else.
+  ///
+  /// The window goes on with the next recording then. It must not do that if the user has stopped
+  /// the film, or has gone to its last picture.
+  @Test func theEndIsTold() async throws {
+    let films = try await WrittenFilms([Self.film])
+    let viewer = try await FilmViewer(films.places)
+    let player = viewer.player
+    let commands: [(speed: Double, next: () -> Void)] = [
+      (1, player.stop), (-1, { player.step(by: 1) }), (2, { player.go(to: 59) }),
+      (-2, { player.play(at: 1) }),
+    ]
+    for (speed, next) in commands {
+      player.go(to: speed > 0 ? 40 : 20)
+      player.play(at: speed)
+      #expect(player.endSpeed == nil, "\(speed)")
+      try await viewer.waitForTheEnd()
+      #expect(player.endSpeed == speed)
+      next()
+      #expect(player.endSpeed == nil, "\(speed)")
+    }
+    player.stop()
+    #expect(player.endSpeed == nil)
   }
 
   /// `onlyTheAppStopsAFilm()` fails if macOS may stop a film at its end.

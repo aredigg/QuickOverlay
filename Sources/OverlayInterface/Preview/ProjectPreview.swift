@@ -17,7 +17,7 @@ import Telemetry
 ///
 /// This takes about a tenth of a second, and longer if the disk is slow. The recording before it
 /// stays until the first picture of the new one is really seen. So nothing flashes when the user
-/// goes through the list.
+/// goes through the list. If it is known what comes next, this can be prepared in advance.
 @Observable @MainActor public final class ProjectPreview {
   /// `Request` tells which recording shall be seen, and what is there of it.
   ///
@@ -35,6 +35,67 @@ import Telemetry
     ///
     /// `[MediaReference.ID?]`. In the right order. `nil` for each one that is not open.
     let files: [MediaReference.ID?]
+
+    /// `isPossible` tells whether there is something to open.
+    ///
+    /// `Bool`. `false` if a file is missing.
+    var isPossible: Bool { clip != nil && !files.contains(nil) }
+  }
+
+  /// `Outcome` is what becomes of a recording that is opened.
+  ///
+  /// ## Purpose
+  ///
+  /// If a recording is opened in advance, the user must not hear of a problem before it is needed.
+  private enum Outcome {
+    /// `ready(_:)` means that the recording can be played.
+    ///
+    /// `OpenClip`. The recording.
+    case ready(OpenClip)
+
+    /// `failed(_:)` means that it cannot be played.
+    ///
+    /// `any ExplainedError`. What has gone wrong.
+    case failed(any ExplainedError)
+  }
+
+  /// `Opening` is the work on a recording that will be seen.
+  ///
+  /// ## Purpose
+  ///
+  /// If a recording is needed while it is still prepared in advance, nothing has to be done twice.
+  private struct Opening {
+    /// `request` tells which recording it is.
+    ///
+    /// `Request`. Nobody waits for the work any more as soon as there is another one.
+    let request: Request
+
+    /// `work` opens it.
+    ///
+    /// `Task<Outcome?, Never>`. Returns `nil` if nobody needs it any more.
+    let work: Task<Outcome?, Never>
+  }
+
+  /// `Wish` tells what happens as soon as a recording is seen.
+  ///
+  /// ## Purpose
+  ///
+  /// It is only for this recording. If the user chooses another one, that stands still.
+  private struct Wish {
+    /// `clip` stands for the recording.
+    ///
+    /// `ProjectClip.ID?`. The one that was chosen last.
+    let clip: ProjectClip.ID?
+
+    /// `speed` is how fast it will be played.
+    ///
+    /// `Double`. Never 0.
+    let speed: Double
+
+    /// `display` keeps the display awake already now.
+    ///
+    /// `AwakeDisplay`. Otherwise it could go dark between two recordings.
+    let display = AwakeDisplay(for: "playback")
   }
 
   /// `clip` stands for the recording that the user has chosen last.
@@ -49,18 +110,37 @@ import Telemetry
 
   /// `next` is the recording that takes its place.
   ///
-  /// `OpenClip?`. `nil` as long as it is not open, and as soon as it is seen.
+  /// `OpenClip?`. It is behind the visible one, and draws its first picture there. `nil` as long as
+  /// it is not open, and as soon as it is seen.
   private(set) var next: OpenClip?
+
+  /// `opening` is the work on `next`.
+  ///
+  /// `Opening?`. `nil` if there is no such recording.
+  private var opening: Opening?
 
   /// `isOpening` tells if the user has to wait.
   ///
   /// `Bool`. `true` until the recording is seen, or until something has gone wrong.
   private(set) var isOpening = false
 
+  /// `wish` tells what happens as soon as the recording is seen.
+  ///
+  /// `Wish?`. `nil` if it stands still then.
+  private var wish: Wish?
+
   /// `speedAfterOpening` is how fast the recording is played as soon as it is seen.
   ///
   /// `Double?`. `nil` if it stands still then.
-  var speedAfterOpening: Double?
+  var speedAfterOpening: Double? {
+    get { wish?.speed }
+    set { wish = newValue.map { Wish(clip: clip, speed: $0) } }
+  }
+
+  /// `isPrepared` tells whether another recording was opened in advance.
+  ///
+  /// `Bool`. `true` also if this is not finished yet.
+  var isPrepared: Bool { opening != nil && !isOpening }
 
   /// `error` tells why the recording cannot be opened.
   ///
@@ -92,38 +172,74 @@ import Telemetry
     return error
   }
 
+  /// `request(for:)` tells what can be opened of a recording now.
+  ///
+  /// - Parameter clip: `ProjectClip?`. The recording. `nil` for nothing.
+  /// - Returns: `Request`. Changes when one of the files has been opened.
+  func request(for clip: ProjectClip?) -> Request {
+    let files = clip?.files.map { media.video(for: $0) == nil ? nil : $0.id }
+    return Request(clip: clip?.id, files: files ?? [])
+  }
+
   /// `show(_:)` opens a recording, and waits until it is seen.
   ///
   /// The one before stands still from now on. This does not end while the window cannot be seen. If
-  /// the user chooses another recording meanwhile, cancel this first.
+  /// the user chooses another recording meanwhile, cancel this first. If the recording is seen
+  /// already, nothing happens.
   ///
   /// - Parameter clip: `ProjectClip?`. The recording. If one of its files is not open, or if this
   ///   is `nil`, nothing is seen.
   func show(_ clip: ProjectClip?) async {
+    let request = request(for: clip)
     self.clip = clip?.id
-    (next, error, speedAfterOpening) = (nil, nil, nil)
-    visible?.player.stop()
-    let files = clip?.files ?? []
-    let videos = files.compactMap(media.video)
-    isOpening = clip != nil && videos.count == files.count && !isClosed
-    guard let clip, isOpening else {
-      visible = nil
+    if wish?.clip != clip?.id { wish = nil }
+    error = nil
+    if visible?.request != request { visible?.player.stop() }
+    guard let clip, request.isPossible, visible?.request != request, !isClosed else {
+      if visible?.request != request { visible = nil }
+      (next, opening, wish, isOpening) = (nil, nil, nil, false)
       return
     }
-    let format = videos.lazy.compactMap(\.pictures?.picture).first
-    let size = format.flatMap { PictureSize(width: $0.width, height: $0.height) }
-    async let processor = Result(catching: GraphicsProcessor.init)
-    let player = await player(for: JoinedVideo(videos), from: files.map(\.place))
-    let screen = await processor
+    isOpening = true
+    let outcome = await open(clip, for: request).value
     guard !Task.isCancelled, !isClosed else { return }
-    switch (player, screen, size) {
-    case (.success(let player?), .success(let processor), let size?):
-      let screen = PreviewScreen(of: player.pictures, on: processor)
-      await appear(OpenClip(name: clip.name, size: size, player: player, screen: screen))
-    case (.failure(let error), _, _): fail(with: error)
-    case (_, .failure(let error), _): fail(with: error)
-    default: fail(with: MediaError.noPictures)
+    switch outcome {
+    case .ready(let clip): await appear(clip)
+    case .failed(let error):
+      (visible, opening, wish, isOpening, self.error) = (nil, nil, nil, false, error)
+    case nil: break
     }
+  }
+
+  /// `prepare(_:)` opens a recording in advance, because it will probably be needed soon.
+  ///
+  /// If there is nothing to do, nothing here changes. Otherwise, somebody who observes the preview
+  /// to call this would never come to rest.
+  ///
+  /// - Parameter clip: `ProjectClip?`. The recording. `nil` if none is needed soon. What was
+  ///   prepared before is given up then.
+  func prepare(_ clip: ProjectClip?) {
+    guard !isOpening, !isClosed else { return }
+    let request = request(for: clip)
+    if let clip, request.isPossible {
+      _ = open(clip, for: request)
+    } else if opening != nil {
+      (next, opening) = (nil, nil)
+    }
+  }
+
+  /// `goOn(with:at:)` lets another recording follow.
+  ///
+  /// The view calls `show(_:)` a moment later. Until then, the keys count for the new one already.
+  ///
+  /// - Parameters:
+  ///   - clip: `ProjectClip`. The recording. Nothing is played if one of its files is not open.
+  ///   - speed: `Double`. How fast it is played.
+  func goOn(with clip: ProjectClip, at speed: Double) {
+    self.clip = clip.id
+    guard request(for: clip).isPossible else { return }
+    isOpening = true
+    speedAfterOpening = speed
   }
 
   /// `close()` stops the recording and lets go of it, because its window is closed.
@@ -132,22 +248,69 @@ import Telemetry
   /// this is the end, also for a recording that is being opened.
   public func close() {
     visible?.player.stop()
-    (visible, next, speedAfterOpening, isOpening, isClosed) = (nil, nil, nil, false, true)
+    (visible, next, opening, wish, isOpening, isClosed) = (nil, nil, nil, nil, false, true)
   }
 
-  /// `player(for:from:)` prepares playing a recording.
+  /// `open(_:for:)` opens a recording, unless this has begun already.
+  ///
+  /// - Parameters:
+  ///   - clip: `ProjectClip`. The recording.
+  ///   - request: `Request`. Tells which of its files are open. It must be possible.
+  /// - Returns: `Task<Outcome?, Never>`. The work. Nobody can cancel it, because macOS would not
+  ///   allow that either. If it is not needed any more, its result is thrown away.
+  private func open(_ clip: ProjectClip, for request: Request) -> Task<Outcome?, Never> {
+    if let opening, opening.request == request { return opening.work }
+    let work = Task { () -> Outcome? in
+      let outcome = await load(clip, for: request)
+      guard opening?.request == request else { return nil }
+      if case .ready(let clip) = outcome { next = clip }
+      return outcome
+    }
+    (next, opening) = (nil, Opening(request: request, work: work))
+    return work
+  }
+
+  /// `load(_:for:)` prepares everything that a recording needs.
+  ///
+  /// - Parameters:
+  ///   - clip: `ProjectClip`. The recording.
+  ///   - request: `Request`. Why it is opened.
+  /// - Returns: `Outcome?`. `nil` if nobody needs it any more.
+  private func load(_ clip: ProjectClip, for request: Request) async -> Outcome? {
+    let videos = clip.files.compactMap(media.video)
+    let format = videos.lazy.compactMap(\.pictures?.picture).first
+    let size = format.flatMap { PictureSize(width: $0.width, height: $0.height) }
+    async let processor = Result(catching: GraphicsProcessor.init)
+    let player = await player(
+      for: JoinedVideo(videos), from: clip.files.map(\.place),
+      readyFor: isPrepared ? visible?.player.speed : nil)
+    let screen = await processor
+    guard opening?.request == request else { return nil }
+    switch (player, screen, size) {
+    case (.success(let player?), .success(let processor), let size?):
+      let screen = PreviewScreen(of: player.pictures, on: processor)
+      return .ready(
+        OpenClip(request: request, name: clip.name, size: size, player: player, screen: screen))
+    case (.failure(let error), _, _): return .failed(error)
+    case (_, .failure(let error), _): return .failed(error)
+    default: return .failed(MediaError.noPictures)
+    }
+  }
+
+  /// `player(for:from:readyFor:)` prepares playing a recording.
   ///
   /// - Parameters:
   ///   - recording: `JoinedVideo`. The recording.
   ///   - places: `[URL]`. Where its files are.
+  ///   - speed: `Double?`. How fast it will be played soon. `nil` if nobody knows whether it will.
   /// - Returns: `Result<PreviewPlayer?, PlaybackError>`. The player, or why macOS cannot play the
   ///   recording. `nil` if it has no pictures.
   private func player(
-    for recording: JoinedVideo, from places: [URL]
+    for recording: JoinedVideo, from places: [URL], readyFor speed: Double?
   ) async -> Result<PreviewPlayer?, PlaybackError> {
     await Result { () async throws(PlaybackError) in
       guard let playable = try await PlayableRecording(recording, from: places) else { return nil }
-      return try await PreviewPlayer(playable)
+      return try await PreviewPlayer(playable, readyFor: speed)
     }
   }
 
@@ -155,18 +318,10 @@ import Telemetry
   ///
   /// - Parameter clip: `OpenClip`. The recording. It is behind the one before until then.
   private func appear(_ clip: OpenClip) async {
-    next = clip
     let states = Observations { self.isClosed || clip.screen.state != .preparing }
     for await isDecided in states where isDecided { break }
     guard !Task.isCancelled, !isClosed else { return }
-    (visible, next, isOpening) = (clip, nil, false)
     if let speedAfterOpening { clip.player.play(at: speedAfterOpening) }
-  }
-
-  /// `fail(with:)` tells the user why the recording is not seen.
-  ///
-  /// - Parameter error: `any ExplainedError`. What has gone wrong.
-  private func fail(with error: any ExplainedError) {
-    (visible, isOpening, self.error) = (nil, false, error)
+    (visible, next, opening, wish, isOpening) = (clip, nil, nil, nil, false)
   }
 }

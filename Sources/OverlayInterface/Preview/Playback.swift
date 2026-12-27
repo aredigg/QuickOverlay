@@ -58,8 +58,12 @@ import OverlayFoundation
   /// `speed` tells how fast the recording is played.
   ///
   /// `Double`. 0 if it stands still. Negative numbers go backwards. If it is being opened, this is
-  /// what will happen afterwards.
-  var speed: Double { player?.speed ?? preview.speedAfterOpening ?? 0 }
+  /// what will happen afterwards. If it has ended, and the next one follows in a moment, this does
+  /// not change in between.
+  var speed: Double {
+    guard let player else { return preview.speedAfterOpening ?? 0 }
+    return preview.isPrepared ? endSpeed ?? player.speed : player.speed
+  }
 
   /// `isPlaying` tells whether the recording is played.
   ///
@@ -190,6 +194,20 @@ import OverlayFoundation
   ///
   /// `VideoTime`. The length of the recording.
   var end: VideoTime { preview.visible?.player.times.end ?? VideoTime(nanoseconds: 0) }
+
+  /// `endSpeed` is how fast the recording was played when it came to its end by itself.
+  ///
+  /// `Double?`. `nil` if it has not ended, or if it was played backwards to its beginning.
+  var endSpeed: Double? { preview.visible?.player.endSpeed.flatMap { $0 > 0 ? $0 : nil } }
+
+  /// `isAlmostOver` tells whether the next recording is needed soon.
+  ///
+  /// `Bool`. `true` for the last two seconds that the user sees, however fast they are played, and
+  /// when the recording has ended by itself.
+  var isAlmostOver: Bool {
+    let rest = Double(end.nanoseconds - time.nanoseconds) / 1_000_000_000
+    return endSpeed != nil || speed > 0 && rest < 2 * speed
+  }
 
   /// `isLong` tells whether times need hours.
   ///

@@ -17,6 +17,32 @@ import TestSupport
 /// Tests can play these films as the user does. A video is only seen if there is a window, so this
 /// does not work while the display is asleep or locked.
 @MainActor final class PreviewStage {
+  /// `Content` is the video, without the list beside it.
+  ///
+  /// ## Purpose
+  ///
+  /// The whole content of a window would not fit into such a tiny one.
+  private struct Content: View {
+    /// `workspace` holds the project.
+    ///
+    /// `ProjectWorkspace`. The view follows it.
+    let workspace: ProjectWorkspace
+
+    /// `isFollowing` tells who decides what is seen.
+    ///
+    /// `Bool`. `true` for the selection, as in the app. `false` for the test.
+    let isFollowing: Bool
+
+    /// `body` is the place for the video.
+    ///
+    /// `some View`. Fills the window.
+    var body: some View {
+      PreviewArea(workspace).task(id: workspace.request) {
+        if isFollowing { await workspace.showRecordings() }
+      }
+    }
+  }
+
   /// `workspace` holds the project.
   ///
   /// `ProjectWorkspace`. All films are open.
@@ -37,15 +63,17 @@ import TestSupport
   /// `[ProjectClip]`. In the order of the project.
   var clips: [ProjectClip] { workspace.project.snapshot.clips }
 
-  /// `init(_:left:)` writes some films, and opens them.
+  /// `init(_:left:isFollowing:)` writes some films, and opens them.
   ///
   /// - Parameters:
   ///   - lengths: `[Int]`. How many pictures each film has. There are 60 of them in a second. If
   ///     two were equal, the project would have only one of them.
   ///   - left: `Double`. How far the window is from the edge of the display. If one window covers
   ///     another, macOS hardly asks for pictures. So each suite has its own place.
+  ///   - isFollowing: `Bool`. `true` if the window shows what is selected, as in the app. If
+  ///     `false`, the test chooses what is seen.
   /// - Throws: `any Error`. If this Mac cannot write them.
-  init(_ lengths: [Int], left: Double) async throws {
+  init(_ lengths: [Int], left: Double, isFollowing: Bool = false) async throws {
     folder = try TemporaryFolder()
     workspace = ProjectWorkspace(OverlayProject())
     let picture = try TestFootage().picture(width: 320, height: 180) { _, _ in 1 }
@@ -59,7 +87,8 @@ import TestSupport
       places.append(place)
     }
     workspace.add(places)
-    let content = NSHostingView(rootView: PreviewArea(workspace))
+    let content = NSHostingView(
+      rootView: Content(workspace: workspace, isFollowing: isFollowing))
     content.sizingOptions = []
     window = TestWindow(with: content, left: left)
     let states = Observations { [media = workspace.media] in media.progress == nil }

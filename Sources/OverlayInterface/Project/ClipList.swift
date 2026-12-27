@@ -26,13 +26,13 @@ struct ClipList: View {
 
   /// `body` is one row for each recording.
   ///
-  /// `some View`. Can be scrolled. On an iPad, recordings are removed with the menu.
+  /// `some View`. Can be scrolled, and does this by itself if another recording is seen whose row
+  /// is not. On an iPad, recordings are removed with the menu.
   var body: some View {
-    List(selection: $workspace.selection) {
-      ForEach(workspace.project.snapshot.clips) { clip in
-        ClipRow(clip, in: workspace).typeSelectEquivalent("")
+    ScrollViewReader { list in
+      rows.onChange(of: workspace.shown?.id) { _, clip in
+        if let clip { list.scrollTo(clip) }
       }
-      .onMove { workspace.moveClips(at: RangeSet($0.rangeView), to: $1) }
     }
     .contextMenu(forSelectionType: ProjectClip.ID.self) { ids in
       menu(for: ClipSelection(ids, in: workspace))
@@ -40,6 +40,18 @@ struct ClipList: View {
     #if os(macOS)
       .onDeleteCommand(perform: removal)
     #endif
+  }
+
+  /// `rows` are the recordings, in the order in which they are played.
+  ///
+  /// `some View`. They can be selected and dragged.
+  private var rows: some View {
+    List(selection: $workspace.selection) {
+      ForEach(workspace.project.snapshot.clips) { clip in
+        ClipRow(clip, in: workspace).typeSelectEquivalent("")
+      }
+      .onMove { workspace.moveClips(at: RangeSet($0.rangeView), to: $1) }
+    }
   }
 
   /// `removal` takes the selected recordings out of the project.

@@ -165,7 +165,24 @@ import Testing
     #expect(preview.next == nil && !preview.isOpening)
     while layer != nil { try await Task.sleep(for: .milliseconds(1)) }
     await preview.show(clips[1])
-    #expect(preview.next == nil && !preview.isOpening)
+    preview.prepare(clips[1])
+    #expect(preview.next == nil && !preview.isOpening && !preview.isPrepared)
+  }
+
+  /// `aChoiceIsNeverGivenUp()` fails if a recording that the user has just chosen is given up,
+  /// because the one before does not need another one to follow any more.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the films.
+  @Test func aChoiceIsNeverGivenUp() async throws {
+    let folder = try await films()
+    let workspace = await workspace(with: ["high", "wide"], from: folder.place)
+    let (preview, clips) = (workspace.preview, workspace.project.snapshot.clips)
+    let work = Task.immediate { await preview.show(clips[1]) }
+    preview.prepare(clips[0])
+    preview.prepare(nil)
+    while preview.next == nil { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(preview.next?.name == "wide" && preview.isOpening && !preview.isPrepared)
+    work.cancel()
   }
 
   /// `everyProblemIsExplained()` fails if the window stays black without a word when a recording
@@ -188,5 +205,8 @@ import Testing
     let closed = ProjectWorkspace(workspace.project).preview
     await closed.show(clips[1])
     #expect(closed.next == nil && closed.problem == nil && !closed.isOpening)
+    closed.prepare(clips[0])
+    closed.goOn(with: clips[0], at: 1)
+    #expect(!closed.isPrepared && !closed.isOpening && closed.speedAfterOpening == nil)
   }
 }
