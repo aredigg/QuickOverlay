@@ -792,7 +792,9 @@ So after every stop, the player first goes to the very first picture of the reco
 
 **The screen never goes back to an older picture.** The next picture is always chosen for a moment that lies a little ahead, because drawing takes time. If a film gets slower, this moment is less far ahead. Then the picture before would come back for an instant. But every picture leaves the queue as soon as it is taken, so it cannot come back.
 
-With this, nothing was wrong and nothing got lost in 278,000 looks at five kinds of recordings: with even and varying rates, cut, with pauses, in two files, forwards and backwards, at up to four times the speed, and with 86,000 rounds of wild jumps, starts and stops. In each look, the number that is painted in the picture was read from what was really drawn. It also held when the app was stopped by force again and again, for up to 0.6 seconds.
+**Every picture is seen at its time.** Up to normal speed, each picture came and went within 0.1 ms of when it should, in seven kinds of recordings and in both directions. At twice the speed, some came up to 7 ms late, and at four times the speed up to 18 ms. After a pause in the middle of a recording, the second picture can be 46 ms late, because the player asks for it late.
+
+With this, nothing was wrong and nothing got lost in 227,000 looks at five kinds of recordings: with even and varying rates, cut, with pauses, in two files, forwards and backwards, at up to four times the speed, and with 72,000 rounds of wild jumps, starts and stops. In each look, the number that is painted in the picture was read from what was really drawn. It also held when the app was stopped by force again and again, for up to 0.6 seconds.
 
 ### 14.2 What Apple's player needs from us
 
@@ -819,13 +821,16 @@ The player itself makes mistakes. Each of them was seen in our trials, most of t
 | After a jump, it goes on handing out the old picture until the video is played again. | 1 of 6,000 quick changes, if the Mac is very busy | It is never asked for a picture. Our own queue has the right one |
 | It says that a jump is finished, and only then asks for a picture from before the stop. | 1 of 10,000 | No picture counts until the first picture of the recording has come |
 | It is started before a jump has ended, and never shows anything. | 1 to 8 of 100 if the start of the video is damaged | The start waits for the jump |
+| Backwards, it hands over the picture before a pause only when the pause is over. | Always | Our list knows that this picture lasts through the pause, so it is seen from there |
 | Backwards, it asks for the next picture at a wrong time if this comes in less than 1/600 second. | Always | A jump ends 0.002 seconds after the start of a picture |
 | At the end, the last picture is left out. | Now and then | The player goes to the last picture |
 | A video has ended, and is started again somewhere else. It stops at once. | 1 of 3000 | macOS may not stop at the end. We do this |
 
 The user sees nothing of all this, because the picture before stays until the right one is there. While a video is played, one of 60,000 pictures was an old one. It is not shown, and the next one follows at once.
 
-Only when more than 240 pictures had to be shown in a second were some left out, which no screen can show anyway. Backwards, the player shows about 36 different pictures in a second at normal speed.
+Only when more than 240 pictures had to be shown in a second were some left out, which no screen can show anyway.
+
+**Backwards, a video can look less smooth.** A camera stores a complete picture only now and then, and for the others just what has changed. The player keeps at most 16 pictures from one complete picture to the next, whatever their size is. GoPro's sample videos have a complete one every 8 to 12 pictures, so all of them are seen. With one in 28, the player shows 34 pictures in a second at normal speed. With one in 60, it shows 16. None of them is wrong, and single steps reach every picture.
 
 ### 14.3 How long a jump takes
 

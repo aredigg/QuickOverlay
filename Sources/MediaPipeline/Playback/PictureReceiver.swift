@@ -189,7 +189,8 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
       else { return true }
       let direction = state.recognition.direction
       state.queue.add(
-        (number, direction != nil, picture), for: time, direction: direction,
+        (number, direction != nil, picture),
+        for: recording.start(of: number, isBackwards: direction == .minus), direction: direction,
         now: state.item?.timebase?.time)
       return false
     }

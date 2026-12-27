@@ -145,10 +145,12 @@ import Testing
     }
   }
 
-  /// `aPauseShowsThePictureBefore()` fails if nothing is seen while a recording pauses.
+  /// `aPauseShowsThePictureBefore()` fails if nothing or another picture is seen while a recording
+  /// pauses.
   ///
   /// The second file starts with a pause. In the list of all pictures, the one before lasts until
-  /// the next one appears.
+  /// the next one appears. So it is seen for longer than all others together. Only if the film is
+  /// played backwards from this picture, it does not come to the pause.
   @Test func aPauseShowsThePictureBefore() async throws {
     let starts = (0..<20).map { Int64($0) * 3000 }
     let first = NumberedFilm("first", starts: starts, shown: 0..<60_000)
@@ -161,8 +163,10 @@ import Testing
       viewer.player.play(at: speed)
       let looks = try await viewer.watch { speed > 0 ? $0.number > 19 : $0.number < 19 }
       #expect(looks.allSatisfy { $0.drawn == $0.number }, "\(start)")
-      #expect(looks.contains { $0.number == 19 }, "\(start)")
       #expect(looks.last.map { $0.number != 19 } == true, "\(start)")
+      if start != 19 || speed > 0 {
+        #expect(looks.count { $0.number == 19 } * 2 > looks.count, "\(start)")
+      }
       viewer.player.stop()
     }
   }

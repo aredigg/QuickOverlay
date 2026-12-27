@@ -142,7 +142,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.21** Keep an empty window open while files are being dropped on it, also if a saved project is opened meanwhile.
 - ☑ ☑ ☑ **4.22** Run the tests inside the app one after the other, because they share one app and disturbed each other.
 - ☑ ☑ ☑ **4.23** Make sure that a mistake of the Swift compiler cannot let tests pass that should fail.
-- ☐ ☐ ☐ **4.24** Show the right picture during a pause in a recording, also when it is played backwards.
+- ☑ ☑ ☑ **4.24** Show the right picture during a pause in a recording, also when it is played backwards.
 
 ## Phase 5: Fields, library and picture
 

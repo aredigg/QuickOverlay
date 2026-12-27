@@ -79,4 +79,18 @@ final class NumberedPictures: NSObject, AVVideoCompositionInstructionProtocol, S
     let moment = VideoTime(time) ?? times.end
     return times.index(at: moment.advanced(by: .nanoseconds(isBackwards ? -10 : 10)))
   }
+
+  /// `start(of:isBackwards:)` tells from when on a picture shall be seen.
+  ///
+  /// If the video pauses, the picture before is seen meanwhile. Backwards, it starts where the pause
+  /// ends. But the player asks for it only where the pause begins.
+  ///
+  /// - Parameters:
+  ///   - number: `Int`. The place of the picture in the list of all pictures.
+  ///   - isBackwards: `Bool`. Whether the player goes backwards.
+  /// - Returns: `CMTime`. When the clock of the player reaches the picture.
+  func start(of number: Int, isBackwards: Bool) -> CMTime {
+    let picture = times[number]
+    return CMTime(isBackwards ? picture.upperBound : picture.lowerBound)
+  }
 }
