@@ -129,7 +129,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.8** Support video with varying frame rate. (O5)
 - ☑ ☑ ☑ **4.9** Draw video and overlay together in one step. (V1)
 - ☑ ☑ ☑ **4.10** Take all values from the exact time of the shown frame. (V2)
-- ☐ ☐ ☐ **4.11** Play, pause, step, and change speed and direction. (V3)
+- ☑ ☑ ☑ **4.11** Play, pause, step, and change speed and direction. (V3)
 - ☑ ☑ ☑ **4.12** Run drawing on its own thread, apart from the interface.
 - ☐ ☐ ☐ **4.13** Show a moving speed dial on a GoPro video.
 - ☐ ☐ ☐ **4.14** Confirm with numbered frames that none is wrong or missing in 4K at 60 frames/s with the overlay on.
@@ -145,6 +145,8 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.24** Show the right picture during a pause in a recording, also when it is played backwards.
 - ☑ ☑ ☑ **4.25** Show the selected recording in the window.
 - ☑ ☑ ☑ **4.26** Draw video with less power, by not preparing the same memory again for each picture.
+- ☐ ☐ ☐ **4.27** Go on with the next recording when one has ended, because the list tells the order.
+- ☐ ☐ ☐ **4.28** Explain it if a video can no longer be read while it is played, for example because its disk was removed.
 
 ## Phase 5: Fields, library and picture
 

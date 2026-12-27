@@ -49,7 +49,8 @@ import Testing
   }
 
   /// `onlyNewThingsAreDrawn()` fails if the same picture is drawn again and again while a film
-  /// stands still, or if something new is not drawn.
+  /// stands still, if something new is not drawn, or if the interface is not told when another
+  /// picture of the video is seen, and only then.
   ///
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
   @Test func onlyNewThingsAreDrawn() async throws {
@@ -67,10 +68,12 @@ import Testing
     let large = try #require(PictureSize(width: 64, height: 16))
     screen.mailbox.resize(to: large)
     #expect(try await screen.untilRest().map(\.size) == [large])
+    #expect(screen.changes == 1)
     viewer.player.go(to: 20)
     while !viewer.player.pictures.isMoreComing { try await Task.sleep(for: .milliseconds(1)) }
     #expect(try await screen.untilRest().count == 1)
     #expect(try viewer.player.pictures.picture(at: 0)?.number == 20)
+    #expect(screen.changes == 2)
     screen.mailbox.resize(to: nil)
     #expect(try await !screen.refresh().isGoingOn)
   }

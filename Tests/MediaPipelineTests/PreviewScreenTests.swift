@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import MediaPipeline
+import Observation
 import OverlayFoundation
 import OverlayModel
 import OverlayRendering
@@ -103,6 +104,37 @@ import Testing
     while another.count == 0 { try await Task.sleep(for: .milliseconds(1)) }
     let last = witness.moments.withLock { $0.last }
     #expect(another.moments.withLock { $0 } == [last])
+  }
+
+  /// `theInterfaceLearnsWhatIsSeen()` fails if the time beside the video does not go on while the
+  /// video is played, if it is wrong after a stop or a jump, or if the interface has to do
+  /// something for every single picture.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test(.enabled(if: TestWindow.isAwake)) func theInterfaceLearnsWhatIsSeen() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let player = try await FilmViewer(films.places).player
+    let screen = PreviewScreen(of: player.pictures, on: try await GraphicsProcessor())
+    let window = TestWindow(with: screen.layer, left: 60)
+    defer { window.close() }
+    screen.resize(to: PictureSize(width: 32, height: 18))
+    var numbers: [Int] = []
+    let news = Observations { (screen.number, player.speed) }
+    player.play(at: 1)
+    for await (number, speed) in news {
+      if let number { numbers.append(number) }
+      if numbers.last == player.target, speed == 0 { break }
+    }
+    #expect(numbers.last == 59 && numbers == numbers.sorted())
+    #expect((4...14).contains(Set(numbers).count))
+    for target in [58, 20] {
+      player.go(to: target)
+      #expect(screen.number == nil)
+      for await (number, _) in news {
+        #expect(number == nil || number == target)
+        if number == target { break }
+      }
+    }
   }
 
   /// `aForgottenScreenLetsGoOfEverything(isPlaying:)` fails if the thread of a recording goes on

@@ -45,6 +45,22 @@ public import QuartzCore
   /// `State`. `preparing` at first.
   public private(set) var state = State.preparing
 
+  /// `number` tells which picture of the recording is seen.
+  ///
+  /// `Int?`. Its place in the list of all pictures. `nil` if nothing was seen yet since the last
+  /// jump of the player. This is always up to date, but the interface is told at most ten times in
+  /// a second that another picture is seen. Nobody can read faster, and every change is work for
+  /// the interface.
+  public var number: Int? {
+    access(keyPath: \.number)
+    return pictures.place
+  }
+
+  /// `pictures` knows which picture was drawn last.
+  ///
+  /// `PlayerPictures`. The drawing thread takes them from there.
+  private let pictures: PlayerPictures
+
   /// `mailbox` connects the interface with the drawing thread.
   ///
   /// `ScreenMailbox`. Any thread can use it.
@@ -55,20 +71,31 @@ public import QuartzCore
   /// `ScreenThread`. It ends together with this.
   private let thread: ScreenThread
 
-  /// `init(of:on:)` prepares a screen.
+  /// `init(of:on:clock:)` prepares a screen.
   ///
   /// Nothing is drawn before a size is known.
   ///
   /// - Parameters:
   ///   - pictures: `PlayerPictures`. The pictures of a recording. No other screen may show them.
   ///   - processor: `GraphicsProcessor`. Does the work.
-  public init(of pictures: PlayerPictures, on processor: GraphicsProcessor) {
+  ///   - clock: `some Clock<Duration>`. Tells when the interface learns about the next picture.
+  public init(
+    of pictures: PlayerPictures, on processor: GraphicsProcessor,
+    clock: some Clock<Duration> = .continuous
+  ) {
+    self.pictures = pictures
     layer = processor.makeLayer()
     mailbox = ScreenMailbox(ringing: pictures.bell)
     thread = ScreenThread(of: pictures, for: layer, on: processor, with: mailbox)
     thread.start()
     Task { [weak self, states = mailbox.states] in
       for await state in states { self?.state = state }
+    }
+    Task { [weak self, changes = mailbox.changes] in
+      for await _ in changes {
+        self?.withMutation(keyPath: \.number) {}
+        try? await clock.sleep(for: .milliseconds(100))
+      }
     }
   }
 

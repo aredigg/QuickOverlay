@@ -49,7 +49,7 @@ struct ExplanationView<Actions: View>: View {
       } actions: {
         actions
       }
-      .background(.black)
+      .background(.black, ignoresSafeAreaEdges: [])
     }
   }
 }

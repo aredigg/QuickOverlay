@@ -1,0 +1,198 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Foundation
+import MediaPipeline
+import MovieContainer
+public import Observation
+import OverlayFoundation
+
+/// `Playback` plays the recording that is seen in the window.
+///
+/// ## Purpose
+///
+/// The menu bar, the keys, and the buttons below the video offer the same commands. Here it is
+/// decided what each of them does, so that all of them agree.
+///
+/// While a recording is being opened, this remembers what the user wants. So nobody has to wait for
+/// a slow disk before pressing a key.
+@Observable @MainActor public final class Playback {
+  /// `speeds` are the speeds that can be chosen.
+  ///
+  /// `[Double]`. The slowest one first. 1 is as fast as it was recorded.
+  public static let speeds = [0.25, 0.5, 1, 2, 4]
+
+  /// `chosenSpeed` is how fast a recording is played normally.
+  ///
+  /// `Double`. One of `speeds`. It stays the same for all recordings of the window.
+  public private(set) var chosenSpeed = 1.0
+
+  /// `preview` has the recording.
+  ///
+  /// `ProjectPreview`. It also tells if one is being opened.
+  private let preview: ProjectPreview
+
+  /// `interruptedSpeed` is how fast the recording was played before it was interrupted last.
+  ///
+  /// `Double`. 0 if it stood still.
+  private var interruptedSpeed = 0.0
+
+  /// `init(of:)` creates the commands for a window.
+  ///
+  /// - Parameter preview: `ProjectPreview`. Has the recording.
+  init(of preview: ProjectPreview) {
+    self.preview = preview
+  }
+
+  /// `player` is where the commands go.
+  ///
+  /// `PreviewPlayer?`. `nil` if there is none, or if the next recording is being opened.
+  private var player: PreviewPlayer? { preview.isOpening ? nil : preview.visible?.player }
+
+  /// `isPossible` tells whether there is something to play.
+  ///
+  /// `Bool`. `true` also while a recording is being opened.
+  public var isPossible: Bool { preview.isOpening || preview.visible != nil }
+
+  /// `speed` tells how fast the recording is played.
+  ///
+  /// `Double`. 0 if it stands still. Negative numbers go backwards. If it is being opened, this is
+  /// what will happen afterwards.
+  var speed: Double { player?.speed ?? preview.speedAfterOpening ?? 0 }
+
+  /// `isPlaying` tells whether the recording is played.
+  ///
+  /// `Bool`. `true` also if it is played backwards.
+  public var isPlaying: Bool { speed != 0 }
+
+  /// `name(of:)` writes a speed for the user.
+  ///
+  /// - Parameter speed: `Double`. The speed.
+  /// - Returns: `String`. Such as "0.5×", with the decimal separator of the user's region.
+  public static func name(of speed: Double) -> String { speed.formatted() + "×" }
+
+  /// `toggle()` plays the recording at the chosen speed, or stops it.
+  public func toggle() {
+    if isPlaying { stop() } else { play(at: chosenSpeed) }
+  }
+
+  /// `stop()` stops at the picture that is seen.
+  public func stop() {
+    preview.speedAfterOpening = nil
+    player?.stop()
+  }
+
+  /// `playForwards()` plays the recording, and gets faster each time.
+  ///
+  /// It starts at the chosen speed. If the recording is played forwards already, it gets twice as
+  /// fast, but not faster than the fastest speed that can be chosen.
+  public func playForwards() { play(towards: 1) }
+
+  /// `playBackwards()` plays the recording backwards, and gets faster each time.
+  ///
+  /// This is the same as `playForwards()` in the other direction.
+  public func playBackwards() { play(towards: -1) }
+
+  /// `play(towards:)` plays the recording in one direction, and gets faster each time.
+  ///
+  /// - Parameter direction: `Double`. 1 for forwards, and -1 for backwards.
+  private func play(towards direction: Double) {
+    let present = speed * direction
+    play(at: direction * (present > 0 ? min(present * 2, Self.speeds.max() ?? 1) : chosenSpeed))
+  }
+
+  /// `play(at:)` plays the recording, as soon as it is open.
+  ///
+  /// - Parameter speed: `Double`. How fast, but not 0. Negative numbers go backwards.
+  func play(at speed: Double) {
+    if let player { player.play(at: speed) } else { preview.speedAfterOpening = speed }
+  }
+
+  /// `changeSpeed(to:)` chooses how fast a recording is played normally.
+  ///
+  /// If it is played already, it goes on at this speed, in the same direction.
+  ///
+  /// - Parameter speed: `Double`. One of `speeds`.
+  public func changeSpeed(to speed: Double) {
+    chosenSpeed = speed
+    if isPlaying { play(at: self.speed < 0 ? -speed : speed) }
+  }
+
+  /// `step(by:)` stops, and goes on by some pictures.
+  ///
+  /// - Parameter count: `Int`. How many pictures. Negative numbers go back.
+  public func step(by count: Int) { player?.step(by: count) }
+
+  /// `goToStart()` goes to the first picture.
+  ///
+  /// If the recording is played, it goes on from there.
+  public func goToStart() { player?.go(to: 0) }
+
+  /// `goToEnd()` goes to the last picture, and stops there.
+  public func goToEnd() {
+    player?.stop()
+    player?.go(to: .max)
+  }
+
+  /// `go(to:)` goes to the picture that is seen at a moment.
+  ///
+  /// - Parameter moment: `VideoTime`. In the whole recording.
+  func go(to moment: VideoTime) {
+    if let player { player.go(to: player.times.index(at: moment)) }
+  }
+
+  /// `interrupt(_:)` stops the recording for a while.
+  ///
+  /// It goes on at the same speed afterwards, unless it has come to its end meanwhile.
+  ///
+  /// - Parameter isStart: `Bool`. `true` when the user takes hold of the slider, and `false` when
+  ///   the user lets go.
+  func interrupt(_ isStart: Bool) {
+    if isStart {
+      interruptedSpeed = speed
+      stop()
+    } else {
+      let end = interruptedSpeed < 0 ? 0 : (player?.times.starts.count ?? 1) - 1
+      if interruptedSpeed != 0, player?.target != end { play(at: interruptedSpeed) }
+    }
+  }
+
+  /// `time` is when the picture appears that is seen.
+  ///
+  /// `VideoTime`. In the whole recording. If the recording is on its way to another picture, this
+  /// is the time of that one. The start if there is no recording.
+  var time: VideoTime {
+    guard let clip = preview.visible else { return VideoTime(nanoseconds: 0) }
+    let target = clip.player.target
+    return clip.player.times.starts[clip.screen.number ?? target]
+  }
+
+  /// `place(on:)` is where the knob of a slider belongs.
+  ///
+  /// While the recording is played, this changes in steps that can be seen. Moving the knob is more
+  /// work for the Mac than drawing the time beside it.
+  ///
+  /// - Parameter width: `Double`. How long the slider is, in points.
+  /// - Returns: `VideoTime`. Not more than one point before `time`. The same as `time` if the
+  ///   recording stands still.
+  func place(on width: Double) -> VideoTime {
+    let point = isPlaying ? max(1, lastTime.nanoseconds / Int64(max(1, width))) : 1
+    return VideoTime(nanoseconds: time.nanoseconds / point * point)
+  }
+
+  /// `lastTime` is when the last picture appears.
+  ///
+  /// `VideoTime`. The largest value of `time`.
+  var lastTime: VideoTime { preview.visible?.player.times.starts.last ?? VideoTime(nanoseconds: 0) }
+
+  /// `end` is when the recording is over.
+  ///
+  /// `VideoTime`. The length of the recording.
+  var end: VideoTime { preview.visible?.player.times.end ?? VideoTime(nanoseconds: 0) }
+
+  /// `isLong` tells whether times need hours.
+  ///
+  /// `Bool`. `true` if the recording lasts for an hour or more.
+  var isLong: Bool { end.nanoseconds >= 3_600_000_000_000 }
+}

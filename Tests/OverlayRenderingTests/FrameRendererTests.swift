@@ -9,7 +9,6 @@ import IOSurface
 import Metal
 import MovieContainer
 import OverlayModel
-import Synchronization
 import TestSupport
 import Testing
 
@@ -20,12 +19,11 @@ extension FrameRenderer {
   /// `keepBusy(until:_:)` holds up everything that the renderer is asked for meanwhile.
   ///
   /// - Parameters:
-  ///   - end: `DispatchSemaphore`. Signaled by the test. The renderer goes on after ten seconds
-  ///     even if it is not.
+  ///   - end: `DispatchSemaphore`. Signaled by the test.
   ///   - begin: `() -> Void`. Called as soon as the renderer is busy.
-  fileprivate func keepBusy(until end: DispatchSemaphore, _ begin: () -> Void) {
+  fileprivate func keepBusy(until end: DispatchSemaphore, _ begin: () -> Void = {}) {
     begin()
-    _ = end.wait(timeout: .now() + 10)
+    end.wait()
   }
 }
 
@@ -393,19 +391,18 @@ extension FrameRenderer {
   /// `memoryIsKeptForTheNextPicture()` fails if an export prepares the memory of its video again
   /// for every picture.
   ///
-  /// The renderer is busy until the first picture is drawn and the second one is in line. A gate
-  /// then holds up the second one until the memory was looked at. It must not be closed earlier,
-  /// because Metal would not tell that the first one is finished. If it is closed for some seconds,
-  /// macOS opens it, and this proves nothing.
+  /// The renderer does one thing after the other. Three breaks make sure that it starts the second
+  /// picture before it learns that the first one is drawn, and that the second one is not finished
+  /// before the memory was looked at. So it does not matter how long anything takes.
   ///
   /// - Throws: `any Error`. If this Mac cannot draw.
   @Test func memoryIsKeptForTheNextPicture() async throws {
     let processor = try await GraphicsProcessor()
     let renderer = try FrameRenderer(on: processor)
     let size = try #require(PictureSize(width: 64, height: 36))
-    let gate = try #require(processor.device.makeSharedEvent())
-    let end = DispatchSemaphore(value: 0)
-    let isOver = Atomic<Bool>(false)
+    let breaks = (0..<3).map { _ in DispatchSemaphore(value: 0) }
+    defer { for end in breaks { end.signal() } }
+    let (news, report) = AsyncStream.makeStream(of: Void.self)
     weak var surface: IOSurface?
     func drawVideo() throws -> Task<Void, any Error> {
       let picture = try TestFootage().picture(width: size.width, height: size.height) { _, _ in 1 }
@@ -415,23 +412,18 @@ extension FrameRenderer {
         _ = try await renderer.picture(of: DisplayList(), over: video, size: size)
       }
     }
-    processor.queue.waitForEvent(gate, value: 1)
+    Task.immediate { await renderer.keepBusy(until: breaks[0]) }
     let first = try drawVideo()
-    await withCheckedContinuation { isBusy in
-      Task { await renderer.keepBusy(until: end) { isBusy.resume() } }
-    }
-    let second = Task.immediate {
-      _ = try await renderer.picture(of: DisplayList(), size: size)
-      isOver.store(true, ordering: .releasing)
-    }
-    gate.signaledValue = 1
+    Task.immediate { await renderer.keepBusy(until: breaks[1]) { report.yield() } }
+    let second = Task.immediate { _ = try await renderer.picture(of: DisplayList(), size: size) }
+    breaks[0].signal()
+    for await _ in news { break }
     _ = try await FrameRenderer(on: processor).picture(of: DisplayList(), size: size)
-    processor.queue.waitForEvent(gate, value: 2)
-    end.signal()
+    Task.immediate { await renderer.keepBusy(until: breaks[2]) }
+    breaks[1].signal()
     try await first.value
-    let isKept = surface != nil
-    #expect(isKept || isOver.load(ordering: .acquiring))
-    gate.signaledValue = 2
+    #expect(surface != nil)
+    breaks[2].signal()
     try await second.value
     #expect(surface == nil)
   }

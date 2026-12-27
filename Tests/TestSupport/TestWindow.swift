@@ -9,8 +9,8 @@ public import AppKit
 /// ## Purpose
 ///
 /// macOS only asks for the pictures of a video if somebody could see them. This window is always in
-/// front, but it is hardly larger than a dot. It lets all clicks through, and does not take the
-/// place of the window in which somebody works.
+/// front, even of an app that fills the whole display, but it is hardly larger than a dot. It lets
+/// all clicks through, and does not take the place of the window in which somebody works.
 @MainActor public final class TestWindow {
   /// `isAwake` tells if windows can be seen now.
   ///
@@ -40,6 +40,7 @@ public import AppKit
     window.isReleasedWhenClosed = false
     window.ignoresMouseEvents = true
     window.level = .screenSaver
+    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     window.contentView = content
     window.orderFrontRegardless()
     CATransaction.flush()

@@ -34,11 +34,21 @@ import Testing
   /// - Throws: `any Error`. If the mailbox is gone too early.
   @Test func nobodyWaitsForAClosedRecording() async throws {
     var mailbox: ScreenMailbox? = ScreenMailbox(ringing: Bell())
-    let states = try #require(mailbox?.states)
+    let (states, changes) = try #require(mailbox.map { ($0.states, $0.changes) })
     mailbox?.report(.showing)
+    for _ in 0..<3 { mailbox?.reportChange() }
     mailbox = nil
-    var found: [PreviewScreen.State] = []
-    for await state in states { found.append(state) }
-    #expect(found == [.showing])
+    #expect(await Array(states) == [.showing])
+    #expect(await Array(changes).count == 1)
+  }
+}
+
+extension Array {
+  /// `init(_:)` waits for everything that a stream delivers.
+  ///
+  /// - Parameter stream: `AsyncStream<Element>`. The stream. It must end.
+  fileprivate init(_ stream: AsyncStream<Element>) async {
+    self = []
+    for await element in stream { append(element) }
   }
 }

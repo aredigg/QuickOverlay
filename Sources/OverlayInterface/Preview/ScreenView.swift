@@ -45,7 +45,7 @@ struct ScreenView: View {
         )
         .onChange(of: size, initial: true) { clip.screen.resize(to: size) }
     }
-    .background(.black)
+    .background(.black, ignoresSafeAreaEdges: [])
     .accessibilityElement()
     .accessibilityLabel(Text(verbatim: clip.name))
     .accessibilityAddTraits(.isImage)

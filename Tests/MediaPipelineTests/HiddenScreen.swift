@@ -68,6 +68,11 @@ import Testing
   /// `[PreviewScreen.State]`. The oldest one first.
   private(set) var states: [PreviewScreen.State] = []
 
+  /// `changes` tells how often the painter has reported another picture of the video.
+  ///
+  /// `Int`. Several reports in quick succession count as one.
+  private(set) var changes = 0
+
   /// `init(of:)` prepares a screen with a size of 16 × 4 pixels.
   ///
   /// - Parameter pictures: `PlayerPictures`. What is shown.
@@ -82,6 +87,9 @@ import Testing
     #expect(painter.adjust())
     Task { [weak self, news = mailbox.states] in
       for await state in news { self?.states.append(state) }
+    }
+    Task { [weak self, news = mailbox.changes] in
+      for await _ in news { self?.changes += 1 }
     }
   }
 

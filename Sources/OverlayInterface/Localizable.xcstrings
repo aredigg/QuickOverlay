@@ -169,6 +169,18 @@
         }
       }
     },
+    "nextFrame" : {
+      "comment" : "Button that shows the picture after this one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Frame"
+          }
+        }
+      }
+    },
     "noVideo" : {
       "comment" : "Shown in the middle of the window while no video is open.",
       "extractionState" : "manual",
@@ -229,6 +241,54 @@
         }
       }
     },
+    "pause" : {
+      "comment" : "Button that stops the video. It can go on from there.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "play" : {
+      "comment" : "Button that starts to play the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        }
+      }
+    },
+    "position" : {
+      "comment" : "Name of the slider that shows how far the video has been played. VoiceOver reads it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        }
+      }
+    },
+    "previousFrame" : {
+      "comment" : "Button that shows the picture before this one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Frame"
+          }
+        }
+      }
+    },
     "remove" : {
       "comment" : "Command that takes videos out of the project. The files are not deleted.",
       "extractionState" : "manual",
@@ -261,6 +321,18 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "speed" : {
+      "comment" : "Title of the choice between speeds such as “0.5×” and “2×”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed"
           }
         }
       }

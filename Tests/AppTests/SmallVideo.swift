@@ -14,7 +14,8 @@ enum SmallVideo {
   ///
   /// - Parameters:
   ///   - names: `[String]`. The names of the videos, with their endings. Each video is one second
-  ///     long, and has its name as its title. Without it, two of them could be the same.
+  ///     long, has ten pictures, and has its name as its title. Without the title, two of them
+  ///     could be the same.
   ///   - folder: `URL`. The folder. It must not exist yet.
   /// - Throws: An error from the Mac if a file cannot be written.
   static func write(_ names: [String], to folder: URL) async throws {
@@ -39,7 +40,9 @@ enum SmallVideo {
       let receiver = writer.inputPixelBufferReceiver(for: input, pixelBufferAttributes: nil)
       try writer.start()
       writer.startSession(atSourceTime: .zero)
-      try await receiver.append(shown, with: .zero)
+      for number in 0..<10 {
+        try await receiver.append(shown, with: CMTime(value: CMTimeValue(number), timescale: 10))
+      }
       receiver.finish()
       writer.endSession(atSourceTime: CMTime(value: 1, timescale: 1))
       await writer.finishWriting()

@@ -57,10 +57,20 @@ import Telemetry
   /// `Bool`. `true` until the recording is seen, or until something has gone wrong.
   private(set) var isOpening = false
 
+  /// `speedAfterOpening` is how fast the recording is played as soon as it is seen.
+  ///
+  /// `Double?`. `nil` if it stands still then.
+  var speedAfterOpening: Double?
+
   /// `error` tells why the recording cannot be opened.
   ///
   /// `(any ExplainedError)?`. `nil` if nothing is wrong. Missing files are not mentioned here.
   private(set) var error: (any ExplainedError)?
+
+  /// `isClosed` tells that the window is gone.
+  ///
+  /// `Bool`. Nothing is opened any more then.
+  private var isClosed = false
 
   /// `media` holds the open files.
   ///
@@ -84,17 +94,18 @@ import Telemetry
 
   /// `show(_:)` opens a recording, and waits until it is seen.
   ///
-  /// This does not end while the window cannot be seen. If the user chooses another recording
-  /// meanwhile, cancel this first.
+  /// The one before stands still from now on. This does not end while the window cannot be seen. If
+  /// the user chooses another recording meanwhile, cancel this first.
   ///
   /// - Parameter clip: `ProjectClip?`. The recording. If one of its files is not open, or if this
   ///   is `nil`, nothing is seen.
   func show(_ clip: ProjectClip?) async {
     self.clip = clip?.id
-    (next, error) = (nil, nil)
+    (next, error, speedAfterOpening) = (nil, nil, nil)
+    visible?.player.stop()
     let files = clip?.files ?? []
     let videos = files.compactMap(media.video)
-    isOpening = clip != nil && videos.count == files.count
+    isOpening = clip != nil && videos.count == files.count && !isClosed
     guard let clip, isOpening else {
       visible = nil
       return
@@ -104,7 +115,7 @@ import Telemetry
     async let processor = Result(catching: GraphicsProcessor.init)
     let player = await player(for: JoinedVideo(videos), from: files.map(\.place))
     let screen = await processor
-    guard !Task.isCancelled else { return }
+    guard !Task.isCancelled, !isClosed else { return }
     switch (player, screen, size) {
     case (.success(let player?), .success(let processor), let size?):
       let screen = PreviewScreen(of: player.pictures, on: processor)
@@ -115,9 +126,13 @@ import Telemetry
     }
   }
 
-  /// `close()` lets go of the recording, because its window is closed.
+  /// `close()` stops the recording and lets go of it, because its window is closed.
+  ///
+  /// macOS can hold on to the window for a while, and the views in it still work until then. So
+  /// this is the end, also for a recording that is being opened.
   public func close() {
-    (visible, next) = (nil, nil)
+    visible?.player.stop()
+    (visible, next, speedAfterOpening, isOpening, isClosed) = (nil, nil, nil, false, true)
   }
 
   /// `player(for:from:)` prepares playing a recording.
@@ -141,10 +156,11 @@ import Telemetry
   /// - Parameter clip: `OpenClip`. The recording. It is behind the one before until then.
   private func appear(_ clip: OpenClip) async {
     next = clip
-    let states = Observations { clip.screen.state }
-    for await state in states where state != .preparing { break }
-    guard !Task.isCancelled else { return }
+    let states = Observations { self.isClosed || clip.screen.state != .preparing }
+    for await isDecided in states where isDecided { break }
+    guard !Task.isCancelled, !isClosed else { return }
     (visible, next, isOpening) = (clip, nil, false)
+    if let speedAfterOpening { clip.player.play(at: speedAfterOpening) }
   }
 
   /// `fail(with:)` tells the user why the recording is not seen.

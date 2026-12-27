@@ -29,8 +29,10 @@ struct ClipList: View {
   /// `some View`. Can be scrolled. On an iPad, recordings are removed with the menu.
   var body: some View {
     List(selection: $workspace.selection) {
-      ForEach(workspace.project.snapshot.clips) { ClipRow($0, in: workspace) }
-        .onMove { workspace.moveClips(at: RangeSet($0.rangeView), to: $1) }
+      ForEach(workspace.project.snapshot.clips) { clip in
+        ClipRow(clip, in: workspace).typeSelectEquivalent("")
+      }
+      .onMove { workspace.moveClips(at: RangeSet($0.rangeView), to: $1) }
     }
     .contextMenu(forSelectionType: ProjectClip.ID.self) { ids in
       menu(for: ClipSelection(ids, in: workspace))

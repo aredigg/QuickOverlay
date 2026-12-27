@@ -97,8 +97,9 @@ You can keep working while the export runs.
 | Key | Does |
 |---|---|
 | Space | Play or pause |
-| J, K, L | Play backwards, stop, play forwards |
-| Left, Right | One frame back or forward, when no item is selected |
+| J, K, L | Play backwards, stop, play forwards. Press J or L again to go twice as fast |
+| Left, Right | One frame back or forward, when no item is selected. Hold the key to go on |
+| Home, End | First or last frame |
 | I, O | Start and end of the part to export |
 | Arrow keys | Move the selected item |
 | Command Z | Undo |

@@ -214,6 +214,10 @@ final class ProjectDocument: NSDocument {
     case #selector(moveVideosDown(_:)): workspace.selected.canMoveDown
     case #selector(joinVideos(_:)): workspace.selected.canBeJoined
     case #selector(splitVideos(_:)): workspace.selected.canBeSplit
+    case #selector(playOrPause(_:)), #selector(playForwards(_:)), #selector(playBackwards(_:)),
+      #selector(stopPlaying(_:)), #selector(showPreviousFrame(_:)), #selector(showNextFrame(_:)),
+      #selector(goToBeginning(_:)), #selector(goToEnd(_:)), #selector(changeSpeed(_:)):
+      canPlay(with: item as? NSMenuItem)
     default: super.validateUserInterfaceItem(item)
     }
   }

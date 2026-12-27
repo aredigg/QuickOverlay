@@ -141,6 +141,33 @@ import Testing
     while !opened.allObjects.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
   }
 
+  /// `aClosedWindowOpensNothing(isPrepared:)` fails if a recording stays in memory because its
+  /// window was closed while the recording was being opened, or if another one is opened
+  /// afterwards.
+  ///
+  /// macOS can hold on to a closed window for a while. Then its views still ask for recordings.
+  ///
+  /// - Parameter isPrepared: `Bool`. If `true`, the recording is only waiting for its first picture
+  ///   when the window is closed. If `false`, its files are being opened.
+  /// - Throws: `any Error`. If this Mac cannot write the films.
+  @Test(arguments: [false, true]) func aClosedWindowOpensNothing(isPrepared: Bool) async throws {
+    let folder = try await films()
+    let workspace = await workspace(with: ["high", "wide"], from: folder.place)
+    let (preview, clips) = (workspace.preview, workspace.project.snapshot.clips)
+    async let early: Void = preview.show(clips[0])
+    while isPrepared ? preview.next == nil : !preview.isOpening {
+      try await Task.sleep(for: .microseconds(100))
+    }
+    weak let layer = preview.next?.screen.layer
+    #expect(isPrepared == (layer != nil))
+    preview.close()
+    await early
+    #expect(preview.next == nil && !preview.isOpening)
+    while layer != nil { try await Task.sleep(for: .milliseconds(1)) }
+    await preview.show(clips[1])
+    #expect(preview.next == nil && !preview.isOpening)
+  }
+
   /// `everyProblemIsExplained()` fails if the window stays black without a word when a recording
   /// cannot be seen, or if the message stays when the user selects another one.
   ///

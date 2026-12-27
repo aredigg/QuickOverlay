@@ -28,6 +28,11 @@ public import OverlayModel
   /// `ProjectPreview`. Which one it is depends on the selection.
   public let preview: ProjectPreview
 
+  /// `playback` plays this recording.
+  ///
+  /// `Playback`. What the keys and buttons do.
+  public let playback: Playback
+
   /// `isChoosingVideos` tells whether the panel with files is open.
   ///
   /// `Bool`. The panel itself sets it back when it is closed.
@@ -61,6 +66,7 @@ public import OverlayModel
     self.project = project
     media = ProjectMedia(of: project)
     preview = ProjectPreview(of: media)
+    playback = Playback(of: preview)
   }
 
   /// `shown` is the recording that shall be seen.

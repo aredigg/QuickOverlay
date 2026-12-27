@@ -133,6 +133,30 @@
         }
       }
     },
+    "goToBeginning" : {
+      "comment" : "Command in the Playback menu that shows the first picture of the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Beginning"
+          }
+        }
+      }
+    },
+    "goToEnd" : {
+      "comment" : "Command in the Playback menu that shows the last picture of the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to End"
+          }
+        }
+      }
+    },
     "guide" : {
       "comment" : "Command in the Help menu. Opens the guide in the browser.",
       "extractionState" : "manual",
@@ -265,6 +289,18 @@
         }
       }
     },
+    "nextFrame" : {
+      "comment" : "Command in the Playback menu that shows the picture after this one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Frame"
+          }
+        }
+      }
+    },
     "openProject" : {
       "comment" : "Command in the File menu. Opens a project that was saved.",
       "extractionState" : "manual",
@@ -289,6 +325,66 @@
         }
       }
     },
+    "pause" : {
+      "comment" : "Takes the place of “Play” in the Playback menu while the video is played.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "play" : {
+      "comment" : "Command in the Playback menu that starts the video at the speed that was chosen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        }
+      }
+    },
+    "playbackMenu" : {
+      "comment" : "Title of the menu with commands that play the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback"
+          }
+        }
+      }
+    },
+    "playBackward" : {
+      "comment" : "Command in the Playback menu. If the video is played backward already, it gets twice as fast.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Backward"
+          }
+        }
+      }
+    },
+    "playForward" : {
+      "comment" : "Command in the Playback menu. If the video is played forward already, it gets twice as fast.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Forward"
+          }
+        }
+      }
+    },
     "preRelease" : {
       "comment" : "Shown behind the version number as long as the app is not finished.",
       "extractionState" : "manual",
@@ -297,6 +393,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pre-release"
+          }
+        }
+      }
+    },
+    "previousFrame" : {
+      "comment" : "Command in the Playback menu that shows the picture before this one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Frame"
           }
         }
       }
@@ -421,6 +529,18 @@
         }
       }
     },
+    "speedMenu" : {
+      "comment" : "Title of a menu inside the Playback menu, with speeds such as “0.5×” and “2×”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed"
+          }
+        }
+      }
+    },
     "splitIntoFiles" : {
       "comment" : "Command in the Edit menu, for a recording that is in several files. Each file becomes a row in the list.",
       "extractionState" : "manual",
@@ -429,6 +549,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Split into Files"
+          }
+        }
+      }
+    },
+    "stop" : {
+      "comment" : "Command in the Playback menu. The video stands still at the picture that is seen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
           }
         }
       }

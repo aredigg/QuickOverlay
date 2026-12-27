@@ -1,0 +1,206 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import MovieContainer
+import Observation
+import OverlayFoundation
+import OverlayModel
+import TestSupport
+import Testing
+
+@testable import MediaPipeline
+@testable import OverlayInterface
+
+/// `PlaybackTests` guards that the keys and buttons for playing do what everybody expects.
+///
+/// All tests share one place on the display, so they run one after the other.
+@Suite(.timeLimit(.minutes(1)), .serialized, .enabled(if: TestWindow.isAwake))
+@MainActor struct PlaybackTests {
+  /// `stage(_:)` opens a project with films, and shows the first one.
+  ///
+  /// - Parameter lengths: `[Int]`. How many pictures each film has.
+  /// - Returns: `(PreviewStage, Playback)`. The window, and what the tests use.
+  /// - Throws: `any Error`. If this Mac cannot write or play the films.
+  private func stage(_ lengths: [Int] = [120]) async throws -> (PreviewStage, Playback) {
+    let stage = try await PreviewStage(lengths, left: 80)
+    await stage.workspace.preview.show(stage.clips[0])
+    return (stage, stage.workspace.playback)
+  }
+
+  /// `theKeysWorkAsInOtherPrograms()` fails if a key plays in the wrong direction, or at another
+  /// speed than people who edit videos are used to.
+  @Test func theKeysWorkAsInOtherPrograms() async throws {
+    let (stage, playback) = try await stage()
+    playback.step(by: 60)
+    let (space, j, k, l) = (
+      playback.toggle, playback.playBackwards, playback.stop, playback.playForwards
+    )
+    let presses: [(key: () -> Void, speed: Double)] = [
+      (space, 1), (space, 0), (l, 1), (l, 2), (l, 4), (l, 4), (j, -1), (j, -2), (j, -4), (j, -4),
+      (l, 1), (k, 0), (k, 0), (j, -1), (space, 0), (space, 1), (l, 2), (space, 0), (space, 1),
+    ]
+    for (number, press) in presses.enumerated() {
+      press.key()
+      #expect(
+        playback.speed == press.speed && playback.isPlaying == (press.speed != 0), "\(number)")
+    }
+    playback.changeSpeed(to: 0.5)
+    #expect(playback.speed == 0.5)
+    for (number, press) in [(l, 1.0), (space, 0), (space, 0.5), (j, -0.5), (j, -1)].enumerated() {
+      press.0()
+      #expect(playback.speed == press.1, "\(number)")
+    }
+    playback.changeSpeed(to: 2)
+    #expect(playback.speed == -2)
+    playback.stop()
+    playback.changeSpeed(to: 1)
+    #expect(playback.speed == 0 && playback.chosenSpeed == 1)
+    withExtendedLifetime(stage) {}
+  }
+
+  /// `theTimeBelongsToThePicture()` fails if the time beside the video, or the place of the slider,
+  /// is another one than that of the picture.
+  ///
+  /// It also fails if the slider moves for nothing. If the user goes somewhere and plays at once,
+  /// the old picture is still seen for a moment. Its time must not come back.
+  @Test func theTimeBelongsToThePicture() async throws {
+    let (stage, playback) = try await stage()
+    let screen = try #require(stage.workspace.preview.visible?.screen)
+    let times = try #require(stage.workspace.preview.visible?.player.times)
+    #expect(playback.time == times.starts[0] && playback.end == times.end)
+    #expect(playback.lastTime == times.starts[119])
+    for (number, step) in [(3, 3), (2, -1), (0, -5)] {
+      playback.step(by: step)
+      #expect(playback.time == times.starts[number])
+    }
+    playback.goToStart()
+    #expect(playback.time == times.starts[0])
+    playback.goToEnd()
+    #expect(playback.time == times.starts[119])
+    while screen.number != 119 { try await Task.sleep(for: .milliseconds(1)) }
+    playback.go(to: times.starts[50].advanced(by: .milliseconds(3)))
+    #expect(playback.time == times.starts[50])
+    #expect(playback.place(on: 4) == times.starts[50])
+    playback.toggle()
+    let point = playback.lastTime.nanoseconds / 4
+    let states = Observations { (playback.time, playback.place(on: 4), playback.isPlaying) }
+    var (seen, places): ([VideoTime], Set<VideoTime>) = ([], [])
+    for await (time, place, isPlaying) in states {
+      seen.append(time)
+      places.insert(place)
+      #expect((0..<point).contains(time.nanoseconds - place.nanoseconds))
+      if !isPlaying { break }
+    }
+    #expect(seen == seen.sorted() && Set(seen).count > 5)
+    #expect(seen.last == times.starts[119] && places.count <= 5, "\(places.count) of \(seen.count)")
+  }
+
+  /// `draggingInterruptsTheVideo(speed:)` fails if the video is played while the user drags the
+  /// slider, or if it does not go on as before afterwards.
+  ///
+  /// - Parameter speed: `Double`. How fast the video is played before. 0 if it stands still.
+  /// - Throws: `any Error`. If this Mac cannot write or play it.
+  @Test(arguments: [0, 1, -2.0]) func draggingInterruptsTheVideo(speed: Double) async throws {
+    let (stage, playback) = try await stage()
+    let times = try #require(stage.workspace.preview.visible?.player.times)
+    playback.step(by: 60)
+    for _ in 0..<abs(Int(speed)) {
+      if speed < 0 { playback.playBackwards() } else { playback.playForwards() }
+    }
+    #expect(playback.speed == speed)
+    playback.interrupt(true)
+    for number in [70, 80, 40] {
+      playback.go(to: times.starts[number])
+      #expect(playback.speed == 0 && playback.time == times.starts[number])
+    }
+    playback.interrupt(false)
+    #expect(playback.speed == speed)
+    for (end, sign) in [(0, FloatingPointSign.minus), (119, .plus)] {
+      playback.interrupt(true)
+      playback.go(to: times.starts[end])
+      playback.interrupt(false)
+      #expect(playback.speed == (speed.sign == sign ? 0 : speed), "\(end)")
+      if speed != 0 { playback.play(at: speed) }
+    }
+  }
+
+  /// `aWishWaitsUntilTheVideoIsOpen()` fails if a key does nothing because a slow disk has not
+  /// delivered the video yet, or if a video begins to play although nobody wants it any more.
+  ///
+  /// This also has to work for the very first video, when nothing else is seen meanwhile.
+  @Test func aWishWaitsUntilTheVideoIsOpen() async throws {
+    let (stage, playback) = try await stage([120, 100])
+    let preview = stage.workspace.preview
+    await preview.show(nil)
+    for (turn, (presses, speed)) in [(1, 1.0), (2, 0), (3, 1)].enumerated() {
+      let clip = stage.clips[(turn + 1) % 2]
+      let work = Task.immediate { await preview.show(clip) }
+      #expect(preview.isOpening && playback.isPossible && !playback.isPlaying)
+      for press in 1...presses {
+        playback.toggle()
+        #expect(playback.isPlaying == !press.isMultiple(of: 2))
+      }
+      await work.value
+      #expect(preview.visible?.name == clip.name && playback.speed == speed, "\(turn)")
+    }
+    let hasty = Task.immediate { await preview.show(stage.clips[1]) }
+    playback.toggle()
+    hasty.cancel()
+    await preview.show(stage.clips[0])
+    #expect(!playback.isPlaying)
+  }
+
+  /// `onlyOneVideoIsHeard()` fails if the video before goes on while the next one is opened, or if
+  /// a video goes on after its window is closed.
+  @Test func onlyOneVideoIsHeard() async throws {
+    let (stage, playback) = try await stage([120, 100])
+    let preview = stage.workspace.preview
+    let first = try #require(preview.visible)
+    playback.toggle()
+    #expect(first.player.speed == 1)
+    let work = Task.immediate { await preview.show(stage.clips[1]) }
+    #expect(first.player.speed == 0 && preview.visible?.id == first.id)
+    await work.value
+    #expect(!playback.isPlaying)
+    let second = try #require(preview.visible)
+    playback.toggle()
+    #expect(second.player.speed == 1)
+    preview.close()
+    #expect(second.player.speed == 0 && !playback.isPossible)
+  }
+
+  /// `aClosedWindowStaysSilent()` fails if a video begins to play although its window was closed at
+  /// the very moment when its first picture was seen.
+  @Test func aClosedWindowStaysSilent() async throws {
+    let (stage, playback) = try await stage([120, 100])
+    let preview = stage.workspace.preview
+    let work = Task.immediate { await preview.show(stage.clips[1]) }
+    playback.toggle()
+    while preview.next == nil { try await Task.sleep(for: .microseconds(100)) }
+    let screen = try #require(preview.next?.screen)
+    #expect(screen.state == .preparing && playback.isPlaying)
+    withObservationTracking {
+      _ = screen.state
+    } onChange: {
+      MainActor.assumeIsolated { preview.close() }
+    }
+    await work.value
+    #expect(screen.state == .showing && preview.visible == nil && !playback.isPlaying)
+  }
+
+  /// `nothingHappensWithoutAVideo()` fails if a key stops the app, or seems to do something,
+  /// although there is nothing to play.
+  @Test func nothingHappensWithoutAVideo() async throws {
+    let (stage, playback) = try await stage()
+    await stage.workspace.preview.show(nil)
+    for press in [playback.toggle, playback.playForwards, playback.stop, playback.goToEnd] {
+      press()
+    }
+    playback.step(by: 1)
+    playback.interrupt(true)
+    playback.interrupt(false)
+    #expect(!playback.isPossible && !playback.isPlaying)
+    #expect([playback.time, playback.lastTime, playback.end].allSatisfy { $0.nanoseconds == 0 })
+  }
+}

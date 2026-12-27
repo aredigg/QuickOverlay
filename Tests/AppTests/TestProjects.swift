@@ -4,10 +4,10 @@
 
 import AppKit
 import Observation
-import OverlayInterface
 import OverlayModel
 import Testing
 
+@testable import OverlayInterface
 @testable import QuickOverlay
 
 /// `TestProjects` opens projects as the user does, and leaves nothing behind.
@@ -121,6 +121,44 @@ import Testing
     let window = try #require(project.windowForSheet)
     while window.list?.numberOfRows != count { try await Task.sleep(for: .milliseconds(20)) }
     return window
+  }
+
+  /// `watch(_:)` waits until the video of a project is really seen.
+  ///
+  /// macOS only asks for the pictures of a video if somebody could see them. So a small corner of
+  /// the window comes in front of everything else. The app does not remember this place.
+  ///
+  /// - Parameter project: `ProjectDocument`. The project.
+  /// - Returns: `NSWindow`. Its window. The list has the keyboard.
+  /// - Throws: An error that only cancels the test if nothing can be seen now, as in
+  ///   ``wait(in:until:)``.
+  func watch(_ project: ProjectDocument) async throws -> NSWindow {
+    let window = try #require(project.windowForSheet)
+    let screen = try #require(NSScreen.main).frame
+    window.setFrameAutosaveName("")
+    window.level = .screenSaver
+    window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+    window.setFrameOrigin(NSPoint(x: screen.maxX - 16, y: screen.minY - window.frame.height))
+    window.orderFrontRegardless()
+    try await wait(in: window) { project.workspace.preview.visible != nil }
+    #expect(window.makeFirstResponder(window.list))
+    return window
+  }
+
+  /// `wait(in:until:)` waits for a picture of a video.
+  ///
+  /// - Parameters:
+  ///   - window: `NSWindow`. Where the picture will be seen.
+  ///   - isSeen: `() -> Bool`. Tells whether it has come.
+  /// - Throws: An error that only cancels the test if nothing can be seen for five seconds, because
+  ///   the display is asleep, because the Mac is locked, or because another app fills the display.
+  func wait(in window: NSWindow, until isSeen: () -> Bool) async throws {
+    var end = ContinuousClock.now + .seconds(5)
+    while !isSeen() {
+      if window.occlusionState.contains(.visible) { end = .now + .seconds(5) }
+      if ContinuousClock.now > end { try Test.cancel("Nothing can be seen on this Mac now.") }
+      try await Task.sleep(for: .milliseconds(20))
+    }
   }
 
   /// `names(in:)` lists the recordings of a project that are open.

@@ -205,11 +205,13 @@ final class ScreenPainter: NSObject, CAMetalDisplayLinkDelegate {
       height: drawable.texture.height)
     guard view != drawn else { return }
     let list = shown.flatMap { letter.overlay?.list(at: $0.time, with: typesetter) }
+    let isAnother = view.number != drawn?.number
     drawn = view
     guard try renderer.draw(list ?? DisplayList(), over: shown?.picture, on: drawable) else {
       drawn = nil
       return
     }
+    if isAnother { mailbox.reportChange() }
     if state != .showing { appearance = appearance ?? moment }
   }
 }

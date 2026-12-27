@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AVFoundation
-import MovieContainer
+public import MovieContainer
 public import Observation
 import OverlayFoundation
 
@@ -47,7 +47,7 @@ import OverlayFoundation
   /// `times` tells when each picture appears.
   ///
   /// `PictureTimes`. In the whole recording.
-  private let times: PictureTimes
+  public let times: PictureTimes
 
   /// `player` does the work.
   ///
@@ -76,8 +76,9 @@ import OverlayFoundation
 
   /// `target` is the picture where the player shall stand.
   ///
-  /// `Int`. Its place in the list of all pictures.
-  private var target = 0
+  /// `Int`. Its place in the list of all pictures. Another one can be seen for a moment, or for
+  /// longer if this one is damaged. While the recording is played, this is where it was started.
+  public private(set) var target = 0
 
   /// `isSent` tells if the player is on its way to this picture, or already there.
   ///
@@ -98,6 +99,11 @@ import OverlayFoundation
   ///
   /// `Int`. Not more often than `patience`.
   private var repetitions = 0
+
+  /// `display` keeps the display awake while the recording is played.
+  ///
+  /// `AwakeDisplay?`. `nil` if it stands still.
+  private var display: AwakeDisplay?
 
   /// `nextSpeed` is how fast the recording is played after the jump.
   ///
@@ -142,15 +148,20 @@ import OverlayFoundation
     ending = NotificationCenter.default.addObserver(of: item, for: RecordingEnded.self) {
       [weak self] _ in await self?.arriveAtTheEnd()
     }
-    for await isDecided in Observations({ item.status != .unknown }) where isDecided { break }
+    await item.whenPrepared()
     if let error = item.error { throw PlaybackError(error) }
   }
 
   /// `play(at:)` starts to play from the picture that is seen.
   ///
+  /// If it stands still at the last one, the recording starts again from its beginning. If a jump
+  /// is not finished yet, this waits for it.
+  ///
   /// - Parameter speed: `Double`. How fast, but not 0. Negative numbers go backwards.
   public func play(at speed: Double) {
     if direction != nil, direction != speed.sign { stop() }
+    let isOver = self.speed == 0 && target == times.starts.count - 1
+    if isOver, speed > 0 { jump(to: 0) }
     guard !isJumping else {
       nextSpeed = speed
       return
@@ -158,6 +169,7 @@ import OverlayFoundation
     nextSpeed = nil
     direction = speed.sign
     detours = Array(times.detours.suffix(1))
+    display = display ?? AwakeDisplay(for: "playback")
     player.rate = Float(speed)
   }
 
@@ -186,6 +198,17 @@ import OverlayFoundation
     jump(to: min(max(number, 0), times.starts.count - 1))
   }
 
+  /// `step(by:)` stops, and goes on by some pictures.
+  ///
+  /// This counts from the picture where the player shall stand, not from the one that is seen. So
+  /// no step is lost if the next one follows quickly, and nobody gets stuck at a damaged picture.
+  ///
+  /// - Parameter count: `Int`. How many pictures. Negative numbers go back.
+  public func step(by count: Int) {
+    stop()
+    go(to: target + count)
+  }
+
   /// `arriveAtTheEnd()` stops at the last picture when the recording has ended.
   ///
   /// If it was played backwards, this is the first one. macOS sometimes leaves it out. Nothing
@@ -202,6 +225,7 @@ import OverlayFoundation
   /// - Returns: `Int`. The picture that is seen, as a place in the list of all pictures.
   private func hold() -> Int {
     defer { player.rate = 0 }
+    display = nil
     return pictures.hold(at: clock, within: .seconds(1) * max(1, abs(speed)))
   }
 

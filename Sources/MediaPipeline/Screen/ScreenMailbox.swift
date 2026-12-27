@@ -41,10 +41,21 @@ final class ScreenMailbox: Sendable {
   /// thread has ended.
   let states: AsyncStream<PreviewScreen.State>
 
-  /// `report` fills `states`.
+  /// `stateReport` fills `states`.
   ///
   /// `AsyncStream<PreviewScreen.State>.Continuation`. The drawing thread uses it.
-  private let report: AsyncStream<PreviewScreen.State>.Continuation
+  private let stateReport: AsyncStream<PreviewScreen.State>.Continuation
+
+  /// `changes` tells whenever another picture of the video is seen.
+  ///
+  /// `AsyncStream<Void>`. If nobody has listened for a while, this is told only once. It ends when
+  /// the drawing thread has ended.
+  let changes: AsyncStream<Void>
+
+  /// `changeReport` fills `changes`.
+  ///
+  /// `AsyncStream<Void>.Continuation`. The drawing thread uses it.
+  private let changeReport: AsyncStream<Void>.Continuation
 
   /// `content` is what the drawing thread finds when it looks.
   ///
@@ -66,11 +77,15 @@ final class ScreenMailbox: Sendable {
   /// - Parameter bell: `Bell`. Rings whenever something is changed.
   init(ringing bell: Bell) {
     self.bell = bell
-    (states, report) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+    (states, stateReport) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+    (changes, changeReport) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
   }
 
   /// `deinit` tells the interface that nothing more will come.
-  deinit { report.finish() }
+  deinit {
+    stateReport.finish()
+    changeReport.finish()
+  }
 
   /// `show(_:)` changes what is drawn onto the video.
   ///
@@ -95,6 +110,11 @@ final class ScreenMailbox: Sendable {
   ///
   /// - Parameter state: `PreviewScreen.State`. It must be another one than before.
   func report(_ state: PreviewScreen.State) {
-    report.yield(state)
+    stateReport.yield(state)
+  }
+
+  /// `reportChange()` tells the interface that another picture of the video is seen.
+  func reportChange() {
+    changeReport.yield()
   }
 }

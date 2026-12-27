@@ -154,9 +154,11 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 |---|---|---|
 | `ProjectDocument` | Class on the main actor, only on the Mac | A project that is open, with its window and its file |
 | `MenuBar` | Value, only on the Mac | All commands of the app, with their keys |
+| `PlaybackMenu` | Class, only on the Mac | The commands for playing. Knows when a key belongs to a text or to another window, and takes care of keys that are held down |
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `ClipSelection` | Value on the main actor | Some recordings of a project, and what can be done with them: move, join, split and remove |
 | `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window, and keep the one before until the new one has something to show |
+| `Playback` | Observable class on the main actor | What the menu bar, the keys and the buttons do with this recording, so that all of them agree |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
 | `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of: where it is, and how to recognise it |
@@ -197,6 +199,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `FileAccess` | Class | Keeps the right to read what the user has chosen, as long as it is needed |
 | `FileBookmark` | Value | Finds a file again after the app was closed, even if it was moved or renamed |
 | `OpenFileLimit` | Functions | Lets the app have thousands of files open |
+| `AwakeDisplay` | Class | Keeps the display from going dark while a video is played |
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
 | `RecordedVideo` | Immutable value | An open video together with its telemetry |
@@ -832,6 +835,7 @@ The player itself makes mistakes. Each of them was seen in our trials, most of t
 | Backwards, it asks for the next picture at a wrong time if this comes in less than 1/600 second. | Always | A jump ends 0.002 seconds after the start of a picture |
 | At the end, the last picture is left out. | Now and then | The player goes to the last picture |
 | A video has ended, and is started again somewhere else. It stops at once. | 1 of 3000 | macOS may not stop at the end. We do this |
+| A player is given up before it has prepared its video, because the user goes through the list quickly. Then the whole app crashes. | 1 of 3000 | We always wait until it is prepared, even if nobody needs it any more |
 
 The user sees nothing of all this, because the picture before stays until the right one is there. While a video is played, one of 60,000 pictures was an old one. It is not shown, and the next one follows at once.
 
@@ -860,6 +864,8 @@ The way over the first picture costs about 15 ms. The player takes it by itself 
 **A thread of its own draws them.** Before each picture of the screen, macOS calls this thread, hands over the place for the picture, and says when it will be seen. The thread takes the video picture that is due then, asks the overlay for the same moment, and draws both in one step. The interface is not involved. In a test, it is blocked while a video is played, and the video goes on as before.
 
 **The interface only leaves notes.** It says what is drawn onto the video, and how large it is. Only the newest note counts, so nothing piles up while the size of a window changes. In return, the thread tells if it is still preparing, if the right picture is seen, or what went wrong.
+
+The interface can also ask at any time which picture this is, for the time below the video. After a jump, the old picture is still seen for a moment, but it does not count any more. Otherwise its time would flash up. While a video is played, the thread only tells ten times in a second that there is another picture, because every change is work for the interface ([16.14](#1614-playing)). The drawing never waits for this, so the values on the video follow every picture.
 
 **It rests when nothing changes.** Then macOS does not call either. A bell wakes the thread when there is a new note, or when the player has got a new picture. It draws 3.5 ms later. Before the thread looks at anything, it remembers how often the bell has rung. So nothing that comes in between is overlooked.
 
@@ -982,7 +988,7 @@ GPX, TCX, KML, KMZ, GeoJSON and CSV, with a choice of source, part, rate and con
 
 Every part except the video can be hidden and resized, and the window remembers it.
 
-**The first app has only the video and the list of recordings.** The list stands at the left for now ([16.13](#1613-showing-a-recording)).
+**The first app has only the video, a bar for playing it, and the list of recordings.** The list stands at the left for now ([16.13](#1613-showing-a-recording)).
 
 ### 16.2 Fields
 
@@ -1012,9 +1018,11 @@ Only settings that affect the selected item are shown. The most used are first, 
 
 Clips and each source have their own row with a curve. Drag a source to match it by eye. Mark the part to export. Zoom from the whole recording to single frames.
 
+While a video is played, the app should not move the playhead by itself, because each step is work ([16.14](#1614-playing)). The window server of macOS can move it alone, as in other animations. That would be smooth, and cost the app nothing. Whether the playhead then still fits the video has to be tried.
+
 ### 16.7 Menus and keys
 
-Every command is in the menu bar. The standard keys are used: Space for play, J K L for speed and direction, I and O for the export range, left and right arrow for one frame when no item is selected.
+Every command is in the menu bar. The standard keys are used: Space for play, J K L for speed and direction, I and O for the export range, left and right arrow for one frame when no item is selected. [16.14](#1614-playing) describes the keys for playing.
 
 ### 16.8 Accessibility and language
 
@@ -1069,6 +1077,34 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - If a recording cannot be seen, the reason stands in its place, with the same button as in the list.
 - **The list can be hidden**, so that the video has the whole window. The command is in the View menu, with the keys ⌃⌘S that other apps use too.
 - If a window is put away, or lies behind another one as a tab, its recording stays open. When it is closed, the app lets go of the video at once, although macOS itself can hold on to the window for a while.
+
+### 16.14 Playing
+
+The bar below the video has buttons, the time, a slider, the length and the speed. It is never on the video, because overlays are often at the lower edge. The menu "Playback" has the same commands, with the keys that people know from programs for editing videos:
+
+| Key | What happens |
+|---|---|
+| Space | Plays at the chosen speed, or stops |
+| L, J | Plays forwards or backwards at the chosen speed. Each further press makes it twice as fast, up to four times the normal speed |
+| K | Stops |
+| → ← | Stops, and shows the next picture or the one before |
+| ↖ ↘ (Home, End) | Goes to the first or the last picture |
+
+- **The speeds are 0.25, 0.5, 1, 2 and 4.** The choice counts for all recordings of the window.
+- **Each press of an arrow key counts**, also if the picture before is not on the screen yet. If the key is held down, the pictures go by as fast as the key is repeated.
+- While the user holds the slider, the video stands still and follows it. Then it goes on as before.
+- At the end, the last picture stays. The command "Play" then starts from the beginning.
+- When the user selects another recording, the one before stops. A key that is pressed while the new one is being opened is not lost: it is played as soon as it is seen.
+- When a window is closed, its sound stops at once.
+- **The display stays awake while a video is played.** macOS does not do this by itself if an app draws the pictures.
+- The time is written in hundredths of a second and never rounded up, so it is never ahead of the picture. It has the decimal separator of the user's region.
+- After a jump, the time and the slider belong to the new picture at once, although the old one is still seen for some hundredths of a second.
+
+**The keys only belong to the video if nothing else needs them.** They work without ⌘, and macOS asks the menu bar for an arrow key before it asks the window. So the menu leaves keys alone while a text is being written, also if this is the name in the title of the window. The same goes for keys in other windows, such as the one that opens files, and while a question has to be answered. Typing a letter does not jump to a recording in the list, as it does in other lists, because J, K and L are needed.
+
+**A held key does not hold up the app.** For every key, macOS lights up the title of its menu, and lets the whole app sleep for up to 0.05 s to make sure that this can be seen. But the Mac can repeat a key every 0.03 s. So for a held key, our menu does the command itself. Eight repetitions now take 0.01 s, and took 0.41 s before. Keys that start or stop the video do so only once, however long they are held.
+
+**The bar costs little.** While a normal recording is played, it needs 2.4 % of one processor core. In its first form, it needed 4.4 %, because the whole row was arranged again for each new time. Now the text changes on its own, and the knob of the slider only moves when it gets at least one point further.
 
 ---
 
@@ -1219,7 +1255,9 @@ The quick tests, and with them those for pictures, take less than a minute and r
 
 Tests inside the app run one after the other. They share one app, with one list of open projects, so they would disturb each other otherwise. The scheme of the Xcode project says so, and it costs about one second.
 
-Two tests open a real window for a moment, in a corner of the display and hardly larger than a dot. macOS only asks an app for pictures if somebody could see them. These tests are skipped while the display is asleep or locked. They belong to the module and not to the app, because Xcode runs apps under test where nobody sees them.
+Some tests open a real window for a moment, in a corner of the display and hardly larger than a dot. macOS only asks an app for pictures if somebody could see them. These windows are seen even in front of an app that fills the whole display. The tests are skipped while the display is asleep or locked.
+
+Tests inside the app that need pictures show a corner of the app's own window in the same way. macOS does not show this window in front of an app that fills the display. Such a test then gives up after five seconds and says why. This is no failure, but the test has to be run again.
 
 ### 20.5 Not automated
 

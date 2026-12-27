@@ -80,7 +80,7 @@ import Testing
     let clips = project.workspace.project.snapshot.clips
     try await select([0, 1], in: project)
     project.workspace.selection = [clips[0].id, clips[2].id]
-    try TestClick(in: window).deleteKey()
+    try TestClick(in: window).press(.delete)
     #expect(projects.names(in: project) == ["b"])
     try await select([0], in: project)
     #expect(window.firstResponder?.tryToPerform(#selector(NSText.delete(_:)), with: nil) == true)

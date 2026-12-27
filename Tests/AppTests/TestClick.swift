@@ -47,16 +47,68 @@ import Testing
     try click(CGPoint(x: frame.midX, y: frame.midY), holding: .command)
   }
 
-  /// `deleteKey()` presses the key that deletes.
+  /// `drag(from:to:)` takes hold of the slider below the video, and moves it.
   ///
+  /// - Parameters:
+  ///   - start: `Double`. A place between the button before the slider and the menu behind it. 0 is
+  ///     at the button, and 1 at the menu.
+  ///   - end: `Double`. The place where the slider is held.
+  /// - Throws: `ExpectationFailedError` if there is no slider, or if macOS cannot move the mouse.
+  func drag(from start: Double, to end: Double) throws {
+    let application = NSApplication.shared
+    application.postEvent(try event(.leftMouseDown, at: try slider(at: start)), atStart: false)
+    application.postEvent(try event(.leftMouseDragged, at: try slider(at: end)), atStart: false)
+  }
+
+  /// `release(at:)` lets go of the slider below the video.
+  ///
+  /// - Parameter place: `Double`. Where it is held. 0 is at the button before the slider, and 1 at
+  ///   the menu behind it.
+  /// - Throws: `ExpectationFailedError` if there is no slider, or if macOS cannot move the mouse.
+  func release(at place: Double) throws {
+    NSApplication.shared.postEvent(
+      try event(.leftMouseUp, at: try slider(at: place)), atStart: false)
+  }
+
+  /// `slider(at:)` finds the slider below the video.
+  ///
+  /// - Parameter place: `Double`. 0 is at the button before the slider, and 1 at the menu behind
+  ///   it.
+  /// - Returns: `CGPoint`. The place in the window.
+  /// - Throws: `ExpectationFailedError` if there are not as many buttons as expected.
+  private func slider(at place: Double) throws -> CGPoint {
+    let frames = window.playbackButtons.map { $0.convert($0.bounds, to: nil) }
+    try #require(frames.count == 4)
+    let (start, end) = (frames[2].maxX, frames[3].minX)
+    return CGPoint(x: start + (end - start) * place, y: frames[2].midY)
+  }
+
+  /// `press(_:isHeld:)` presses a key.
+  ///
+  /// The whole app gets it, so it can also choose a command in the menu bar.
+  ///
+  /// - Parameters:
+  ///   - key: `TestKey`. The key.
+  ///   - isHeld: `Bool`. `true` if it was pressed before, and is still held down.
   /// - Throws: `ExpectationFailedError` if macOS cannot press it.
-  func deleteKey() throws {
-    let event = NSEvent.keyEvent(
-      with: .keyDown, location: .zero, modifierFlags: [],
-      timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-      context: nil, characters: "\u{7F}", charactersIgnoringModifiers: "\u{7F}", isARepeat: false,
-      keyCode: 51)
-    window.sendEvent(try #require(event))
+  func press(_ key: TestKey, isHeld: Bool = false) throws {
+    NSApplication.shared.sendEvent(try event(for: key, isHeld: isHeld))
+  }
+
+  /// `event(for:isHeld:)` is what macOS tells an app about a key.
+  ///
+  /// - Parameters:
+  ///   - key: `TestKey`. The key.
+  ///   - isHeld: `Bool`. `true` if it was pressed before, and is still held down.
+  /// - Returns: `NSEvent`. As it would come from a real keyboard.
+  /// - Throws: `ExpectationFailedError` if macOS cannot make it.
+  func event(for key: TestKey, isHeld: Bool) throws -> NSEvent {
+    try #require(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: key.flags,
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, characters: key.text, charactersIgnoringModifiers: key.text,
+        isARepeat: isHeld, keyCode: key.code))
   }
 
   /// `menu(at:)` opens the menu at the mouse, without showing it.
@@ -108,6 +160,23 @@ extension NSWindow {
   ///
   /// `NSOutlineView?`. SwiftUI makes its lists with it. `nil` if there is no recording.
   var list: NSOutlineView? { contentView.flatMap(list) }
+
+  /// `playbackButtons` are the buttons below the video.
+  ///
+  /// `[NSButton]`. From left to right. The last one opens the menu with speeds.
+  var playbackButtons: [NSButton] {
+    (contentView.map(buttons) ?? [])
+      .filter { $0.convert($0.bounds, to: nil).maxY < 34 }
+      .sorted { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+  }
+
+  /// `buttons(in:)` looks for buttons.
+  ///
+  /// - Parameter view: `NSView`. Where to look.
+  /// - Returns: `[NSButton]`. All of them.
+  private func buttons(in view: NSView) -> [NSButton] {
+    (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(buttons)
+  }
 
   /// `list(in:)` looks for the list.
   ///

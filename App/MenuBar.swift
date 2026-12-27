@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import OverlayInterface
 
 /// `MenuBar` holds the commands of the app.
 ///
@@ -100,7 +101,8 @@ import AppKit
 
     help.add(.guide, #selector(AppDelegate.showGuide(_:)), "?")
 
-    for menu in [app, file, edit, view, windows, help] { main.add(menu) }
+    let playback = PlaybackMenu(with: Playback.speeds)
+    for menu in [app, file, edit, view, playback, windows, help] { main.add(menu) }
   }
 
   /// `install(in:)` shows the menus.

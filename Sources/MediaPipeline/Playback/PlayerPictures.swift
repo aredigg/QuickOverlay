@@ -75,6 +75,12 @@ public final class PlayerPictures: Sendable {
   /// `Mutex<Seen>`. It is never held for longer than some millionths of a second.
   private let seen = Mutex(Seen())
 
+  /// `place` is the picture that was handed out last, if it tells where the player is.
+  ///
+  /// `Int?`. Its place in the list of all pictures. `nil` as long as the picture from before the
+  /// last jump is seen.
+  var place: Int? { seen.withLock { $0.place } }
+
   /// `bell` rings whenever a picture has come.
   ///
   /// `Bell`. Then it is worth asking for a picture.

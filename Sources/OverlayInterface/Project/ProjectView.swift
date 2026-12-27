@@ -72,9 +72,12 @@ public struct ProjectView: View {
         .animation(.default.delay(isOpening ? 0.5 : 0), value: isOpening)
     } else {
       NavigationSplitView {
-        ClipList(workspace).navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 480)
+        ClipList(workspace).navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 400)
       } detail: {
-        PreviewArea(workspace)
+        VStack(spacing: 0) {
+          PreviewArea(workspace)
+          PlaybackBar(workspace.playback)
+        }
       }
     }
   }

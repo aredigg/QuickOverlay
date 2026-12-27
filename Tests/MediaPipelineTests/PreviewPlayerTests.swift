@@ -176,9 +176,63 @@ import Testing
       #expect(viewer.player.speed == 0)
       let looks = try await viewer.watch(for: 0.06)
       #expect(looks.allSatisfy { $0.number == seen && $0.drawn == seen }, "\(speed)")
+      #expect(viewer.player.target == seen)
       viewer.player.go(to: seen + 1)
       #expect(try await viewer.wait(for: seen + 1)?.drawn == seen + 1, "\(speed)")
     }
+  }
+
+  /// `everyStepCounts()` fails if the film does not stop at the next picture when the user steps
+  /// while it is played, or if some steps are lost when a key is held down.
+  @Test func everyStepCounts() async throws {
+    let films = try await WrittenFilms([Self.film])
+    let viewer = try await FilmViewer(films.places)
+    for step in [1, -1] {
+      try await viewer.stand(at: 30)
+      viewer.player.play(at: 1)
+      let seen = try #require(try await viewer.watch(for: 0.1).last).number
+      viewer.player.step(by: step)
+      #expect(viewer.player.speed == 0)
+      #expect(try await viewer.wait(for: seen + step)?.drawn == seen + step)
+      let looks = try await viewer.watch(for: 0.05)
+      #expect(looks.allSatisfy { $0.number == seen + step })
+      for _ in 0..<5 {
+        viewer.player.step(by: step)
+        try await Task.sleep(for: .milliseconds(3))
+      }
+      #expect(try await viewer.wait(for: seen + 6 * step)?.drawn == seen + 6 * step)
+    }
+    for (end, step) in [(0, -1), (59, 1)] {
+      try await viewer.stand(at: end)
+      viewer.player.step(by: step)
+      #expect(viewer.player.target == end)
+    }
+  }
+
+  /// `aFilmStartsAgainWhenItIsOver()` fails if nothing happens when the user wants to see a film
+  /// once more, or if it starts again without being asked.
+  ///
+  /// If it is still played, it must only get faster, also at its last picture.
+  @Test func aFilmStartsAgainWhenItIsOver() async throws {
+    let films = try await WrittenFilms([Self.film])
+    let viewer = try await FilmViewer(films.places)
+    for _ in 0..<3 {
+      viewer.player.play(at: 1)
+      let early = try #require(try await viewer.watch { (1..<50).contains($0.number) }.last?.number)
+      #expect((1..<50).contains(early))
+      viewer.player.go(to: 59)
+      viewer.player.play(at: 2)
+      #expect(viewer.player.target == 59 && viewer.player.speed == 2)
+      let looks = try await viewer.watch { _ in viewer.player.speed == 0 }
+      #expect(Set(looks.map(\.number)).isSubset(of: [early, 59]))
+      try await viewer.waitForTheEnd()
+      #expect(viewer.player.target == 59)
+      #expect(try await viewer.watch(for: 0.1).last?.drawn == 59)
+    }
+    try await viewer.stand(at: 0)
+    viewer.player.play(at: -1)
+    try await viewer.waitForTheEnd()
+    #expect(try await viewer.watch(for: 0.1).last?.drawn == 0)
   }
 
   /// `theFilmTurnsAroundWhereItIs(player:)` fails if other pictures flash up when the user changes
@@ -202,6 +256,23 @@ import Testing
       #expect(numbers == (speed > 0 ? numbers.sorted(by: >) : numbers.sorted()), "\(speed)")
       #expect(numbers.last.map { abs($0 - seen) > 4 } == true, "\(speed)")
     }
+  }
+
+  /// `theDisplayStaysAwakeWhileAFilmIsPlayed()` fails if the display goes dark in the middle of a
+  /// film, or if it stays on although the film stands still.
+  ///
+  /// No other test plays a film meanwhile, because macOS only knows what the whole process wants.
+  @Test func theDisplayStaysAwakeWhileAFilmIsPlayed() async throws {
+    let films = try await WrittenFilms([Self.film], isAlone: true)
+    let viewer = try await FilmViewer(films.places)
+    #expect(WakefulReasons.now().isEmpty)
+    viewer.player.play(at: 1)
+    #expect(WakefulReasons.now().count == 1)
+    viewer.player.stop()
+    #expect(WakefulReasons.now().isEmpty)
+    viewer.player.play(at: 4)
+    try await viewer.waitForTheEnd()
+    #expect(WakefulReasons.now().isEmpty)
   }
 
   /// `picturesAreChosenAhead()` fails if it does not matter when a picture will be on the screen.
@@ -489,7 +560,8 @@ import Testing
   /// `aDamagedPictureLeavesTheOldOne()` fails if a wrong picture is seen in the place of a damaged
   /// one, or if the player gives up.
   ///
-  /// The old one must also be there if nobody has looked since it came.
+  /// The old one must also be there if nobody has looked since it came. Steps must lead on to the
+  /// pictures behind the damaged ones.
   @Test func aDamagedPictureLeavesTheOldOne() async throws {
     var film = Self.film
     film.film.groupLength = 10
@@ -508,6 +580,8 @@ import Testing
       try await Task.sleep(for: .milliseconds(200))
     }
     #expect(try await viewer.look()?.drawn == 10)
+    for _ in 0..<20 { viewer.player.step(by: 1) }
+    #expect(try await viewer.wait(for: 45)?.drawn == 45)
   }
 
   /// `damage(_:in:)` makes pictures unreadable.
