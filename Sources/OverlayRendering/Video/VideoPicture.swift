@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 public import CoreVideo
+import IOSurface
 import Metal
 public import MovieContainer
 
@@ -30,6 +31,12 @@ public struct VideoPicture: Sendable {
   /// `CVReadOnlyPixelBuffer`. The decoder uses it again as soon as nobody holds it.
   private let buffer: CVReadOnlyPixelBuffer
 
+  /// `surface` is the number that macOS has given to this memory.
+  ///
+  /// `UInt32`. The decoder writes later pictures into the same memory, and they have the same
+  /// number then.
+  let surface: UInt32
+
   /// `storage` tells how the numbers are stored.
   ///
   /// `VideoStorage`. One of those that the graphics processor can read directly.
@@ -55,11 +62,12 @@ public struct VideoPicture: Sendable {
   public init(
     _ buffer: CVReadOnlyPixelBuffer, framing: PictureFraming
   ) throws(RenderingError) {
-    let isShared = buffer.withUnsafeBackingIOSurfaceIfPresent { _ in true } ?? false
-    guard isShared, let storage = VideoStorage(buffer.pixelFormatType),
+    let surface = buffer.withUnsafeBackingIOSurfaceIfPresent { $0.surfaceID }
+    guard let surface, let storage = VideoStorage(buffer.pixelFormatType),
       let colors = VideoColors(of: buffer)
     else { throw .unknownVideo }
     self.buffer = buffer
+    self.surface = surface
     self.storage = storage
     self.colors = colors
     self.framing = framing
@@ -75,9 +83,11 @@ public struct VideoPicture: Sendable {
 
   /// `textures(on:)` lets the graphics processor read the memory of the decoder.
   ///
+  /// ``SurfaceStore`` calls this only once for each memory, because it takes long.
+  ///
   /// - Parameter device: `any MTLDevice`. The graphics processor.
-  /// - Returns: `[any MTLTexture]`. The brightness, and then the tints. They are only valid as long
-  ///   as somebody holds this picture.
+  /// - Returns: `[any MTLTexture]`. The brightness, and then the tints. They only show this picture
+  ///   as long as somebody holds it. Later, they show what the decoder has written then.
   /// - Throws: `RenderingError`. If there is not enough memory.
   func textures(on device: any MTLDevice) throws(RenderingError) -> [any MTLTexture] {
     let textures = buffer.withUnsafeBackingIOSurfaceIfPresent { surface in

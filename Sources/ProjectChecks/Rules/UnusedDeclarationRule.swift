@@ -74,6 +74,7 @@ struct UnusedDeclarationRule: ProjectRule {
       "timeRange",
     ],
     "CAMetalDisplayLinkDelegate": ["metalDisplayLink"],
+    "Clock": ["minimumResolution", "now", "sleep"],
     "CustomStringConvertible": ["description"],
     "CustomTestStringConvertible": ["testDescription"], "Hashable": ["hash"],
     "LocalizedError": ["errorDescription", "failureReason", "recoverySuggestion"],

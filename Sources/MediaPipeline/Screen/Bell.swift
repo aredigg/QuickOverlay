@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Dispatch
+import OverlayFoundation
 import Synchronization
 
 /// `Bell` wakes the drawing thread when there is something new to see.
@@ -57,17 +58,27 @@ final class Bell: Sendable {
     if isResting { alarm.signal() }
   }
 
-  /// `wait(after:)` rests until there is something new.
+  /// `wait(after:atMost:)` rests until there is something new, or until the time is over.
   ///
   /// Only one thread may do this. It cannot do anything else meanwhile.
   ///
-  /// - Parameter known: `Int`. How often the bell had rung when the thread last looked. If it has
-  ///   rung again since, there is no rest.
-  func wait(after known: Int) {
+  /// - Parameters:
+  ///   - known: `Int`. How often the bell had rung when the thread last looked. If it has rung
+  ///     again since, there is no rest.
+  ///   - limit: `Duration?`. How long the rest lasts if there is nothing new. It has no end if this
+  ///     is left out.
+  /// - Returns: `Bool`. `false` if there is nothing new.
+  func wait(after known: Int, atMost limit: Duration? = nil) -> Bool {
     let isResting = state.withLock { state in
       state.isResting = state.count == known
       return state.isResting
     }
-    if isResting { alarm.wait() }
+    guard isResting, !alarm.wait(atMost: limit) else { return true }
+    let isRung = state.withLock { state in
+      defer { state.isResting = false }
+      return !state.isResting
+    }
+    if isRung { alarm.wait() }
+    return isRung
   }
 }

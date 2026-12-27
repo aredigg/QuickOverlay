@@ -229,6 +229,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ImageLevels`, `ImageStore` | Values | The sizes in which an image is kept, and the memory that keeps those that were used last |
 | `PictureSize`, `DrawnPicture` | Values | How many pixels a picture has, and a finished picture that the app itself looks at |
 | `VideoPicture` | Value | One picture of a video, in the memory of the decoder. The graphics processor reads it there. |
+| `SurfaceStore` | Value | Keeps the memory of the decoder ready for the graphics processor, as long as pictures follow each other |
 | `VideoColors`, `ColorPrimaries` | Values | What the numbers of a video mean, and which red, green and blue it uses |
 | `TileStore` | Actor | Map tiles from memory, disk or network |
 | `PlayableRecording` | Value | A recording in the form that Apple's player needs: all of its files in one sequence |
@@ -867,6 +868,16 @@ The way over the first picture costs about 15 ms. The player takes it by itself 
 - When a recording is closed, its last picture is often still being drawn. The thread waits for it before it lets go of the memory. Metal does not do this by itself: in our trials, the graphics processor then read commands that belonged to another picture already.
 - macOS can stop calling at any time, for example when the display goes to sleep. So while the thread waits for a call, it also looks once in a second if it is still needed.
 
+**The memory of the decoder is prepared only once.** A decoder writes its pictures into about 30 pieces of memory in turn. Before the graphics processor can read a piece, macOS has to prepare it. While the Mac saves power, this takes almost a thousandth of a second. At first, we did this for every picture, and it was more than half of all work for drawing. Now a piece stays ready until it was not used for a second. macOS follows the same rule with the pieces themselves, so the app never keeps memory that the decoder has given back. After a pause of a second, it keeps nothing.
+
+Reading what a picture states about its colours was slow as well. Apple's newest functions for it turn everything into Swift's own types, although we need only four words. Asking for these four is ten times as fast.
+
+| Work of the drawing thread for each picture | At first | Now |
+|---|---|---|
+| Letting the graphics processor read the memory | 0.87 ms | 0.06 ms |
+| Reading the colours | 0.16 ms | 0.02 ms |
+| Everything | 1.15 ms | 0.43 ms |
+
 **What macOS tells about the screen is not always right.** We compared it with the pictures of the window that macOS really puts together:
 
 | What we tried on macOS 27.3 | What happens |
@@ -877,15 +888,17 @@ The way over the first picture costs about 15 ms. The player takes it by itself 
 | Drawing before the video is in a window | The picture is there as soon as the window shows it |
 | A video that is hidden | macOS goes on calling, about 48 times in a second. So the interface must say that there is no place for it |
 | A window that is covered by others, or put away | Two calls in a second, or none |
+| Work that waits behind a finished picture | Nobody is told that the picture is finished until the waiting is over. macOS ends it after four seconds |
 
 Measured in the finished form of the app, with a video in 3840×2160 at 60 pictures in a second and 40 shapes on top, in a real window on a screen with 72 pictures in a second:
 
 | What | Result |
 |---|---|
 | Pictures that were left out, or drawn twice | None of 260, with 2560×1440 and with 3840×2160 pixels on the screen |
-| Work for the processor | 22 % of one core: 11 % for drawing, and the rest for the player |
+| Work for the processor | 16 % of one core: 4.5 % for drawing, and the rest for the player |
+| The same at twice the speed | 21 % of one core |
 | The same while nothing changes | 0.1 % |
-| While the size changes all the time | A picture for each one of the screen, and nothing is left out. 34 to 40 % of one core |
+| While the size changes all the time | A picture for each one of the screen, and nothing is left out. 33 % of one core |
 | From the first note to the first picture that is seen | 22 to 35 ms |
 | Memory while playing, with 1280, 2560 and 3840 pixels across | 125, 217 and 370 MB |
 

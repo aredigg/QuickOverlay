@@ -34,6 +34,11 @@ final class FrameSlots {
   /// `ImageStore`. Shared by all slots.
   private var images: ImageStore
 
+  /// `surfaces` keeps the memory of the decoder ready.
+  ///
+  /// `SurfaceStore`. Shared by all slots.
+  private var surfaces: SurfaceStore
+
   /// `init(on:)` prepares empty slots.
   ///
   /// - Parameter processor: `GraphicsProcessor`. Does the work.
@@ -44,6 +49,7 @@ final class FrameSlots {
     self.slots = slots
     outlines = OutlineStore(on: processor.device)
     images = ImageStore(on: processor.device)
+    surfaces = SurfaceStore(on: processor.device)
   }
 
   /// `prepare(_:in:)` writes all commands for a frame.
@@ -56,7 +62,7 @@ final class FrameSlots {
   /// - Throws: `RenderingError`. If there is not enough memory. The slot is empty then.
   func prepare(_ frame: Frame, in slot: Int) throws(RenderingError) -> any MTL4CommandBuffer {
     do {
-      try slots[slot].prepare(frame, with: &outlines, &images)
+      try slots[slot].prepare(frame, with: &outlines, &images, &surfaces)
     } catch {
       finish(slot)
       throw error
@@ -69,5 +75,13 @@ final class FrameSlots {
   /// - Parameter slot: `Int`. The slot of the frame. The graphics processor must be done with it.
   func finish(_ slot: Int) {
     slots[slot].finish()
+  }
+
+  /// `rest()` lets go of the memory of videos, which is only kept for the next frame.
+  ///
+  /// Preparing it again takes about a thousandth of a second for each picture. So this is for the
+  /// time when no frame follows soon.
+  func rest() {
+    surfaces.empty()
   }
 }

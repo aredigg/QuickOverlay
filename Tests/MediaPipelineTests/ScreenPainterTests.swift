@@ -3,9 +3,14 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import CoreMedia
+import CoreVideo
 import Foundation
+import IOSurface
 import Metal
+import MovieContainer
+import OverlayModel
 import QuartzCore
+import TestSupport
 import Testing
 
 @testable import MediaPipeline
@@ -214,6 +219,49 @@ import Testing
       painter.rest()
       #expect(ContinuousClock.now - start > .milliseconds(40), "\(hasPlace)")
     }
+  }
+
+  /// `aLongRestNeedsNoMemory()` fails if a video that stands still needs as much memory as one that
+  /// is played.
+  ///
+  /// With a video in 4K, this can be 400 MB. But if a film is played fast, there are many short
+  /// rests, and the memory must be kept then.
+  ///
+  /// Here, a thread really rests. It is not that of the interface, because other tests need it.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write the film.
+  @Test @concurrent func aLongRestNeedsNoMemory() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let video = try await FilmViewer.video(of: films.places)
+    let recording = try #require(try await PlayableRecording(video, from: films.places))
+    let pictures = PlayerPictures(of: recording, from: PictureReceiver())
+    let processor = try await GraphicsProcessor()
+    let (layer, mailbox) = (processor.makeLayer(), ScreenMailbox(ringing: pictures.bell))
+    layer.drawableSize = CGSize(width: 16, height: 16)
+    let painter = try ScreenPainter(of: pictures, for: layer, on: processor, with: mailbox)
+    weak var surface: IOSurface?
+    do {
+      let picture = try TestFootage().picture(width: 16, height: 16) { _, _ in 0 }
+      picture.withUnsafeBackingIOSurfaceIfPresent { surface = $0 }
+      let video = try VideoPicture(picture, framing: .whole)
+      let drawable = try #require(layer.nextDrawable())
+      #expect(try painter.renderer.draw(DisplayList(), over: video, on: drawable))
+    }
+    while painter.renderer.isBusy {
+      try await Task.sleep(for: .milliseconds(1))
+      #expect(painter.renderer.settle() == nil)
+    }
+    for time in [Duration.milliseconds(50), .milliseconds(1500)] {
+      #expect(surface != nil)
+      let start = ContinuousClock.now
+      Task.detached {
+        try? await Task.sleep(for: time)
+        mailbox.show(nil)
+      }
+      painter.rest()
+      #expect(ContinuousClock.now - start > time - .milliseconds(10))
+    }
+    #expect(surface == nil)
   }
 
   /// `waitingPicturesAreNotForgotten()` fails if the thread rests although some pictures are not

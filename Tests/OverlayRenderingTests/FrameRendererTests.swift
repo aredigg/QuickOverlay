@@ -3,12 +3,31 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import CoreVideo
+import Dispatch
 import Foundation
+import IOSurface
+import Metal
 import MovieContainer
 import OverlayModel
-import OverlayRendering
+import Synchronization
 import TestSupport
 import Testing
+
+@testable import OverlayRendering
+
+/// This extension lets a test decide in which order a renderer works.
+extension FrameRenderer {
+  /// `keepBusy(until:_:)` holds up everything that the renderer is asked for meanwhile.
+  ///
+  /// - Parameters:
+  ///   - end: `DispatchSemaphore`. Signaled by the test. The renderer goes on after ten seconds
+  ///     even if it is not.
+  ///   - begin: `() -> Void`. Called as soon as the renderer is busy.
+  fileprivate func keepBusy(until end: DispatchSemaphore, _ begin: () -> Void) {
+    begin()
+    _ = end.wait(timeout: .now() + 10)
+  }
+}
 
 /// `FrameRendererTests` guards the way from a display list to pixels.
 @Suite struct FrameRendererTests {
@@ -359,13 +378,62 @@ import Testing
     let renderer = try FrameRenderer(on: try await GraphicsProcessor())
     let size = try #require(PictureSize(width: 64, height: 36))
     weak var memory: CVPixelBuffer?
+    weak var surface: IOSurface?
     do {
       let picture = try TestFootage().picture(width: size.width, height: size.height) { _, _ in 1 }
       picture.withUnsafeBuffer { memory = $0 }
+      picture.withUnsafeBackingIOSurfaceIfPresent { surface = $0 }
       let video = try VideoPicture(picture, framing: .whole)
       _ = try await renderer.picture(of: DisplayList(), over: video, size: size)
     }
     #expect(memory == nil)
+    #expect(surface == nil)
+  }
+
+  /// `memoryIsKeptForTheNextPicture()` fails if an export prepares the memory of its video again
+  /// for every picture.
+  ///
+  /// The renderer is busy until the first picture is drawn and the second one is in line. A gate
+  /// then holds up the second one until the memory was looked at. It must not be closed earlier,
+  /// because Metal would not tell that the first one is finished. If it is closed for some seconds,
+  /// macOS opens it, and this proves nothing.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test func memoryIsKeptForTheNextPicture() async throws {
+    let processor = try await GraphicsProcessor()
+    let renderer = try FrameRenderer(on: processor)
+    let size = try #require(PictureSize(width: 64, height: 36))
+    let gate = try #require(processor.device.makeSharedEvent())
+    let end = DispatchSemaphore(value: 0)
+    let isOver = Atomic<Bool>(false)
+    weak var surface: IOSurface?
+    func drawVideo() throws -> Task<Void, any Error> {
+      let picture = try TestFootage().picture(width: size.width, height: size.height) { _, _ in 1 }
+      picture.withUnsafeBackingIOSurfaceIfPresent { surface = $0 }
+      let video = try VideoPicture(picture, framing: .whole)
+      return Task.immediate {
+        _ = try await renderer.picture(of: DisplayList(), over: video, size: size)
+      }
+    }
+    processor.queue.waitForEvent(gate, value: 1)
+    let first = try drawVideo()
+    await withCheckedContinuation { isBusy in
+      Task { await renderer.keepBusy(until: end) { isBusy.resume() } }
+    }
+    let second = Task.immediate {
+      _ = try await renderer.picture(of: DisplayList(), size: size)
+      isOver.store(true, ordering: .releasing)
+    }
+    gate.signaledValue = 1
+    _ = try await FrameRenderer(on: processor).picture(of: DisplayList(), size: size)
+    processor.queue.waitForEvent(gate, value: 2)
+    end.signal()
+    try await first.value
+    let isKept = surface != nil
+    #expect(isKept || isOver.load(ordering: .acquiring))
+    gate.signaledValue = 2
+    try await second.value
+    #expect(surface == nil)
   }
 
   /// `sizesHaveLimits()` fails if a size that no picture can have stops the app.

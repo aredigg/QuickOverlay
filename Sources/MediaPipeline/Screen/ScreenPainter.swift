@@ -120,9 +120,12 @@ final class ScreenPainter: NSObject, CAMetalDisplayLinkDelegate {
   /// `rest()` waits until there is something new.
   ///
   /// The screen does not have to call in between. As long as there is no place for the pictures, it
-  /// never does.
+  /// never does. If a rest lasts for longer than a second, no memory is kept for the next picture.
   func rest() {
-    pictures.bell.wait(after: news)
+    if !pictures.bell.wait(after: news, atMost: .seconds(1)) {
+      renderer.rest()
+      _ = pictures.bell.wait(after: news)
+    }
     news = pictures.bell.count
   }
 

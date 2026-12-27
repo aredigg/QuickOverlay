@@ -14,6 +14,6 @@ This is the lowest module that uses Metal. Preview and export both draw through 
 | The video behind the overlay | ``VideoPicture`` |
 | Errors | ``RenderingError`` |
 
-Inside the module, `DrawingPlan` decides what is drawn, `OutlineStore` and `ImageStore` keep letters, free shapes and images ready, `VideoColors` knows what the numbers of a video mean, and `FrameSlot` tells the graphics processor. Three of them are in use at the same time, which `FrameSlots` holds together. The folder `Metal` holds the programs that run there.
+Inside the module, `DrawingPlan` decides what is drawn, `OutlineStore` and `ImageStore` keep letters, free shapes and images ready, `SurfaceStore` does the same with the memory of a video, `VideoColors` knows what the numbers of a video mean, and `FrameSlot` tells the graphics processor. Three of them are in use at the same time, which `FrameSlots` holds together. The folder `Metal` holds the programs that run there.
 
 **May import:** OverlayFoundation, MovieContainer, Telemetry, Cartography and OverlayModel.

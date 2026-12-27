@@ -144,4 +144,12 @@ public final class ScreenRenderer {
     }
     return finished.compactMap(\.error).last
   }
+
+  /// `rest()` lets go of the memory of videos, which is only kept for the next picture.
+  ///
+  /// Call this when nothing new is seen for a while. A video in 4K can need 400 MB while it is
+  /// played.
+  public func rest() {
+    slots.rest()
+  }
 }

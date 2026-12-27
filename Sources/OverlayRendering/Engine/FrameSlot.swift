@@ -146,7 +146,7 @@ final class FrameSlot {
     footage = try SharedValues(on: device, count: 1)
   }
 
-  /// `prepare(_:with:_:)` writes all commands for a frame.
+  /// `prepare(_:with:_:_:)` writes all commands for a frame.
   ///
   /// The last frame of this slot must be finished.
   ///
@@ -154,9 +154,11 @@ final class FrameSlot {
   ///   - frame: `Frame`. What to draw, and where.
   ///   - outlines: `inout OutlineStore`. Knows the cells of the outlines, or prepares them.
   ///   - images: `inout ImageStore`. Knows the images, or prepares them.
+  ///   - surfaces: `inout SurfaceStore`. Knows the memory of the video, or prepares it.
   /// - Throws: `RenderingError`. If there is not enough memory.
   func prepare(
-    _ frame: Frame, with outlines: inout OutlineStore, _ images: inout ImageStore
+    _ frame: Frame, with outlines: inout OutlineStore, _ images: inout ImageStore,
+    _ surfaces: inout SurfaceStore
   ) throws(RenderingError) {
     var drawn = frame.plan.elements
     var needed: [any MTLAllocation] = frame.residency == nil ? [frame.target] : []
@@ -172,8 +174,7 @@ final class FrameSlot {
     }
     if let video = frame.video {
       try footage.store([Footage(of: video, in: frame.size)])
-      let textures = try video.textures(on: processor.device)
-      for (number, texture) in textures.enumerated() {
+      for (number, texture) in try surfaces.textures(of: video).enumerated() {
         table.setTexture(texture.gpuResourceID, index: number)
         needed.append(texture)
       }

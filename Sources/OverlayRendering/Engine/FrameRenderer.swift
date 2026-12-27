@@ -131,10 +131,13 @@ public actor FrameRenderer {
 
   /// `giveBack(_:)` hands a slot to the picture that has waited longest.
   ///
+  /// If this was the last picture that was asked for, nothing is kept for the next one.
+  ///
   /// - Parameter slot: `Int`. The number of the slot.
   private func giveBack(_ slot: Int) {
     if waiting.isEmpty {
       free.append(slot)
+      if free.count == FrameSlots.count { slots.rest() }
     } else {
       waiting.removeFirst().resume(returning: slot)
     }

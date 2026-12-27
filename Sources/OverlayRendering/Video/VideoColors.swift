@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import CoreVideo
+import Foundation
 import OverlayModel
 import simd
 
@@ -40,44 +41,43 @@ struct VideoColors {
   ///
   /// - Parameter picture: `CVReadOnlyPixelBuffer`. A picture of the video.
   init?(of picture: CVReadOnlyPixelBuffer) {
-    let details = picture.attachments.copy()
-    let place: CVImageChromaField.SampleLocation? =
-      switch details.chromaField?.fieldLocation {
-      case .progressive(let place), .interlaced(let place, _): place
-      default: nil
-      }
+    func statement(_ name: CFString) -> CFString? {
+      (picture.attachment(name) as? NSString).map { $0 as CFString }
+    }
     location =
-      switch place {
-      case .center: [0, 0]
-      case .topLeft: [-1, -1]
-      case .top: [0, -1]
-      case .bottomLeft: [-1, 1]
-      case .bottom: [0, 1]
+      switch statement(kCVImageBufferChromaLocationTopFieldKey) {
+      case kCVImageBufferChromaLocation_Center: [0, 0]
+      case kCVImageBufferChromaLocation_TopLeft: [-1, -1]
+      case kCVImageBufferChromaLocation_Top: [0, -1]
+      case kCVImageBufferChromaLocation_BottomLeft: [-1, 1]
+      case kCVImageBufferChromaLocation_Bottom: [0, 1]
       default: [-1, 0]
       }
-    switch details.yCbCrMatrix {
-    case .itu_R_601_4: weights = (0.299, 0.114)
-    case .itu_R_2020: weights = (0.2627, 0.0593)
-    case .smpte_240M_1995: weights = (0.212, 0.087)
+    switch statement(kCVImageBufferYCbCrMatrixKey) {
+    case kCVImageBufferYCbCrMatrix_ITU_R_601_4: weights = (0.299, 0.114)
+    case kCVImageBufferYCbCrMatrix_ITU_R_2020: weights = (0.2627, 0.0593)
+    case kCVImageBufferYCbCrMatrix_SMPTE_240M_1995: weights = (0.212, 0.087)
     default: weights = (0.2126, 0.0722)
     }
     primaries =
-      switch details.colorPrimaries {
-      case .ebu_3213: Self.europe
-      case .smpte_C: Self.america
-      case .p22: Self.oldScreens
-      case .dci_P3: .cinema
-      case .p3_D65: .displayP3
-      case .itu_R_2020: .ultraHD
+      switch statement(kCVImageBufferColorPrimariesKey) {
+      case kCVImageBufferColorPrimaries_EBU_3213: Self.europe
+      case kCVImageBufferColorPrimaries_SMPTE_C: Self.america
+      case kCVImageBufferColorPrimaries_P22: Self.oldScreens
+      case kCVImageBufferColorPrimaries_DCI_P3: .cinema
+      case kCVImageBufferColorPrimaries_P3_D65: .displayP3
+      case kCVImageBufferColorPrimaries_ITU_R_2020: .ultraHD
       default: .sRGB
       }
-    switch details.transferFunction {
-    case .itu_R_2100_HLG, .smpte_ST_2084_PQ: return nil
-    case .sRGB: curve = .sRGB
-    case .linear: curve = .even
-    case .smpte_ST_428_1: curve = LightCurve(power: 2.6)
-    case .useGamma:
-      let gamma = details.gammaLevel ?? 0
+    switch statement(kCVImageBufferTransferFunctionKey) {
+    case kCVImageBufferTransferFunction_ITU_R_2100_HLG,
+      kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ:
+      return nil
+    case kCVImageBufferTransferFunction_sRGB: curve = .sRGB
+    case kCVImageBufferTransferFunction_Linear: curve = .even
+    case kCVImageBufferTransferFunction_SMPTE_ST_428_1: curve = LightCurve(power: 2.6)
+    case kCVImageBufferTransferFunction_UseGamma:
+      let gamma = (picture.attachment(kCVImageBufferGammaLevelKey) as? NSNumber)?.doubleValue ?? 0
       curve = (1...4).contains(gamma) ? LightCurve(power: gamma) : .hd
     default: curve = .hd
     }

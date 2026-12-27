@@ -4,8 +4,10 @@
 
 import CoreMedia
 import CoreVideo
+import Foundation
 import MovieContainer
 import OverlayFoundation
+import OverlayRendering
 
 extension CMTime {
   /// `precision` is into how many parts this app divides a second.
@@ -32,11 +34,11 @@ extension CVReadOnlyPixelBuffer {
   /// `CMTime?`. When the picture appears in the film. If the film is played backwards, it is when
   /// the picture disappears. `nil` if macOS did not write it on the picture.
   var movieTime: CMTime? {
-    let time = attachments[kCVBufferMovieTimeKey as String, as: [String: Int64].self]?.value
-    guard let value = time?[kCVBufferTimeValueKey as String],
-      let scale = time?[kCVBufferTimeScaleKey as String].flatMap(CMTimeScale.init(exactly:))
+    let time = attachment(kCVBufferMovieTimeKey) as? NSDictionary
+    guard let value = time?[kCVBufferTimeValueKey] as? NSNumber,
+      let scale = (time?[kCVBufferTimeScaleKey] as? NSNumber).flatMap(CMTimeScale.init(exactly:))
     else { return nil }
-    return CMTime(value: value, timescale: scale)
+    return CMTime(value: value.int64Value, timescale: scale)
   }
 }
 

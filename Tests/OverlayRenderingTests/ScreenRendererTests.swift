@@ -4,6 +4,7 @@
 
 import CoreVideo
 import Foundation
+import IOSurface
 import Metal
 import MovieContainer
 import OverlayModel
@@ -176,7 +177,11 @@ import Testing
     try await finish(renderer)
   }
 
-  /// `finishedPicturesAreForgotten()` fails if a video that is closed still takes up memory.
+  /// `finishedPicturesAreForgotten()` fails if a decoder cannot use the memory of an old picture
+  /// for a new one, or if the memory is still held while nothing is drawn.
+  ///
+  /// As long as pictures follow each other, the graphics processor stays prepared to read the same
+  /// memory again.
   ///
   /// - Throws: `any Error`. If this Mac cannot draw.
   @Test func finishedPicturesAreForgotten() async throws {
@@ -185,9 +190,11 @@ import Testing
     let renderer = try ScreenRenderer(on: processor)
     let size = try #require(size)
     weak var memory: CVPixelBuffer?
+    weak var surface: IOSurface?
     do {
       let picture = try TestFootage().picture(width: size.width, height: size.height) { _, _ in 1 }
       picture.withUnsafeBuffer { memory = $0 }
+      picture.withUnsafeBackingIOSurfaceIfPresent { surface = $0 }
       let video = try VideoPicture(picture, framing: .whole)
       let drawable = try #require(layer.nextDrawable())
       #expect(try renderer.draw(list, over: video, on: drawable))
@@ -195,6 +202,9 @@ import Testing
     #expect(memory != nil)
     try await finish(renderer)
     #expect(memory == nil)
+    #expect(surface != nil)
+    renderer.rest()
+    #expect(surface == nil)
   }
 
   /// `memoryStaysUntilTheLastPictureIsDone()` fails if the graphics processor can still read memory

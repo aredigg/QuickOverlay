@@ -45,6 +45,11 @@ struct SystemAccessRule: ProjectRule {
     "ContinuousClock": time, "SuspendingClock": time,
   ]
 
+  /// `timeTypes` holds the types that know what time it is.
+  ///
+  /// `[String]`. They can also hold another time, so only their `now` is forbidden.
+  private static let timeTypes = ["Date", "DispatchTime", "DispatchWallTime"]
+
   /// `findings(in:)` looks for direct access outside of the places where it is right.
   ///
   /// - Parameter project: `Project`. Everything that is checked.
@@ -73,7 +78,8 @@ struct SystemAccessRule: ProjectRule {
     let after = code[index...].dropFirst().prefix(2).map(\.text)
     return switch code[index].text {
     case "Date" where after == ["(", ")"]: Self.time
-    case "now" where before == ["Date", "."] || isShortened(at: index, in: code): Self.time
+    case "now" where Self.timeTypes.contains { before == [$0, "."] }: Self.time
+    case "now" where isShortened(at: index, in: code): Self.time
     case "sleep" where before == ["Task", "."]: Self.time
     case "contentsOf" where before.last == "(" && before.first?.first?.isUppercase == true:
       Self.files
