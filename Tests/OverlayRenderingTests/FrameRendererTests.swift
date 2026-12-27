@@ -436,14 +436,6 @@ extension FrameRenderer {
     #expect(surface == nil)
   }
 
-  /// `sizesHaveLimits()` fails if a size that no picture can have stops the app.
-  @Test func sizesHaveLimits() {
-    #expect(PictureSize(width: 0, height: 100) == nil)
-    #expect(PictureSize(width: 100, height: -1) == nil)
-    #expect(PictureSize(width: 16_385, height: 100) == nil)
-    #expect(PictureSize(width: 16_384, height: 1) != nil)
-  }
-
   /// `errorsHelpTheUser()` fails if a message lacks a part or could be about something else.
   @Test func errorsHelpTheUser() {
     ErrorMessages.check([

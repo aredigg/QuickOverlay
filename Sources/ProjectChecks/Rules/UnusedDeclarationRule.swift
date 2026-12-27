@@ -88,6 +88,8 @@ struct UnusedDeclarationRule: ProjectRule {
       "draggingSourceOperationMask", "enumerateDraggingItems", "numberOfValidItemsForDrop",
       "resetSpringLoading", "slideDraggedImage", "springLoadingHighlight",
     ],
+    "NSViewRepresentable": ["makeNSView", "updateNSView"],
+    "UIViewRepresentable": ["makeUIView", "updateUIView"],
     "View": ["body"],
   ]
 

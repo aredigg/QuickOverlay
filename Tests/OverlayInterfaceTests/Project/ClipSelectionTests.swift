@@ -67,6 +67,25 @@ import Testing
     return workspace.selected
   }
 
+  /// `theNextRecordingIsSeen()` fails if the video jumps to another place of the list when a
+  /// recording is removed.
+  ///
+  /// Many people go through a list, and take out what they do not need.
+  ///
+  /// - Throws: `any Error`. If a file cannot be written.
+  @Test func theNextRecordingIsSeen() async throws {
+    let folder = try videos()
+    let workspace = await workspace(with: folder.place)
+    for (removed, seen) in [(["b"], "c"), (["wide", "missing"], "c"), (["c"], "a")] {
+      let selected = select(removed, in: workspace)
+      workspace.preview.clip = workspace.shown?.id
+      selected.remove()
+      #expect(workspace.shown?.name == seen, "\(removed)")
+    }
+    workspace.project.undoManager.undo()
+    #expect(workspace.shown?.name == "c")
+  }
+
   /// `onlyWhatFitsCanBeJoined()` fails if videos can be joined that no player could show one after
   /// the other, or that the app knows nothing about.
   ///

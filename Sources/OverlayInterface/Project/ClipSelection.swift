@@ -131,10 +131,15 @@ import Telemetry
 
   /// `remove()` takes them out of the project.
   ///
-  /// The files stay on the disk.
+  /// The files stay on the disk. If one of them is seen in the window, the next one takes its
+  /// place, or the one before if it was the last.
   public func remove() {
+    let all = workspace.project.snapshot.clips
+    let place = all.firstIndex { $0.id == workspace.preview.clip } ?? 0
+    let neighbors = all[place...] + all[..<place].reversed()
     workspace.project.change(.removeVideos(count: clips.count)) { project in
       project.clips.removeAll { ids.contains($0.id) }
     }
+    workspace.preview.clip = neighbors.first { !ids.contains($0.id) }?.id
   }
 }

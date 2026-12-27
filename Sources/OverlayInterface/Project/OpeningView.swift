@@ -39,10 +39,7 @@ struct OpeningView: View {
         .padding(16)
         .glassEffect(in: .rect(cornerRadius: 16))
         .padding(24)
-        .transition(
-          AsymmetricTransition(
-            insertion: OpacityTransition().animation(.default.delay(0.5)),
-            removal: OpacityTransition()))
+        .appearsLate()
       }
     }
     .animation(.default, value: media.progress == nil)

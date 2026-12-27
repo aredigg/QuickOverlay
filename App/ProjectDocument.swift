@@ -114,6 +114,8 @@ final class ProjectDocument: NSDocument {
   /// The first one opens where it was the last time, and as large. Each further one is as large as
   /// the one before it and a little lower, so that both can be seen. A saved project takes the
   /// place of an empty one, such as the one that opens with the app.
+  ///
+  /// The list of videos reaches up to the top edge, as in other apps for the Mac.
   override func makeWindowControllers() {
     undoManager = project.undoManager
     project.noteRelocation = { [weak self] in self?.updateChangeCount(.changeDiscardable) }
@@ -122,6 +124,7 @@ final class ProjectDocument: NSDocument {
     content.sizingOptions = .minSize
     content.sceneBridgingOptions = .toolbars
     let window = NSWindow(contentViewController: content)
+    window.styleMask.insert(.fullSizeContentView)
     window.setContentSize(NSSize(width: 1200, height: 760))
     window.center()
     let others = NSDocumentController.shared.documents
@@ -138,6 +141,14 @@ final class ProjectDocument: NSDocument {
       }
     }
     addWindowController(controller)
+  }
+
+  /// `close()` ends the work with the project.
+  ///
+  /// macOS can hold on to the window until the next click. The video does not wait for that.
+  override func close() {
+    workspace.preview.close()
+    super.close()
   }
 
   /// `isUntouched` tells whether nothing has happened in this project since it was created.

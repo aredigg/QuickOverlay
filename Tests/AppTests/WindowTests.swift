@@ -3,8 +3,10 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import MediaPipeline
 import Testing
 
+@testable import OverlayInterface
 @testable import QuickOverlay
 
 /// `WindowTests` guards the windows in which projects are shown.
@@ -40,7 +42,7 @@ import Testing
     let window = try #require(projects.openNew().windowForSheet)
     #expect(
       try await becomesTrue {
-        window.contentMinSize.width >= 640 && window.contentMinSize.height >= 400
+        window.contentMinSize.width >= 800 && window.contentMinSize.height >= 500
       })
   }
 
@@ -60,5 +62,22 @@ import Testing
     }
     autoreleasepool { document?.close() }
     #expect(try await becomesTrue { document == nil && window == nil })
+  }
+
+  /// `aClosedProjectLetsGoOfItsVideo()` fails if a video goes on after its window is closed.
+  ///
+  /// Its pictures take hundreds of megabytes. macOS itself can hold on to the window for a while,
+  /// so this holds on to a part of it too.
+  @Test func aClosedProjectLetsGoOfItsVideo() async throws {
+    let project = try await projects.make(with: ["a.mp4"])
+    let preview = project.workspace.preview
+    weak var layer: CALayer?
+    let isOpen = try await becomesTrue {
+      layer = (preview.next ?? preview.visible)?.screen.layer
+      return layer != nil
+    }
+    #expect(isOpen)
+    autoreleasepool { project.close() }
+    #expect(try await becomesTrue { layer == nil })
   }
 }

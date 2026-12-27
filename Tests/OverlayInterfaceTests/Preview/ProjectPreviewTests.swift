@@ -1,0 +1,165 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import Foundation
+import MediaPipeline
+import MovieContainer
+import Observation
+import OverlayModel
+import QuartzCore
+import SwiftUI
+import TestSupport
+import Testing
+
+@testable import OverlayInterface
+
+/// `ProjectPreviewTests` guards that the user sees the recording that was chosen.
+///
+/// A video is only seen if there is a window. So some of this cannot be tested while the display is
+/// asleep or locked.
+@Suite(.timeLimit(.minutes(1))) @MainActor struct ProjectPreviewTests {
+  /// `films()` writes videos with a single picture.
+  ///
+  /// - Returns: `TemporaryFolder`. "wide" and "high" can be played. "strange" is stored in a way
+  ///   that nobody knows.
+  /// - Throws: `any Error`. If this Mac cannot write them.
+  private func films() async throws -> TemporaryFolder {
+    let folder = try TemporaryFolder()
+    for (name, width, height) in [("wide", 320, 90), ("high", 180, 320)] {
+      let picture = try TestFootage().picture(width: width, height: height) { _, _ in 1 }
+      try await TestFilm().write([picture], to: folder.place.appending(path: name + ".mov"))
+    }
+    var video = TestVideo()
+    video.add([[1]], lasting: 1000, as: .pictures(width: 320, height: 180))
+    try Data(video.bytes).write(to: folder.place.appending(path: "strange.mov"))
+    return folder
+  }
+
+  /// `workspace(with:from:)` makes a project.
+  ///
+  /// - Parameters:
+  ///   - names: `[String]`. The names of the films, in this order.
+  ///   - folder: `URL`. Where they are.
+  /// - Returns: `ProjectWorkspace`. All files are open.
+  private func workspace(with names: [String], from folder: URL) async -> ProjectWorkspace {
+    let workspace = ProjectWorkspace(OverlayProject())
+    for name in names {
+      workspace.add([folder.appending(path: name + ".mov")])
+      let states = Observations { workspace.media.progress == nil }
+      for await isReady in states where isReady { break }
+    }
+    return workspace
+  }
+
+  /// `theOldPictureStaysUntilTheNewOneIsThere()` fails if the window is black for a moment when the
+  /// user selects another recording, or if the video is distorted.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the films.
+  @Test(.enabled(if: TestWindow.isAwake))
+  func theOldPictureStaysUntilTheNewOneIsThere() async throws {
+    let folder = try await films()
+    let workspace = await workspace(with: ["high", "wide", "strange"], from: folder.place)
+    let (preview, clips) = (workspace.preview, workspace.project.snapshot.clips)
+    let content = NSHostingView(rootView: PreviewArea(workspace))
+    content.sizingOptions = []
+    let window = TestWindow(with: content, left: 40)
+    defer { window.close() }
+    await preview.show(clips[0])
+    let first = try #require(preview.visible)
+    #expect(first.name == "high" && preview.next == nil && !preview.isOpening)
+    #expect(place(of: first, in: content) == CGRect(x: 11, y: 0, width: 10, height: 18))
+    #expect(first.screen.layer.drawableSize == CGSize(width: 10, height: 18))
+
+    let work = Task { await preview.show(clips[1]) }
+    let states = Observations { (preview.visible, preview.visible?.screen.state, preview.next) }
+    var isPrepared = false
+    for await (visible, state, next) in states {
+      content.layoutSubtreeIfNeeded()
+      #expect(state == .showing)
+      #expect(content.layer?.hitTest(CGPoint(x: 8, y: 4)) == visible?.screen.layer)
+      isPrepared = isPrepared || next?.screen.layer.superlayer != nil
+      if visible?.name == "wide" { break }
+    }
+    await work.value
+    let second = try #require(preview.visible)
+    #expect(isPrepared && second.name == "wide" && preview.next == nil)
+    #expect(place(of: second, in: content) == CGRect(x: 0, y: 4, width: 32, height: 9))
+
+    await preview.show(clips[2])
+    #expect(preview.visible == nil && preview.problem != nil)
+    await preview.show(clips[1])
+    #expect(preview.visible != nil && preview.problem == nil)
+    await preview.show(nil)
+    #expect(preview.visible == nil && preview.problem == nil)
+  }
+
+  /// `place(of:in:)` tells where a recording is seen.
+  ///
+  /// - Parameters:
+  ///   - clip: `OpenClip`. The recording.
+  ///   - content: `NSView`. What fills the window.
+  /// - Returns: `CGRect?`. In pixels of the display. `nil` if it is not in the window.
+  private func place(of clip: OpenClip, in content: NSView) -> CGRect? {
+    guard let root = content.layer else { return nil }
+    let (layer, scale) = (clip.screen.layer, root.contentsScale)
+    return layer.convert(layer.bounds, to: root)
+      .applying(CGAffineTransform(scaleX: scale, y: scale))
+  }
+
+  /// `aHastyChoiceLeavesNothingBehind()` fails if another recording is seen than the last one that
+  /// the user has chosen, or if the others stay in memory.
+  ///
+  /// Holding down an arrow key selects thirty recordings in a second. Opening one takes longer.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the films.
+  @Test func aHastyChoiceLeavesNothingBehind() async throws {
+    let folder = try await films()
+    let workspace = await workspace(with: ["high", "wide"], from: folder.place)
+    let (preview, clips) = (workspace.preview, workspace.project.snapshot.clips)
+    let opened = NSHashTable<CALayer>.weakObjects()
+    var work: Task<Void, Never>?
+    for turn in 0..<12 {
+      work?.cancel()
+      let clip = clips[turn % 2]
+      work = Task.immediate { await preview.show(clip) }
+      let end = ContinuousClock.now + .milliseconds(turn * 20)
+      while ContinuousClock.now < end {
+        if let next = preview.next {
+          #expect(next.name == clip.name)
+          opened.add(next.screen.layer)
+        }
+        try await Task.sleep(for: .milliseconds(2))
+      }
+    }
+    while preview.next == nil { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(preview.next?.name == "wide" && preview.visible == nil)
+    #expect(workspace.shown?.name == "wide")
+    work?.cancel()
+    await preview.show(nil)
+    #expect(preview.next == nil)
+    while !opened.allObjects.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+  }
+
+  /// `everyProblemIsExplained()` fails if the window stays black without a word when a recording
+  /// cannot be seen, or if the message stays when the user selects another one.
+  ///
+  /// The reason for a missing file is known already. So this must not wait for it, or tell another.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write the films.
+  @Test func everyProblemIsExplained() async throws {
+    let folder = try await films()
+    let workspace = await workspace(with: ["strange", "wide"], from: folder.place)
+    let (preview, clips) = (workspace.preview, workspace.project.snapshot.clips)
+    await preview.show(clips[0])
+    #expect(preview.error is PlaybackError)
+    #expect(preview.next == nil && preview.visible == nil && !preview.isOpening)
+    let work = Task.immediate { await preview.show(clips[1]) }
+    #expect(preview.error == nil && preview.isOpening)
+    while preview.next == nil { try await Task.sleep(for: .milliseconds(1)) }
+    work.cancel()
+    let closed = ProjectWorkspace(workspace.project).preview
+    await closed.show(clips[1])
+    #expect(closed.next == nil && closed.problem == nil && !closed.isOpening)
+  }
+}

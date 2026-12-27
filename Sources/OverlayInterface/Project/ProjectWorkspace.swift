@@ -23,6 +23,11 @@ public import OverlayModel
   /// `ProjectMedia`. Adds new ones too.
   public let media: ProjectMedia
 
+  /// `preview` shows one of the recordings.
+  ///
+  /// `ProjectPreview`. Which one it is depends on the selection.
+  public let preview: ProjectPreview
+
   /// `isChoosingVideos` tells whether the panel with files is open.
   ///
   /// `Bool`. The panel itself sets it back when it is closed.
@@ -55,6 +60,28 @@ public import OverlayModel
   public init(_ project: OverlayProject) {
     self.project = project
     media = ProjectMedia(of: project)
+    preview = ProjectPreview(of: media)
+  }
+
+  /// `shown` is the recording that shall be seen.
+  ///
+  /// `ProjectClip?`. One of those that are selected, or one of all if none is. The one that is seen
+  /// already stays if it is among them. Otherwise, it is the first. `nil` if the project is empty.
+  var shown: ProjectClip? {
+    let clips = project.snapshot.clips
+    let chosen = clips.filter { selection.contains($0.id) }
+    let candidates = chosen.isEmpty ? clips : chosen
+    return candidates.first { $0.id == preview.clip } ?? candidates.first
+  }
+
+  /// `request` tells when this recording must be opened again.
+  ///
+  /// `ProjectPreview.Request`. Changes when another recording shall be seen, and when one of its
+  /// files has been opened.
+  var request: ProjectPreview.Request {
+    let clip = shown
+    let files = clip?.files.map { media.video(for: $0) == nil ? nil : $0.id }
+    return ProjectPreview.Request(clip: clip?.id, files: files ?? [])
   }
 
   /// `isUnused` tells whether there is nothing in the project yet.

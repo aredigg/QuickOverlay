@@ -10,8 +10,9 @@ public import QuartzCore
 ///
 /// ## Purpose
 ///
-/// The programs that run on it are prepared once, when the app starts. Everything that draws
-/// shares them.
+/// The programs that run on it are prepared in advance. This takes some hundredths of a second for
+/// the first time, and less than a thousandth after that, because macOS keeps them. So each window
+/// can have one of its own.
 public struct GraphicsProcessor: Sendable {
   /// `device` creates everything that the graphics processor needs.
   ///

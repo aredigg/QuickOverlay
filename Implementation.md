@@ -156,6 +156,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `MenuBar` | Value, only on the Mac | All commands of the app, with their keys |
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `ClipSelection` | Value on the main actor | Some recordings of a project, and what can be done with them: move, join, split and remove |
+| `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window, and keep the one before until the new one has something to show |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
 | `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of: where it is, and how to recognise it |
@@ -864,7 +865,7 @@ The way over the first picture costs about 15 ms. The player takes it by itself 
 
 - If the graphics processor has too much to do, a picture is left out, and the next one is on time again. An export waits instead, because it may not leave out anything.
 - If something cannot be drawn, the picture before stays, and the interface is told. It is tried again as soon as something changes.
-- Every opened recording has a screen of its own. The old one can stay until the first picture of the new one is really seen, so nothing flashes.
+- Every opened recording has a screen of its own. The old one can stay until the first picture of the new one is really seen, so nothing flashes. Preparing the graphics processor for it takes 28 to 42 ms the first time, and less than 1 ms afterwards, because macOS keeps the programs. It happens while the player opens the file, which takes longer.
 - When a recording is closed, its last picture is often still being drawn. The thread waits for it before it lets go of the memory. Metal does not do this by itself: in our trials, the graphics processor then read commands that belonged to another picture already.
 - macOS can stop calling at any time, for example when the display goes to sleep. So while the thread waits for a call, it also looks once in a second if it is still needed.
 
@@ -981,6 +982,8 @@ GPX, TCX, KML, KMZ, GeoJSON and CSV, with a choice of source, part, rate and con
 
 Every part except the video can be hidden and resized, and the window remembers it.
 
+**The first app has only the video and the list of recordings.** The list stands at the left for now ([16.13](#1613-showing-a-recording)).
+
 ### 16.2 Fields
 
 | Field | Content |
@@ -1055,6 +1058,17 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - **Only videos with equally large pictures can be joined.** An overlay that fits one of them would not fit the others. A missing video must be found first.
 - The menu that opens at the mouse has only commands that can be used. In the menu bar, the others are dimmed.
 - Every change can be undone, and the menu names it, for example "Undo Remove 2 Videos".
+
+### 16.13 Showing a recording
+
+- The first recording is seen at once. When the user selects another one, that is seen instead. If several are selected, or none, the one that is seen stays. The list marks it with a filled symbol.
+- **Nothing flashes.** The old recording stays until the first picture of the new one is on the screen. With a video in 3840×2160 on the Mac's own disk, this takes 0.08 s. A wheel turns only if it takes longer than half a second.
+- If the user goes through the list quickly, only the last recording counts. The others are given up at once.
+- When a recording is removed, the next one is seen. So the user can go through a list, and take out what is not needed.
+- The video is as large as possible, never distorted, and in the middle of a black area. It is drawn in exactly the pixels of the display, because an enlarged picture would blur the letters on it.
+- If a recording cannot be seen, the reason stands in its place, with the same button as in the list.
+- **The list can be hidden**, so that the video has the whole window. The command is in the View menu, with the keys ⌃⌘S that other apps use too.
+- If a window is put away, or lies behind another one as a tab, its recording stays open. When it is closed, the app lets go of the video at once, although macOS itself can hold on to the window for a while.
 
 ---
 

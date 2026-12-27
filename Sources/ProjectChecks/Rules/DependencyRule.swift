@@ -31,16 +31,15 @@ struct DependencyRule: ProjectRule {
 
   /// `homes` tells which modules can use a framework.
   ///
-  /// `[String: Set<String>]`. A name that ends with `Tests` stands only for the tests of a module.
-  /// A screen only asks for pictures if there is a window, so the tests of playback open one.
-  /// Frameworks that are not listed can be used everywhere.
+  /// `[String: Set<String>]`. Also the folder with the helpers for tests, because a screen only
+  /// asks for pictures if there is a window. Frameworks that are not listed can be used everywhere.
   private static let homes: [String: Set<String>] = {
     let drawing: Set = ["OverlayRendering", "MediaPipeline", "OverlayInterface", "App"]
     return [
       "Metal": drawing, "MetalFX": drawing, "MetalKit": drawing,
       "MetalPerformanceShaders": drawing,
       "SwiftUI": ["OverlayInterface", "App"],
-      "AppKit": ["App", "MediaPipelineTests"],
+      "AppKit": ["App", "TestSupport"],
       "UIKit": ["App"],
     ]
   }()

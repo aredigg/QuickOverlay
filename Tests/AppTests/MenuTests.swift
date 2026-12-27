@@ -67,7 +67,7 @@ import Testing
       ($0, .command)
     }
       + ["z", "s"].map { ($0, [.command, .shift]) }
-      + [("h", [.command, .option]), ("f", [.command, .control])]
+      + [("h", [.command, .option]), ("f", [.command, .control]), ("s", [.command, .control])]
       as [(String, NSEvent.ModifierFlags)])
   func theUsualKeysAreKnown(_ key: String, _ modifiers: NSEvent.ModifierFlags) {
     let known = commands(in: NSApplication.shared.mainMenu).contains { command in

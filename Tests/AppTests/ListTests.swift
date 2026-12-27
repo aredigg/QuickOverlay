@@ -3,10 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
-import OverlayInterface
+import Observation
 import OverlayModel
 import Testing
 
+@testable import OverlayInterface
 @testable import QuickOverlay
 
 /// `ListTests` guards that the list of recordings obeys the mouse, the keys and the menu bar.
@@ -39,6 +40,32 @@ import Testing
     for row in rows {
       try click.select(row: row)
       while !project.workspace.selection.contains(clips[row].id) {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+    }
+  }
+
+  /// `theSelectedVideoIsOpened()` fails if the window does not show the first video by itself, if a
+  /// click does not show another one, or if the app has no right to play them.
+  @Test func theSelectedVideoIsOpened() async throws {
+    let (project, _) = try await make()
+    let preview = project.workspace.preview
+    let opens = { (name: String) in
+      let names = Observations { (preview.next ?? preview.visible)?.name }
+      for await opened in names where opened == name { return }
+    }
+    await opens("a")
+    try await select([1], in: project)
+    await opens("b")
+  }
+
+  /// `theListCanBeHidden()` fails if the command in the View menu does not give the whole window to
+  /// the video, or if the list does not come back.
+  @Test func theListCanBeHidden() async throws {
+    let (_, window) = try await make()
+    for isHidden in [true, false] {
+      #expect(window.tryToPerform(#selector(NSSplitViewController.toggleSidebar(_:)), with: nil))
+      while window.list?.isHiddenOrHasHiddenAncestor != isHidden {
         try await Task.sleep(for: .milliseconds(20))
       }
     }

@@ -9,6 +9,7 @@ This is the only module that uses SwiftUI. Parts that exist only on the Mac, suc
 | Subject | Start with |
 |---|---|
 | Everything that belongs to one window | ``ProjectWorkspace`` |
+| The recording that is seen | ``ProjectPreview`` |
 | The content of a window | ``ProjectView`` |
 
 **May import:** all other modules.

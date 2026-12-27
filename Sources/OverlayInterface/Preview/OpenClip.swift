@@ -1,0 +1,39 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import MediaPipeline
+import OverlayRendering
+
+/// `OpenClip` is a recording that can be played.
+///
+/// ## Purpose
+///
+/// Keeps together what belongs to the same recording. While another one is being opened, there are
+/// two of them.
+@MainActor struct OpenClip: Identifiable {
+  /// `name` is what the user calls the recording.
+  ///
+  /// `String`. VoiceOver reads it.
+  let name: String
+
+  /// `size` is how large the pictures are.
+  ///
+  /// `PictureSize`. As they are seen, so an upright video is higher than wide.
+  let size: PictureSize
+
+  /// `player` plays the recording.
+  ///
+  /// `PreviewPlayer`. It stands still at first.
+  let player: PreviewPlayer
+
+  /// `screen` shows the pictures.
+  ///
+  /// `PreviewScreen`. It belongs to this player.
+  let screen: PreviewScreen
+
+  /// `id` tells two of them apart, even if it is the same recording.
+  ///
+  /// `ObjectIdentifier`. That of the screen.
+  var id: ObjectIdentifier { ObjectIdentifier(screen) }
+}

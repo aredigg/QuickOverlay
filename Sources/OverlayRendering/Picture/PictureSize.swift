@@ -18,12 +18,12 @@ public struct PictureSize: Sendable, Hashable {
   /// `width` is the number of pixels from left to right.
   ///
   /// `Int`. From 1 to ``largestSide``.
-  public let width: Int
+  public private(set) var width: Int
 
   /// `height` is the number of pixels from top to bottom.
   ///
   /// `Int`. From 1 to ``largestSide``.
-  public let height: Int
+  public private(set) var height: Int
 
   /// `init(width:height:)` creates a size.
   ///
@@ -37,6 +37,21 @@ public struct PictureSize: Sendable, Hashable {
     guard sides.contains(width), sides.contains(height) else { return nil }
     self.width = width
     self.height = height
+  }
+
+  /// `fitted(into:)` makes a picture as large as possible, without changing its shape.
+  ///
+  /// - Parameter space: `PictureSize`. The place that there is for it.
+  /// - Returns: `PictureSize`. As wide or as high as the place. The other side is rounded to whole
+  ///   pixels.
+  public func fitted(into space: PictureSize) -> PictureSize {
+    var size = space
+    if width * space.height > space.width * height {
+      size.height = max(1, (space.width * height + width / 2) / width)
+    } else {
+      size.width = max(1, (space.height * width + height / 2) / height)
+    }
+    return size
   }
 
   /// `scale` is how many pixels one unit of a display list has.

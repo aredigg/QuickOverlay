@@ -29,12 +29,13 @@ public struct ProjectView: View {
     self.workspace = workspace
   }
 
-  /// `body` is the list of videos, or a hint that there is none.
+  /// `body` is the list of videos with one of them beside it, or a hint that there is none.
   ///
   /// `some View`. Fills the window, which cannot be made smaller than this needs.
   public var body: some View {
     content
-      .frame(minWidth: 640, maxWidth: .infinity, minHeight: 400, maxHeight: .infinity)
+      .frame(minWidth: 800, maxWidth: .infinity, minHeight: 500, maxHeight: .infinity)
+      .task(id: workspace.request) { await workspace.preview.show(workspace.shown) }
       .overlay(alignment: .bottom) { OpeningView(workspace.media) }
       .overlay { if isReceiving { DropFrame() } }
       .dropDestination(for: URL.self) { places, _ in workspace.add(places) }
@@ -70,7 +71,11 @@ public struct ProjectView: View {
         .opacity(isOpening ? 0 : 1)
         .animation(.default.delay(isOpening ? 0.5 : 0), value: isOpening)
     } else {
-      ClipList(workspace)
+      NavigationSplitView {
+        ClipList(workspace).navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 480)
+      } detail: {
+        PreviewArea(workspace)
+      }
     }
   }
 

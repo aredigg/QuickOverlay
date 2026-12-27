@@ -409,6 +409,18 @@
         }
       }
     },
+    "showList" : {
+      "comment" : "Command in the View menu that shows or hides the list of recordings at the left. macOS replaces it with its own words, \"Show Sidebar\" or \"Hide Sidebar\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Sidebar"
+          }
+        }
+      }
+    },
     "splitIntoFiles" : {
       "comment" : "Command in the Edit menu, for a recording that is in several files. Each file becomes a row in the list.",
       "extractionState" : "manual",

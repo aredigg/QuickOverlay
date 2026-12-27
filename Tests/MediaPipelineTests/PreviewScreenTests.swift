@@ -2,12 +2,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import AppKit
 import MediaPipeline
 import OverlayFoundation
 import OverlayModel
 import OverlayRendering
+import QuartzCore
 import Synchronization
+import TestSupport
 import Testing
 
 /// `PreviewScreenTests` guards that a video is seen, whatever the interface does meanwhile.
@@ -43,53 +44,17 @@ import Testing
     }
   }
 
-  /// `isAwake` tells if windows can be seen now.
-  ///
-  /// `Bool`. `false` if the display is asleep, or if the Mac is locked.
-  nonisolated private static var isAwake: Bool {
-    let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-    let isLocked = session?["CGSSessionScreenIsLocked"] as? Bool ?? false
-    return CGDisplayIsAsleep(CGMainDisplayID()) == 0 && !isLocked
-  }
-
-  /// `window(with:left:)` opens a window that is always in front, but hardly larger than a dot.
-  ///
-  /// It does not take the place of the window in which somebody works.
-  ///
-  /// - Parameters:
-  ///   - layer: `CALayer`. Fills the window.
-  ///   - left: `Double`. How far the window is from the edge of the display. If one window covers
-  ///     another, macOS hardly asks for pictures.
-  /// - Returns: `NSWindow`. It must be closed at the end.
-  private func window(with layer: CALayer, left: Double) -> NSWindow {
-    NSApplication.shared.setActivationPolicy(.accessory)
-    let window = NSWindow(
-      contentRect: CGRect(x: left, y: 0, width: 16, height: 9), styleMask: [.borderless],
-      backing: .buffered, defer: false)
-    window.isReleasedWhenClosed = false
-    window.ignoresMouseEvents = true
-    window.level = .screenSaver
-    let view = NSView(frame: CGRect(x: 0, y: 0, width: 16, height: 9))
-    view.wantsLayer = true
-    view.layer?.addSublayer(layer)
-    layer.frame = view.bounds
-    window.contentView = view
-    window.orderFrontRegardless()
-    CATransaction.flush()
-    return window
-  }
-
   /// `picturesReachTheScreen()` fails if everything is drawn, but nobody ever sees it.
   ///
   /// macOS only tells when a picture was seen if there was another one shortly before. So this goes
   /// on until ten of them were seen.
   ///
   /// - Throws: `any Error`. If this Mac cannot draw.
-  @Test(.enabled(if: isAwake)) func picturesReachTheScreen() async throws {
+  @Test(.enabled(if: TestWindow.isAwake)) func picturesReachTheScreen() async throws {
     let processor = try await GraphicsProcessor()
     let layer = processor.makeLayer()
     layer.drawableSize = CGSize(width: 32, height: 18)
-    let window = window(with: layer, left: 20)
+    let window = TestWindow(with: layer, left: 20)
     defer { window.close() }
     let renderer = try ScreenRenderer(on: processor)
     let seen = Mutex(0)
@@ -112,12 +77,12 @@ import Testing
   /// No other test plays a film meanwhile, because all of them need the thread of the interface.
   ///
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
-  @Test(.enabled(if: isAwake)) func aBusyInterfaceDoesNotStopTheVideo() async throws {
+  @Test(.enabled(if: TestWindow.isAwake)) func aBusyInterfaceDoesNotStopTheVideo() async throws {
     let films = try await WrittenFilms([NumberedFilm.examples[0]], isAlone: true)
     let viewer = try await FilmViewer(films.places)
     let player = viewer.player
     let screen = PreviewScreen(of: player.pictures, on: try await GraphicsProcessor())
-    let window = window(with: screen.layer, left: 0)
+    let window = TestWindow(with: screen.layer, left: 0)
     defer { window.close() }
     let witness = Witness()
     screen.show(witness)

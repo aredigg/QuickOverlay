@@ -15,23 +15,6 @@ import Telemetry
 /// Names alone do not help much, because cameras give their files numbers. If a video is missing,
 /// this is where the user learns about it, and can show where it is.
 struct ClipRow: View {
-  /// `ClosedFile` is a file of the recording that cannot be used.
-  ///
-  /// ## Purpose
-  ///
-  /// The row shows what is wrong, and a button that does something about it.
-  private struct ClosedFile {
-    /// `file` is the file.
-    ///
-    /// `MediaReference`. Tells where it was.
-    let file: MediaReference
-
-    /// `problem` tells why it is closed.
-    ///
-    /// `any ExplainedError`. Has an explanation for the user.
-    let problem: any ExplainedError
-  }
-
   /// `clip` is the recording.
   ///
   /// `ProjectClip`. Knows its files, but not what is in them.
@@ -54,9 +37,11 @@ struct ClipRow: View {
 
   /// `body` is the name with the most important details below it.
   ///
-  /// `some View`. One row of a list. With a warning and a button if something is wrong.
+  /// `some View`. One row of a list. With a warning and a button if something is wrong. The symbol
+  /// of the recording that is seen is filled.
   var body: some View {
-    let closed = closed
+    let closed = ClosedFile(in: clip, of: workspace.media)
+    let symbol = workspace.shown?.id == clip.id ? "video.fill" : "video"
     HStack {
       Label {
         VStack(alignment: .leading) {
@@ -66,34 +51,14 @@ struct ClipRow: View {
             .foregroundStyle(.secondary)
         }
       } icon: {
-        Image(systemName: closed == nil ? "video" : "exclamationmark.triangle.fill")
+        Image(systemName: closed == nil ? symbol : "exclamationmark.triangle.fill")
           .symbolRenderingMode(closed == nil ? nil : .multicolor)
       }
       Spacer()
-      if let closed { button(for: closed) }
+      if let closed { closed.button(in: workspace) }
     }
     .padding(.vertical, 4)
     .help(hint(closed?.problem.explanation))
-  }
-
-  /// `closed` is the first file of the recording that cannot be used.
-  ///
-  /// `ClosedFile?`. `nil` if there is none, and while the files are being opened.
-  private var closed: ClosedFile? {
-    clip.files.lazy.compactMap { file in
-      workspace.media.problem(with: file).map { ClosedFile(file: file, problem: $0) }
-    }.first
-  }
-
-  /// `button(for:)` solves the problem.
-  ///
-  /// - Parameter closed: `ClosedFile`. The file that cannot be used.
-  /// - Returns: `some View`. A button that opens the file if the user has cancelled that before, or
-  ///   else lets the user show where it is.
-  private func button(for closed: ClosedFile) -> some View {
-    closed.problem as? MediaError == .notOpened
-      ? Button(.open) { workspace.media.open() }
-      : Button(.locate) { workspace.chooseVideos(for: closed.file) }
   }
 
   /// `hint(_:)` tells more, as soon as the mouse rests on the row.
