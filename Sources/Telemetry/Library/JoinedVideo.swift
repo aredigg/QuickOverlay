@@ -155,3 +155,15 @@ public struct JoinedVideo: Sendable {
     return (values, files.flatMap(\.problems))
   }
 }
+
+extension SourceTime {
+  /// `init(_:)` tells which moment of the measurements belongs to a picture.
+  ///
+  /// It is the same moment, because ``JoinedVideo`` has moved everything that was measured to its
+  /// pictures. Telemetry from anywhere else has a time of its own.
+  ///
+  /// - Parameter moment: `VideoTime`. When the picture appears in the whole recording.
+  public init(_ moment: VideoTime) {
+    self.init(nanoseconds: moment.nanoseconds)
+  }
+}

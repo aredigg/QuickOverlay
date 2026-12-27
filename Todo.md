@@ -128,7 +128,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.7** Show rotated, vertical and non-square pixel video correctly. (O4, O5)
 - ☑ ☑ ☑ **4.8** Support video with varying frame rate. (O5)
 - ☑ ☑ ☑ **4.9** Draw video and overlay together in one step. (V1)
-- ☐ ☐ ☐ **4.10** Take all values from the exact time of the shown frame. (V2)
+- ☑ ☑ ☑ **4.10** Take all values from the exact time of the shown frame. (V2)
 - ☐ ☐ ☐ **4.11** Play, pause, step, and change speed and direction. (V3)
 - ☐ ☐ ☐ **4.12** Run drawing on its own thread, apart from the interface.
 - ☐ ☐ ☐ **4.13** Show a moving speed dial on a GoPro video.
@@ -141,6 +141,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.20** Keep the tests from saving each other's projects, because macOS can then hold up the app for ten seconds.
 - ☑ ☑ ☑ **4.21** Keep an empty window open while files are being dropped on it, also if a saved project is opened meanwhile.
 - ☑ ☑ ☑ **4.22** Run the tests inside the app one after the other, because they share one app and disturbed each other.
+- ☐ ☐ ☐ **4.23** Make sure that a mistake of the Swift compiler cannot let tests pass that should fail.
 
 ## Phase 5: Fields, library and picture
 

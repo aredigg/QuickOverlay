@@ -4,12 +4,37 @@
 
 public import Foundation
 
-/// `TemporaryFolder` creates folders with test files.
+/// `TemporaryFolder` is a folder for the files of a test.
 ///
 /// ## Purpose
 ///
-/// Lets tests read real files without leaving anything behind.
-public enum TemporaryFolder {
+/// Lets tests read real files without leaving anything behind. The folder is deleted at the end of
+/// the function that has created it, also if there is an error.
+public struct TemporaryFolder: ~Copyable {
+  /// `place` is where the folder is.
+  ///
+  /// `URL`. No other test uses it.
+  public let place: URL
+
+  /// `init(with:)` creates a folder.
+  ///
+  /// - Parameter files: `[String: String]`. The content of each file by its path in the folder.
+  ///   Leave it out for an empty folder.
+  /// - Throws: `any Error`. If the files cannot be written.
+  public init(with files: [String: String] = [:]) throws {
+    place = URL.temporaryDirectory.appending(path: "QuickOverlayTests-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+    for (path, text) in files {
+      let file = place.appending(path: path)
+      try FileManager.default.createDirectory(
+        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try Data(text.utf8).write(to: file)
+    }
+  }
+
+  /// `deinit` deletes the folder with everything in it.
+  deinit { try? FileManager.default.removeItem(at: place) }
+
   /// `use(with:_:)` creates a folder, runs some work, and deletes the folder.
   ///
   /// - Parameters:
@@ -20,15 +45,7 @@ public enum TemporaryFolder {
   public static func use(
     with files: [String: String] = [:], _ work: (URL) async throws -> Void
   ) async throws {
-    let root = URL.temporaryDirectory.appending(path: "QuickOverlayTests-\(UUID().uuidString)")
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-    defer { try? FileManager.default.removeItem(at: root) }
-    for (path, text) in files {
-      let file = root.appending(path: path)
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try Data(text.utf8).write(to: file)
-    }
-    try await work(root)
+    let folder = try TemporaryFolder(with: files)
+    try await work(folder.place)
   }
 }

@@ -63,6 +63,16 @@ struct UnusedDeclarationRule: ProjectRule {
   ///
   /// `[String: Set<String>]`. The key is the protocol. Protocols are added when they are needed.
   private static let requiredNames: [String: Set<String>] = [
+    "AsyncMessage": ["Subject", "makeMessage", "name"],
+    "AVVideoCompositing": [
+      "anticipateRendering", "canConformColorOfSourceFrames", "renderContextChanged",
+      "requiredPixelBufferAttributesForRenderContext", "sourcePixelBufferAttributes",
+      "startRequest", "supportsHDRSourceFrames", "supportsWideColorSourceFrames",
+    ],
+    "AVVideoCompositionInstructionProtocol": [
+      "containsTweening", "enablePostProcessing", "passthroughTrackID", "requiredSourceTrackIDs",
+      "timeRange",
+    ],
     "CustomStringConvertible": ["description"],
     "CustomTestStringConvertible": ["testDescription"], "Hashable": ["hash"],
     "LocalizedError": ["errorDescription", "failureReason", "recoverySuggestion"],

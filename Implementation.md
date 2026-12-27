@@ -73,7 +73,7 @@ This is the plan for QuickOverlay, a Mac app that makes telemetry and map overla
 | `@inlinable` | Generic code that other modules call for every value. Measured: up to twice as fast. |
 | `Mutex`, `Atomic` | Small shared values where an actor would be too slow |
 | `@Observable` and observation sequences | The interface follows the project without manual updates |
-| `AVPlayerVideoOutput` samples (macOS 27) | Each video frame delivered with its exact time |
+| `CVReadOnlyPixelBuffer` | Decoded video frames that several threads read at the same time, without copying them |
 | `AVAssetWritingPlanner` (macOS 27) | Exports that can continue after an interruption |
 | Metal 4 | All drawing |
 | Swift Testing | All tests except interface tests |
@@ -91,7 +91,7 @@ These experiments were run on 23 December 2026 with macOS 27.3, Xcode 27.3 and S
 | Does AVFoundation show DJI's data track? | Yes, in an Osmo Action 5 file. Drone, dashcam and phone files showed video only. | Our own reader is used for every camera |
 | Can timecode be changed without re-encoding? | Yes. Four bytes changed in a copy, and other software read the new time. | Lossless timecode repair (8.3) |
 | Can we write timecode, including drop-frame? | Yes, at 25 and 29.97 frames/s | Written in every export |
-| Does the preview get the right frame? | Yes. No wrong or missing frames in 640×360 and in 3840×2160 at 60 frames/s, also across two joined clips. Exact jumps took 7 to 29 ms. | Values can match the shown frame exactly (14) |
+| Does the preview get the right frame? | Yes. No wrong or missing frames in 640×360 and in 3840×2160 at 60 frames/s, also across two joined clips. Exact jumps took 7 to 29 ms. | Values can match the shown frame exactly. Later trials showed that this needs more than the player's own times (14). |
 | Does a second transparent video track show in an ordinary player? | **No.** Apple's player view, which Mac apps use to play video, showed only the first track. Editing programs were not tried. | "Separate" means a separate file by default (15.2) |
 | Does merging two GPS receivers help? | Yes in simulation, with the right method. A plain average did not help. | Method chosen from the result (10.3) |
 | Do the chosen Swift features work? | Yes, with strict checking and all warnings as errors | Rule 2 is realistic |
@@ -229,7 +229,13 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `VideoPicture` | Value | One picture of a video, in the memory of the decoder. The graphics processor reads it there. |
 | `VideoColors`, `ColorPrimaries` | Values | What the numbers of a video mean, and which red, green and blue it uses |
 | `TileStore` | Actor | Map tiles from memory, disk or network |
-| `PreviewPlayer` | Class on the main actor | Play, pause, jump, and the time of the shown frame |
+| `PlayableRecording` | Value | A recording in the form that Apple's player needs: all of its files in one sequence |
+| `PreviewPlayer` | Observable class on the main actor, one for each opened recording | Plays it at any speed, stops exactly at the picture that is seen, and jumps to exactly the right one |
+| `PictureReceiver` | Class, created by AVFoundation | Receives every picture that macOS has decoded, and keeps it until it is due |
+| `PictureRecognition` | Value | Finds out which picture macOS has handed over, and refuses old ones, above all after a stop |
+| `PictureQueue` | Value | The pictures that wait, each with the moment at which it is due |
+| `PlayerPictures`, `ShownPicture` | Class for any thread, value | Hand out the picture for a moment to the drawing, with its number and its exact time |
+| `PlaybackError` | Value | Why macOS cannot play a recording |
 | `ExportSession` | Actor | One export from start to finish |
 | `ExportQueue` | Observable class on the main actor | Waiting, running and finished exports |
 
@@ -760,11 +766,11 @@ A map request shows the map server roughly where the video was recorded. It hold
 ## 14. Preview and playback
 
 1. The screen asks for a new picture.
-2. `AVPlayerVideoOutput` delivers the video frame for that moment, with its exact time.
-3. Every item is asked what it wants drawn at that exact time.
+2. The app takes the video frame that is due at that moment from its own queue. It knows which one of the recording it is.
+3. Every item is asked what it wants drawn at the exact time of this frame.
 4. Metal draws video and overlay together in one step.
 
-Video and overlay can therefore never be out of step, and the "current values" field shows the values of the frame that is visible. The experiment in section 3 confirmed step 2. The rest is confirmed in phase 4.
+Video and overlay can therefore never be out of step, and the "current values" field shows the values of the frame that is visible.
 
 - Play, pause, one frame at a time, faster and slower, in both directions, and a loop between two points.
 - Full screen, and a second window for another display.
@@ -772,16 +778,70 @@ Video and overlay can therefore never be out of step, and the "current values" f
 - When paused, a new picture is drawn only when something changes.
 - Drawing runs on its own thread, so a busy interface does not disturb playback.
 
-**What Apple's player needs from us.** Tried on macOS 27.3 with numbered pictures:
+### 14.1 How a value finds its picture
 
-- By itself, the player states wrong times above 72 pictures in a second, and when it plays backwards. With a video composition that follows the times of the track, every picture comes with its exact time. When it plays backwards, the stated time is the end of the picture that is shown.
-- The composition must pass the pictures on untouched, and it must have the size of the *stored* pictures. Otherwise macOS stretches every picture before we get it.
-- macOS also stretches them if the file states edges or the shape of a pixel, and even adds black bars. The player therefore gets a copy of the format without these two. We crop and stretch ourselves (12.7).
-- The stored pictures of all files in a recording must have the same size. They may be turned in different ways.
-- Every file must begin with a picture. If the first one comes later, the time before it has to be written as a pause. Otherwise the player sometimes shows nothing at all.
-- The composition also has a rhythm of its own, which counts after a pause. With 600 steps in a second, every picture is found. This costs nothing.
+Apple's player can tell which picture belongs to a moment, and when it appears. This is not enough. By itself, it states wrong times above 72 pictures in a second. With a video composition, the times are right, but when it plays backwards, the stated time is the *end* of the picture. After a quick change of speed or direction, nobody can tell whether a picture is from before or after it. In our trials, a picture was then taken for its neighbour in two to three of a hundred looks. And now and then, the player goes on handing out the old picture after a jump, although the new one was decoded long ago.
 
-With this, every picture of about 30 videos came with its exact time: with varying rates of up to 240 in a second, cut, with pauses, slowed down, joined, and at half, normal and double speed. Only when more than 240 pictures had to be shown in a second were some left out, which no screen can show anyway.
+**So the app keeps the pictures itself.** macOS lets an app put an object of its own between the decoder and the screen. Most apps use it for effects. Ours leaves every picture as it is, finds out which one of the recording it is, and lets it wait in a queue. As soon as the picture is due by the clock of the player, the drawing takes it from there, together with its number. The list of all pictures (7.1) has the exact time. Everything that is shown is taken from this time. Nothing is copied, because the pictures stay in the memory of the decoder. If nobody looks, those that are overtaken are dropped. In 3840×2160 at 60 pictures in a second, the app needs 10 % of one processor core for all this. A plain player that is only asked for its pictures needs 7.5 %.
+
+**Wrong pictures are noticed.** After a jump, macOS now and then hands over an old picture. But every picture knows for which moment it was decoded. Forwards, this is its start. Backwards, it is exactly the moment for which the player asks. If this does not fit, the old picture stays on the screen, and the jump is repeated.
+
+**A stop needs more care.** The player prepares pictures ahead, and after a stop they are too old. So the queue is emptied. But macOS can even hand over such a picture after it has said that the next jump is finished. This happens about once in 10,000 stops, so nobody would ever find out why a wrong picture flashed up. And a picture that was decoded backwards only knows its end, which is also the start of the next one. So an old one could be taken for its neighbour. Without our help, this happened about once in a thousand quick changes.
+
+So after every stop, the player first goes to the very first picture of the recording. Until this one has come, no picture counts. No other picture ends where it starts, and everything older has come before it. Only this order matters. It does not matter how long anything takes, or how busy the Mac is.
+
+**The screen never goes back to an older picture.** The next picture is always chosen for a moment that lies a little ahead, because drawing takes time. If a film gets slower, this moment is less far ahead. Then the picture before would come back for an instant. But every picture leaves the queue as soon as it is taken, so it cannot come back.
+
+With this, nothing was wrong and nothing got lost in 278,000 looks at five kinds of recordings: with even and varying rates, cut, with pauses, in two files, forwards and backwards, at up to four times the speed, and with 86,000 rounds of wild jumps, starts and stops. In each look, the number that is painted in the picture was read from what was really drawn. It also held when the app was stopped by force again and again, for up to 0.6 seconds.
+
+### 14.2 What Apple's player needs from us
+
+Tried on macOS 27.3 with numbered pictures:
+
+- All files of a recording are put into one sequence, at exactly the times that the rest of the app uses. The composition follows the times of the pictures. In a pause it has a rhythm of its own, with 600 steps in a second.
+- **The files may store their pictures in different ways.** Size, shape and turn do not matter. Every picture arrives as it is stored, and we turn, crop and stretch it (12.7).
+- **It only decodes pictures if there is somewhere to put them.** So the player has a video output, but nobody ever asks this one for a picture.
+- **It always needs an answer.** Two files can be a billionth of a second apart, because times are rounded. If there is nothing at that moment, our object gives the last picture back, which nobody sees. After an error, the player would stop asking.
+- If a recording begins with a pause, the first picture is shown from the start.
+- **Sound** of the same kind shares one track, because every track is work for the player. The sound of a file ends with its pictures. Otherwise it would push the sound of the next file away.
+- Each opened recording has a player and a queue of its own. So a picture of one can never be taken for one of another.
+
+The player itself makes mistakes. Each of them was seen in our trials, most of them only now and then:
+
+| What macOS 27.3 does | How often | What we do |
+|---|---|---|
+| It was played backwards, stopped and sent somewhere else. When it plays forwards again, it shows no more pictures. | 1 of 90, with six videos at once 1 of 16 | It goes forwards for an instant before the jump |
+| It was played towards the end. Then a step back near the end does nothing. | Always | Every jump after playing goes over the first picture of the recording |
+| After a jump, an old picture comes, or none. | 12 of 20 right after opening, 1 to 4 of 100 after quick stops | The jump is repeated, up to five times |
+| It was stopped within the first picture while it played backwards. Then no picture comes there any more. | 1 of 4 | A repeated jump goes over the second picture |
+| A jump to the moment where the player already is does nothing. If the picture had been refused there, it would never come. | Always | It goes a millionth of a second further |
+| After a stop, pictures that were prepared before flash up. | 1 to 2 of 10 | The queue is emptied. The picture that is seen stays until the right one comes |
+| After a jump, it goes on handing out the old picture until the video is played again. | 1 of 6,000 quick changes, if the Mac is very busy | It is never asked for a picture. Our own queue has the right one |
+| It says that a jump is finished, and only then asks for a picture from before the stop. | 1 of 10,000 | No picture counts until the first picture of the recording has come |
+| It is started before a jump has ended, and never shows anything. | 1 to 8 of 100 if the start of the video is damaged | The start waits for the jump |
+| Backwards, it asks for the next picture at a wrong time if this comes in less than 1/600 second. | Always | A jump ends 0.002 seconds after the start of a picture |
+| At the end, the last picture is left out. | Now and then | The player goes to the last picture |
+| A video has ended, and is started again somewhere else. It stops at once. | 1 of 3000 | macOS may not stop at the end. We do this |
+
+The user sees nothing of all this, because the picture before stays until the right one is there. While a video is played, one of 60,000 pictures was an old one. It is not shown, and the next one follows at once.
+
+Only when more than 240 pictures had to be shown in a second were some left out, which no screen can show anyway. Backwards, the player shows about 36 different pictures in a second at normal speed.
+
+### 14.3 How long a jump takes
+
+Measured in the finished form of the app, with a video in 3840×2160 at 60 pictures in a second, until the new picture can be drawn:
+
+| Jump | Typical | Slowest |
+|---|---|---|
+| Anywhere | 17 ms | 28 ms |
+| To the next picture | 5 ms | 16 ms |
+| To the one before | 8 ms | 29 ms |
+| Ten pictures ahead | 12 ms | 23 ms |
+| Ten pictures back | 20 ms | 36 ms |
+| To the next picture, at the same moment as the stop | 36 ms | 45 ms |
+| To the next picture, 0.15 seconds after the stop | 9 ms | 16 ms |
+
+The way over the first picture costs about 15 ms. The player takes it by itself after each stop, so the user normally does not wait for it.
 
 ---
 

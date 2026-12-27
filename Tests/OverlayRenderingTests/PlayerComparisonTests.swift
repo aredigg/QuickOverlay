@@ -85,7 +85,7 @@ import Testing
     }
     try await TemporaryFolder.use { folder in
       let place = folder.appending(path: "video.mov")
-      try await film.write(picture, to: place)
+      try await film.write([picture], to: place)
       let format = try #require(try await MovieFile(DiskFile(place)).tracks.first?.picture)
       let asset = AVURLAsset(url: place)
       let generator = AVAssetImageGenerator(asset: asset)

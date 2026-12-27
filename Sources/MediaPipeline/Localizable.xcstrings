@@ -1,0 +1,78 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "noDecoderAdvice" : {
+      "comment" : "What to do about “macOS cannot show this video.” HEVC and H.264 are the names of formats.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert the video to HEVC or H.264 with another app, and add the new file. Keep the original too, because many converters leave out the telemetry."
+          }
+        }
+      }
+    },
+    "noDecoderProblem" : {
+      "comment" : "Title of a message. The file is fine, but macOS has no part that can read the pictures in it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS cannot show this video."
+          }
+        }
+      }
+    },
+    "noDecoderReason" : {
+      "comment" : "The reason behind “macOS cannot show this video.” A decoder is the part of the system that turns a file into pictures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac has no decoder for the way in which its pictures are stored."
+          }
+        }
+      }
+    },
+    "notPlayedAdvice" : {
+      "comment" : "What to do about “macOS cannot play this video.” QuickTime Player is an app from Apple.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try the file in QuickTime Player. If that does not play it either, copy it from the camera or the memory card again."
+          }
+        }
+      }
+    },
+    "notPlayedProblem" : {
+      "comment" : "Title of a message. The video was opened, but it does not play.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS cannot play this video."
+          }
+        }
+      }
+    },
+    "notPlayedReason" : {
+      "comment" : "The reason behind “macOS cannot play this video.” The code is a number that helps to find a rare cause.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS reports the code %1$(code)@."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.1"
+}

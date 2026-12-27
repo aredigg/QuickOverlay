@@ -125,7 +125,7 @@ struct ShownSeries<Value: Sendable> {
       places = 0..<places.upperBound
     } else {
       let moment = SourceTime(nanoseconds: segment.track.lowerBound.nanoseconds)
-      readings.add(value(series, moment), at: SourceTime(nanoseconds: start.nanoseconds))
+      readings.add(value(series, moment), at: SourceTime(start))
     }
     if hasLater {
       let later = moments[places.upperBound...].prefix { time(of: $0) < next }
@@ -133,11 +133,11 @@ struct ShownSeries<Value: Sendable> {
     }
     for place in places {
       let time = time(of: moments[place])
-      readings.add(series.values[place], at: SourceTime(nanoseconds: time.nanoseconds))
+      readings.add(series.values[place], at: SourceTime(time))
     }
     if places.upperBound < moments.count {
       let moment = SourceTime(nanoseconds: segment.track.upperBound.nanoseconds)
-      let time = SourceTime(nanoseconds: end.nanoseconds).advanced(by: .nanoseconds(-1))
+      let time = SourceTime(end).advanced(by: .nanoseconds(-1))
       readings.add(value(series, moment), at: time)
     }
   }

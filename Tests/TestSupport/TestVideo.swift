@@ -31,13 +31,45 @@ public struct TestVideo {
   /// `[TestTrack]`. In the order in which they were added.
   private var tracks: [TestTrack] = []
 
-  /// `start` is the box that every file starts with.
+  /// `start` is what comes before the samples.
   ///
-  /// `[UInt8]`. It says that this is an MP4 file.
-  private static let start: [UInt8] = .box("ftyp", Array("mp41\0\0\0\0mp41".utf8))
+  /// `[UInt8]`. At least the box that every file starts with. It says that this is an MP4 file.
+  private var start: [UInt8] = .box("ftyp", Array("mp41\0\0\0\0mp41".utf8))
+
+  /// `film` holds the tracks that macOS has written.
+  ///
+  /// `[[UInt8]]`. The boxes `trak`. Their samples are in `start`.
+  private var film: [[UInt8]] = []
 
   /// `init()` creates a video without tracks.
   public init() {}
+
+  /// `init(continuing:)` creates a video with everything that is in a ``TestFilm``.
+  ///
+  /// More tracks can then be added. macOS itself cannot write telemetry.
+  ///
+  /// - Parameter film: `[UInt8]`. The whole file.
+  public init(continuing film: [UInt8]) {
+    let index = Self.boxes("moov", in: film[...]).last ?? []
+    start = Array(film[..<index.startIndex])
+    self.film = Self.boxes("trak", in: index.dropFirst(8)).map(Array.init)
+  }
+
+  /// `boxes(_:in:)` finds the boxes of one type.
+  ///
+  /// - Parameters:
+  ///   - type: `String`. The type.
+  ///   - bytes: `ArraySlice<UInt8>`. Boxes that follow each other.
+  /// - Returns: `[ArraySlice<UInt8>]`. Each one with its length and type.
+  private static func boxes(_ type: String, in bytes: ArraySlice<UInt8>) -> [ArraySlice<UInt8>] {
+    var (rest, found) = (bytes, [ArraySlice<UInt8>]())
+    while rest.count >= 8 {
+      let length = max(8, rest.prefix(4).reduce(0) { $0 << 8 | Int($1) })
+      if rest.dropFirst(4).prefix(4).elementsEqual(type.utf8) { found.append(rest.prefix(length)) }
+      rest = rest.dropFirst(length)
+    }
+    return found
+  }
 
   /// `add(_:lasting:as:)` adds a track.
   ///
@@ -49,12 +81,12 @@ public struct TestVideo {
   ///     are filled in.
   public mutating func add(_ samples: [[UInt8]], lasting duration: UInt32, as plan: TestTrack) {
     let count = UInt32(samples.count)
-    var places = [UInt32(Self.start.count + 8 + content.count)]
+    var places = [UInt32(start.count + 8 + content.count)]
     for sample in samples {
       places.append(places[places.count - 1] + UInt32(sample.count))
     }
     var track = plan
-    track.number = UInt32(tracks.count + 1)
+    track.number = UInt32(film.count + tracks.count + 1)
     track.length = count * duration
     track.tables =
       .table("stts", [1, count, duration]) + .table("stsc", [1, 1, 1, 1])
@@ -75,8 +107,8 @@ public struct TestVideo {
       "mvhd",
       [date, date, 1000, UInt32(length), 0x1_0000, 0x100_0000, 0, 0]
         + [0x1_0000, 0, 0, 0, 0x1_0000, 0, 0, 0, 0x4000_0000]
-        + [0, 0, 0, 0, 0, 0, UInt32(tracks.count + 1)])
-    return Self.start + .box("mdat", content)
-      + .box("moov", header, tracks.flatMap(\.box), details)
+        + [0, 0, 0, 0, 0, 0, UInt32(film.count + tracks.count + 1)])
+    return start + .box("mdat", content)
+      + .box("moov", header, film.flatMap(\.self), tracks.flatMap(\.box), details)
   }
 }

@@ -13,6 +13,18 @@ public import MovieContainer
 /// Holds on to the memory of the decoder for as long as the picture is needed. What cannot be drawn
 /// is refused here, so the drawing engine does not have to expect it.
 public struct VideoPicture: Sendable {
+  /// `formats` are the ways of storing pictures that a decoder should choose from.
+  ///
+  /// `[CVPixelFormatType]`. Together, they have a place for every number of a video, so nothing is
+  /// lost. Those with 8 bits are packed. A decoder makes them faster, and they are smaller. The
+  /// graphics processor cannot read packed ones with 10 bits.
+  public static let formats = [
+    kCVPixelFormatType_Lossless_420YpCbCr8BiPlanarFullRange,
+    kCVPixelFormatType_Lossless_420YpCbCr8BiPlanarVideoRange,
+    kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+    kCVPixelFormatType_420YpCbCr10BiPlanarFullRange,
+  ].map(CVPixelFormatType.init(rawValue:))
+
   /// `buffer` is the memory of the decoder.
   ///
   /// `CVReadOnlyPixelBuffer`. The decoder uses it again as soon as nobody holds it.

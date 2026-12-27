@@ -70,21 +70,34 @@ public struct TestRecording {
       lasting: pictures.timescale / UInt32(Self.pictureRate), as: pictures)
     let mark = camera.map { [UInt8](repeating: $0, count: 16) }
     var details: [UInt8] = mark.map { .box("CAME", $0) } ?? []
-    if let sensors {
+    if sensors != nil {
       details += .box(
         "GPMF",
         .gpmf("DEVC", holding: .gpmf("DVNM", "Global Settings"), .gpmf("MINF", model)))
-      var telemetry = TestTrack()
-      telemetry.edits = edits(for: parts, timescale: telemetry.timescale)
-      video.add(
-        seconds.map { second in
-          .gpmf(
-            "DEVC", holding: .gpmf("DVID", "L", [UInt32(1)]), .gpmf("DVNM", model),
-            ([exposures] + sensors).flatMap { $0.entry(second: second) })
-        }, lasting: telemetry.timescale, as: telemetry)
+      addTelemetry(of: seconds, showing: parts, to: &video)
     }
     video.details = .box("udta", details)
     return video.bytes
+  }
+
+  /// `addTelemetry(of:showing:to:)` writes what was measured into a video.
+  ///
+  /// - Parameters:
+  ///   - seconds: `Range<Int>`. The part of the recording that is in the video.
+  ///   - parts: `[Range<UInt32>]`. What the video shows of itself, in milliseconds from its start.
+  ///     Everything if this is empty.
+  ///   - video: `inout TestVideo`. Gets another track.
+  public func addTelemetry(
+    of seconds: Range<Int>, showing parts: [Range<UInt32>] = [], to video: inout TestVideo
+  ) {
+    var telemetry = TestTrack()
+    telemetry.edits = edits(for: parts, timescale: telemetry.timescale)
+    video.add(
+      seconds.map { second in
+        .gpmf(
+          "DEVC", holding: .gpmf("DVID", "L", [UInt32(1)]), .gpmf("DVNM", model),
+          ([exposures] + (sensors ?? [])).flatMap { $0.entry(second: second) })
+      }, lasting: telemetry.timescale, as: telemetry)
   }
 
   /// `exposures` measures how long each picture was exposed.
