@@ -318,16 +318,15 @@ import Testing
   /// - Throws: `any Error`. If this Mac cannot draw.
   @Test func picturesDoNotMix() async throws {
     let renderer = try FrameRenderer(on: try await GraphicsProcessor())
-    try await withThrowingTaskGroup(of: Void.self) { group in
-      for number in 0..<40 {
-        let size = try #require(PictureSize(width: 100 + number % 3, height: 60))
-        let list = DisplayList([box(0, 0, Double(number) * 18, 1080)])
-        group.addTask {
-          let picture = try await renderer.picture(of: list, size: size)
-          let filled = picture.pixels.count { $0 == [1, 1, 1, 1] }
-          #expect(picture.size == size && filled == number * 60)
-        }
-      }
+    @Sendable func check(_ number: Int) async throws {
+      let size = try #require(PictureSize(width: 100 + number % 3, height: 60))
+      let list = DisplayList([box(0, 0, Double(number) * 18, 1080)])
+      let picture = try await renderer.picture(of: list, size: size)
+      #expect(picture.size == size)
+      #expect(picture.pixels.count { $0 == [1, 1, 1, 1] } == number * 60)
+    }
+    try await withThrowingTaskGroup { group in
+      for number in 0..<40 { group.addTask { try await check(number) } }
       try await group.waitForAll()
     }
   }

@@ -23,19 +23,18 @@ import Testing
   /// `aProjectComesBackAsItWas()` fails if something is lost or mixed up between saving and
   /// opening.
   @Test func aProjectComesBackAsItWas() async throws {
-    try await TemporaryFolder.use(with: ["a.mp4": "", "b.mp4": ""]) { folder in
-      let bookmark = try #require(await FileBookmark(folder.appending(path: "a.mp4")))
-      let identity = MovieIdentity(size: 7, fingerprint: Data([1, 2, 3]))
-      var project = ProjectSnapshot()
-      project.clips = [("a.mp4", bookmark), ("Øvre Årdal 100%.mp4", nil)].map { name, bookmark in
-        ProjectClip(
-          MediaReference(folder.appending(path: name), bookmark: bookmark, identity: identity))
-      }
-      let place = folder.appending(path: "Trip.quickoverlay")
-      try ProjectFile(project).package().write(to: place, originalContentsURL: nil)
-      let saved = try ProjectFile(FileWrapper(url: place, options: .immediate))
-      #expect(saved.project == project)
+    let folder = try TemporaryFolder(with: ["a.mp4": "", "b.mp4": ""])
+    let bookmark = try #require(await FileBookmark(folder.place.appending(path: "a.mp4")))
+    let identity = MovieIdentity(size: 7, fingerprint: Data([1, 2, 3]))
+    var project = ProjectSnapshot()
+    project.clips = [("a.mp4", bookmark), ("Øvre Årdal 100%.mp4", nil)].map { name, bookmark in
+      ProjectClip(
+        MediaReference(folder.place.appending(path: name), bookmark: bookmark, identity: identity))
     }
+    let place = folder.place.appending(path: "Trip.quickoverlay")
+    try ProjectFile(project).package().write(to: place, originalContentsURL: nil)
+    let saved = try ProjectFile(FileWrapper(url: place, options: .immediate))
+    #expect(saved.project == project)
   }
 
   /// `earlierProjectsStayReadable()` fails if a project from an earlier version of the app cannot

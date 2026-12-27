@@ -17,7 +17,7 @@ import Testing
     let threads = WaitingThreads(count: 2)
     let isDone = DispatchSemaphore(value: 0)
     let (starts, start) = AsyncStream.makeStream(of: Void.self)
-    await withTaskGroup { group in
+    let wasInTime = await withTaskGroup { group in
       group.addTask {
         await threads.run {
           start.yield()
@@ -27,9 +27,8 @@ import Testing
       for await _ in starts.prefix(1) {}
       await threads.run {}
       await threads.run { _ = isDone.signal() }
-      for await wasInTime in group {
-        #expect(wasInTime)
-      }
+      return await group.allSatisfy(\.self)
     }
+    #expect(wasInTime)
   }
 }

@@ -120,15 +120,13 @@ import Testing
   /// `sumsCannotBecomeTooLarge()` fails if two very long parts together crash the app.
   ///
   /// With so many parts for each second, the first one alone is still a possible time.
-  @Test func sumsCannotBecomeTooLarge() {
+  @Test func sumsCannotBecomeTooLarge() throws {
     var plan = TestTrack()
     let long: [UInt32] = [0x7FFF_FFFF, .max, 0, 0, Self.normal]
     plan.edits = .table("elst", version: 1, [2] + long + long)
     let content = ByteView(.table("mvhd", [0, 0, .max, 0]) + plan.box)
-    #expect(throws: Never.self) {
-      let index = try MovieIndex(content, fileSize: 0)
-      #expect(index.tracks.isEmpty && index.problems.count == 1)
-    }
+    let index = try MovieIndex(content, fileSize: 0)
+    #expect(index.tracks.isEmpty && index.problems.count == 1)
   }
 
   /// `momentsAreShownWhenTheyShould(_:_:in:)` fails if a reading is shown too early or too late.

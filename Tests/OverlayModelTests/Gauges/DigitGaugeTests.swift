@@ -14,10 +14,11 @@ import Testing
     let typesetter = Typesetter()
     let subject = try #require(try GaugeTests.subjects().first)
     let gauge = DigitGauge(of: subject, size: [360, 170], typesetter: typesetter)
-    let ends = try ["8", "42", "60.0", "188.8"].map { text in
+    func end(of text: String) throws -> SIMD2<Double> {
       let list = gauge.list(for: GaugeReading(text: text, position: 0), with: typesetter)
       return try #require(PlacedPart.parts(of: list).first { $0.text == text }?.end)
     }
+    let ends = try ["8", "42", "60.0", "188.8"].map(end)
     #expect(ends.allSatisfy { abs($0.x - ends[0].x) < 1e-6 && $0.y == ends[0].y })
   }
 

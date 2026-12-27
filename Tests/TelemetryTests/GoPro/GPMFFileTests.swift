@@ -144,9 +144,10 @@ import Testing
     let file = MemoryFile(pieces.flatMap(\.self) + Array("DAMAGE!!".utf8))
     let content = try await GPMFFile(file)
     #expect(content.problem == .damaged(position: file.size - 8))
-    let found = try content.pieces.map { piece in
+    var found: [Int] = []
+    for piece in content.pieces {
       let part = try #require(piece.parts.first).content
-      return Int(try part.number(at: 8, as: UInt16.self))
+      found.append(Int(try part.number(at: 8, as: UInt16.self)))
     }
     #expect(found == Array(0..<28))
     #expect(file.reads.allSatisfy { $0.count < 1_300_000 })

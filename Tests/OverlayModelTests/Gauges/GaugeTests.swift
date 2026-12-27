@@ -166,11 +166,12 @@ import Testing
     for subject in try Self.subjects() {
       let gauge = style.init(
         of: subject, look: .standard, size: [400, 200], typesetter: typesetter)
-      let lists = try Self.readings.map { reading in
+      func otherParts(for reading: GaugeReading) throws -> [PlacedPart] {
         var parts = PlacedPart.parts(of: gauge.list(for: reading, with: typesetter))
         parts.remove(at: try #require(parts.lastIndex { $0.text == reading.text }))
         return parts
       }
+      let lists = try Self.readings.map(otherParts)
       let nothing = lists[0]
       #expect(!nothing.isEmpty)
       for list in lists.dropFirst() {

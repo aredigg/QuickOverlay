@@ -26,17 +26,15 @@ import Testing
   private func run(
     on files: [String: String], expecting condition: ExitTest.Condition
   ) async throws -> [String] {
-    var output: [UInt8] = []
-    try await TemporaryFolder.use(with: files) { root in
-      let result = await #expect(
-        processExitsWith: condition,
-        observing: [\.standardOutputContent, \.standardErrorContent]
-      ) { [path = root.path as String] in
-        #expect(FileManager.default.changeCurrentDirectoryPath(path))
-        await CheckCommand.main()
-      }
-      output = (result?.standardOutputContent ?? []) + (result?.standardErrorContent ?? [])
+    let root = try TemporaryFolder(with: files)
+    let result = await #expect(
+      processExitsWith: condition,
+      observing: [\.standardOutputContent, \.standardErrorContent]
+    ) { [path = root.place.path as String] in
+      guard FileManager.default.changeCurrentDirectoryPath(path) else { exit(9) }
+      await CheckCommand.main()
     }
+    let output = (result?.standardOutputContent ?? []) + (result?.standardErrorContent ?? [])
     return String(decoding: output, as: UTF8.self).split(separator: "\n").map(String.init)
   }
 

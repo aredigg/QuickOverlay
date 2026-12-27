@@ -1130,6 +1130,7 @@ Three methods are more difficult than the obvious one. They stay only as long as
 - It tests behaviour, not how the code is written inside.
 - It has one reason to fail, and its name says which.
 - No tests for simple storage, for Apple's own code, or to raise a coverage number.
+- Its checks stand directly in a function, never inside a closure. Swift 6.4.4 numbers the closures of `#expect` and `#require` wrongly there. If two closures get the same number and the same type, both run the code of the first one, without any message. So a test can pass although it should fail. This was found in phase 4, when a test failed although the app was right. `ProjectChecks` now refuses it. 196 checks in older tests were moved out of their closures, and none of them had hidden a fault.
 
 ### 20.3 Test data
 

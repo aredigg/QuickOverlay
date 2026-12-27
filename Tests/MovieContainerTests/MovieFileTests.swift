@@ -207,12 +207,13 @@ import Testing
   /// `cancellingIsNotAFault()` fails if opening goes on after the user has cancelled it, or if it
   /// is shown as a fault.
   @Test func cancellingIsNotAFault() async {
+    @Sendable func open() async {
+      let file = MemoryFile(Self.type + .box("moov"))
+      await #expect(throws: MovieError.unreadable(.cancelled)) { try await MovieFile(file) }
+    }
     await withTaskGroup(of: Void.self) { group in
       group.cancelAll()
-      group.addTask {
-        let file = MemoryFile(Self.type + .box("moov"))
-        await #expect(throws: MovieError.unreadable(.cancelled)) { try await MovieFile(file) }
-      }
+      group.addTask { await open() }
     }
     #expect(MovieError.unreadable(.cancelled).explanation == nil)
   }

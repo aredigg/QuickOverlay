@@ -140,6 +140,8 @@ import Testing
 }
 ```
 
+`#expect` and `#require` never stand inside a closure. Swift 6.4 can then run the wrong code without a message, and a test passes although it should fail. Check the value after the closure instead, or call a function that stands inside the test.
+
 | Part | Rule |
 |---|---|
 | First sentence | Starts with the name of the item, then says what it is or does |

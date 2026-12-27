@@ -83,30 +83,29 @@ import Testing
     } tints: { x, y in
       [0.16 * Double(x) / 160 - 0.08, 0.16 * Double(y) / 96 - 0.08]
     }
-    try await TemporaryFolder.use { folder in
-      let place = folder.appending(path: "video.mov")
-      try await film.write([picture], to: place)
-      let format = try #require(try await MovieFile(DiskFile(place)).tracks.first?.picture)
-      let asset = AVURLAsset(url: place)
-      let generator = AVAssetImageGenerator(asset: asset)
-      generator.appliesPreferredTrackTransform = true
-      let image = try await generator.image(at: .zero).image
-      #expect(format.width == image.width && format.height == image.height)
+    let folder = try TemporaryFolder()
+    let place = folder.place.appending(path: "video.mov")
+    try await film.write([picture], to: place)
+    let format = try #require(try await MovieFile(DiskFile(place)).tracks.first?.picture)
+    let asset = AVURLAsset(url: place)
+    let generator = AVAssetImageGenerator(asset: asset)
+    generator.appliesPreferredTrackTransform = true
+    let image = try await generator.image(at: .zero).image
+    #expect(format.width == image.width && format.height == image.height)
 
-      let size = try #require(PictureSize(width: format.width, height: format.height))
-      let renderer = try FrameRenderer(on: try await GraphicsProcessor())
-      let drawn = try await renderer.picture(
-        of: DisplayList(), over: try VideoPicture(decoded(asset), framing: format.framing),
-        size: size)
-      let apple = try AppleLight(of: image)
-      var worst: Float = 0
-      for y in 0..<size.height {
-        for x in 0..<size.width {
-          let found = SIMD4<Float>(drawn.pixel(x: x, y: y))
-          worst = max(worst, abs(found - apple.pixel(x: x, y: y)).max())
-        }
+    let size = try #require(PictureSize(width: format.width, height: format.height))
+    let renderer = try FrameRenderer(on: try await GraphicsProcessor())
+    let drawn = try await renderer.picture(
+      of: DisplayList(), over: try VideoPicture(decoded(asset), framing: format.framing),
+      size: size)
+    let apple = try AppleLight(of: image)
+    var worst: Float = 0
+    for y in 0..<size.height {
+      for x in 0..<size.width {
+        let found = SIMD4<Float>(drawn.pixel(x: x, y: y))
+        worst = max(worst, abs(found - apple.pixel(x: x, y: y)).max())
       }
-      #expect(worst < 0.02)
     }
+    #expect(worst < 0.02)
   }
 }

@@ -85,13 +85,13 @@ import Testing
     let project = try await projects.make(with: ["a.mp4", "b.mp4"])
     let place = try await projects.save(project)
     for _ in 0..<10 {
-      var isSaved = false
+      var isSaved: Bool?
       project.save(to: place, ofType: TestProjects.kind, for: .saveOperation) { error in
-        #expect(error == nil)
-        isSaved = true
+        isSaved = error == nil
       }
       project.workspace.project.change("Reverse") { $0.clips.reverse() }
-      while !isSaved { await Task.yield() }
+      while isSaved == nil { await Task.yield() }
+      #expect(isSaved == true)
     }
     try await project.autosave(withImplicitCancellability: false)
     #expect(try projects.saved(at: place) == project.workspace.project.snapshot)
@@ -114,20 +114,18 @@ import Testing
     let start = clock.now
     var last = start
     var free = Duration.zero
-    var isSaved = false
+    var isSaved: Bool?
     project.save(
       to: projects.folder.appending(path: "Trip.quickoverlay"), ofType: TestProjects.kind,
       for: .saveToOperation
-    ) { error in
-      #expect(error == nil)
-      isSaved = true
-    }
-    while !isSaved {
+    ) { error in isSaved = error == nil }
+    while isSaved == nil {
       await Task.yield()
       let now = clock.now
       if now - last < .milliseconds(10) { free += now - last }
       last = now
     }
+    #expect(isSaved == true)
     #expect(free * 2 > last - start, "The window was free for \(free) of \(last - start).")
   }
 

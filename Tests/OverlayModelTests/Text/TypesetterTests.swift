@@ -183,9 +183,10 @@ import Testing
   /// - Throws: `any Error`. If a word is missing.
   @Test func knownWordsAreReused() throws {
     let typesetter = Typesetter()
-    let words = try ["47 किमी", "118 किमी"].map { text in
-      try #require(typesetter.line(text, style: TextStyle(size: 33.3)).letters.last)
+    let words = ["47 किमी", "118 किमी"].compactMap { text in
+      typesetter.line(text, style: TextStyle(size: 33.3)).letters.last
     }
+    try #require(words.count == 2)
     #expect(words[0].outline === words[1].outline)
     #expect(words[0].position != words[1].position)
   }

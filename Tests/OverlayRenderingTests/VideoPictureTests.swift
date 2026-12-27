@@ -379,16 +379,17 @@ import simd
     let size = try #require(PictureSize(width: 320, height: 180))
     var footage = TestFootage()
     (footage.storage, footage.curve) = (.full, .linear)
-    try await withThrowingTaskGroup(of: Void.self) { group in
+    @Sendable func check(_ video: VideoPicture, _ expected: Double) async throws {
+      let picture = try await renderer.picture(of: DisplayList(), over: video, size: size)
+      #expect(picture.pixels.allSatisfy { abs(Double($0.y) - expected) < 0.001 })
+    }
+    try await withThrowingTaskGroup { group in
       for number in 0..<60 {
         let brightness = Double(number) / 60
         let video = try VideoPicture(
           footage.picture(width: 320, height: 180) { _, _ in brightness }, framing: .whole)
-        group.addTask { [footage] in
-          let picture = try await renderer.picture(of: DisplayList(), over: video, size: size)
-          let expected = footage.rounded(brightness: brightness)
-          #expect(picture.pixels.allSatisfy { abs(Double($0.y) - expected) < 0.001 })
-        }
+        let expected = footage.rounded(brightness: brightness)
+        group.addTask { try await check(video, expected) }
       }
       try await group.waitForAll()
     }

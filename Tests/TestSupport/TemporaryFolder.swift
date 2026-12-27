@@ -34,18 +34,4 @@ public struct TemporaryFolder: ~Copyable {
 
   /// `deinit` deletes the folder with everything in it.
   deinit { try? FileManager.default.removeItem(at: place) }
-
-  /// `use(with:_:)` creates a folder, runs some work, and deletes the folder.
-  ///
-  /// - Parameters:
-  ///   - files: `[String: String]`. The content of each file by its path in the folder. Leave it
-  ///     out for an empty folder.
-  ///   - work: `(URL) async throws -> Void`. Receives the folder.
-  /// - Throws: Errors from the work, and errors from Foundation if the files cannot be written.
-  public static func use(
-    with files: [String: String] = [:], _ work: (URL) async throws -> Void
-  ) async throws {
-    let folder = try TemporaryFolder(with: files)
-    try await work(folder.place)
-  }
 }

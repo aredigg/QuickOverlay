@@ -40,19 +40,18 @@ import UniformTypeIdentifiers
       "Clip 9.mov", "clip 10.mov", "notes.txt", "video", "Ride.quickoverlay/d.mp4",
       "Viewer.app/Contents/e.mp4", "Folder.mp4/notes.txt",
     ]
-    try await TemporaryFolder.use(with: Dictionary(files.map { ($0, "") }) { $1 }) { root in
-      try FileManager.default.createSymbolicLink(
-        at: root.appending(path: "Link.mov"),
-        withDestinationURL: root.appending(path: "Clip 9.mov"))
-      let findings = await search.files(in: [root])
-      #expect(findings.problems.isEmpty)
-      let found = try paths(findings.files, in: root)
-      #expect(
-        found == [
-          "Clip 9.mov", "clip 10.mov", "Trip 2/Extra/c.m4v", "Trip 2/GX010001.MP4",
-          "Trip 2/GX010002.MP4", "Trip 10/a.mp4",
-        ])
-    }
+    let root = try TemporaryFolder(with: Dictionary(files.map { ($0, "") }) { $1 })
+    try FileManager.default.createSymbolicLink(
+      at: root.place.appending(path: "Link.mov"),
+      withDestinationURL: root.place.appending(path: "Clip 9.mov"))
+    let findings = await search.files(in: [root.place])
+    #expect(findings.problems.isEmpty)
+    let found = try paths(findings.files, in: root.place)
+    #expect(
+      found == [
+        "Clip 9.mov", "clip 10.mov", "Trip 2/Extra/c.m4v", "Trip 2/GX010001.MP4",
+        "Trip 2/GX010002.MP4", "Trip 10/a.mp4",
+      ])
   }
 
   /// `chosenFilesAreNeverLeftOut()` fails if the app ignores a file that the user has pointed to,
@@ -62,96 +61,90 @@ import UniformTypeIdentifiers
   /// nothing is taken out of it.
   @Test func chosenFilesAreNeverLeftOut() async throws {
     let files = ["b.LRV": "", "a.txt": "", "Folder/x.txt": "", "Viewer.app/Contents/e.mp4": ""]
-    try await TemporaryFolder.use(with: files) { root in
-      let places = ["b.LRV", "missing.mp4", "a.txt", "Folder", "Viewer.app"]
-        .map { root.appending(path: $0) }
-      let web = try #require(URL(string: "https://example.com/video.mp4"))
-      let findings = await search.files(in: places + [web])
-      #expect(findings.problems.isEmpty)
-      #expect(
-        Set(findings.files.map(\.lastPathComponent)) == [
-          "Viewer.app", "a.txt", "b.LRV", "missing.mp4", "video.mp4",
-        ])
-      #expect(findings.files.contains(web))
-    }
+    let root = try TemporaryFolder(with: files)
+    let places = ["b.LRV", "missing.mp4", "a.txt", "Folder", "Viewer.app"]
+      .map { root.place.appending(path: $0) }
+    let web = try #require(URL(string: "https://example.com/video.mp4"))
+    let findings = await search.files(in: places + [web])
+    #expect(findings.problems.isEmpty)
+    #expect(
+      Set(findings.files.map(\.lastPathComponent)) == [
+        "Viewer.app", "a.txt", "b.LRV", "missing.mp4", "video.mp4",
+      ])
+    #expect(findings.files.contains(web))
   }
 
   /// `everythingIsFoundOnce()` fails if a video appears twice, because the user has chosen it
   /// together with its folder, by another way, or with other capital letters.
   @Test func everythingIsFoundOnce() async throws {
     let files = ["Card/a.mp4": "", "Card/Inside/b.mp4": "", "c.mp4": ""]
-    try await TemporaryFolder.use(with: files) { root in
-      let card = root.appending(path: "Card")
-      let link = root.appending(path: "Link")
-      try FileManager.default.createSymbolicLink(at: link, withDestinationURL: card)
-      let places = [
-        card.appending(path: "Inside/b.mp4"), card.appending(path: "a.mp4"), card,
-        card.appending(path: "Inside"), link, link.appending(path: "a.mp4"),
-        root.appending(path: "card/A.MP4"), root.appending(path: "Card/../c.mp4"),
-        root.appending(path: "c.mp4"),
-      ]
-      let findings = await search.files(in: places)
-      #expect(
-        try paths(findings.files, in: root) == ["c.mp4", "Card/a.mp4", "Card/Inside/b.mp4"])
-    }
+    let root = try TemporaryFolder(with: files)
+    let card = root.place.appending(path: "Card")
+    let link = root.place.appending(path: "Link")
+    try FileManager.default.createSymbolicLink(at: link, withDestinationURL: card)
+    let places = [
+      card.appending(path: "Inside/b.mp4"), card.appending(path: "a.mp4"), card,
+      card.appending(path: "Inside"), link, link.appending(path: "a.mp4"),
+      root.place.appending(path: "card/A.MP4"), root.place.appending(path: "Card/../c.mp4"),
+      root.place.appending(path: "c.mp4"),
+    ]
+    let findings = await search.files(in: places)
+    #expect(
+      try paths(findings.files, in: root.place) == ["c.mp4", "Card/a.mp4", "Card/Inside/b.mp4"])
   }
 
   /// `chosenOrderDoesNotMatter()` fails if the same videos end up in another order when the user
   /// selects them in another way.
   @Test func chosenOrderDoesNotMatter() async throws {
     let names = ["GX010002.MP4", "GX010010.MP4", "GX010009.MP4", "Trip/GX010001.MP4"]
-    try await TemporaryFolder.use(with: Dictionary(names.map { ($0, "") }) { $1 }) { root in
-      let places = names.map { root.appending(path: $0) }
-      let first = await search.files(in: places).files
-      let second = await search.files(in: places.reversed()).files
-      #expect(first == second)
-      let found = try paths(first, in: root)
-      #expect(found == names.sorted(using: .localizedStandard))
-    }
+    let root = try TemporaryFolder(with: Dictionary(names.map { ($0, "") }) { $1 })
+    let places = names.map { root.place.appending(path: $0) }
+    let first = await search.files(in: places).files
+    let second = await search.files(in: places.reversed()).files
+    #expect(first == second)
+    let found = try paths(first, in: root.place)
+    #expect(found == names.sorted(using: .localizedStandard))
   }
 
   /// `videosCanBeFoundByTheirSize()` fails if the app must open every video on a disk to find one
   /// that has another name now, or if a file is ignored that the user has pointed to.
   @Test func videosCanBeFoundByTheirSize() async throws {
     let files = ["a.mp4": "1", "b.mp4": "12", "Trip/c.mp4": "123", "Trip/d.txt": "12", "e.mp4": ""]
-    try await TemporaryFolder.use(with: files) { root in
-      let findings = await search.files(in: [root], ofSizes: [2, 3])
-      let found = try paths(findings.files, in: root)
-      #expect(found == ["b.mp4", "Trip/c.mp4"] && findings.chosen.isEmpty)
-      let places = ["a.mp4", "Trip"].map { root.appending(path: $0) }
-      let mixed = await search.files(in: places, ofSizes: [3])
-      #expect(try paths(mixed.files, in: root) == ["a.mp4", "Trip/c.mp4"])
-      #expect(try paths(Array(mixed.chosen), in: root) == ["a.mp4"])
-    }
+    let root = try TemporaryFolder(with: files)
+    let findings = await search.files(in: [root.place], ofSizes: [2, 3])
+    let found = try paths(findings.files, in: root.place)
+    #expect(found == ["b.mp4", "Trip/c.mp4"] && findings.chosen.isEmpty)
+    let places = ["a.mp4", "Trip"].map { root.place.appending(path: $0) }
+    let mixed = await search.files(in: places, ofSizes: [3])
+    #expect(try paths(mixed.files, in: root.place) == ["a.mp4", "Trip/c.mp4"])
+    #expect(try paths(Array(mixed.chosen), in: root.place) == ["a.mp4"])
   }
 
   /// `closedFoldersAreReported()` fails if a folder that cannot be read hides the others, or if
   /// nobody learns about it.
   @Test func closedFoldersAreReported() async throws {
     let files = ["Card/Closed/a.mp4": "", "Card/b.mp4": ""]
-    try await TemporaryFolder.use(with: files) { root in
-      let closed = root.appending(path: "Card/Closed").path(percentEncoded: false)
-      try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: closed)
-      defer {
-        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed)
-      }
-      let findings = await search.files(in: [root])
-      #expect(try paths(findings.files, in: root) == ["Card/b.mp4"])
-      #expect(try paths(Array(findings.problems.keys), in: root) == ["Card/Closed"])
-      #expect(Array(findings.problems.values) == [.forbidden])
+    let root = try TemporaryFolder(with: files)
+    let closed = root.place.appending(path: "Card/Closed").path(percentEncoded: false)
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: closed)
+    defer {
+      try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed)
     }
+    let findings = await search.files(in: [root.place])
+    #expect(try paths(findings.files, in: root.place) == ["Card/b.mp4"])
+    #expect(try paths(Array(findings.problems.keys), in: root.place) == ["Card/Closed"])
+    #expect(Array(findings.problems.values) == [.forbidden])
   }
 
   /// `aCancelledSearchEnds()` fails if the app goes on reading a whole disk after the user has
   /// closed the window.
   @Test func aCancelledSearchEnds() async throws {
     let files = Dictionary(uniqueKeysWithValues: (0..<50).map { ("\($0)/a.mp4", "") })
-    try await TemporaryFolder.use(with: files) { root in
-      let task = Task {
-        unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
-        return await search.files(in: [root]).files.count
-      }
-      #expect(await task.value == 0)
+    let root = try TemporaryFolder(with: files)
+    let task = Task { [place = root.place] in
+      unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+      return await search.files(in: [place]).files.count
     }
+    #expect(await task.value == 0)
   }
 }

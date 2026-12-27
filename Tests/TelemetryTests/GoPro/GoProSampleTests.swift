@@ -67,12 +67,15 @@ import Testing
     /// - Throws: `any Error`. If the file is missing.
     func values() throws -> [Row] {
       let text = String(decoding: try Self.data("GoProValues", "txt"), as: UTF8.self)
-      return try text.split(separator: "\n").compactMap { line -> Row? in
+      var rows: [Row] = []
+      for line in text.split(separator: "\n") {
         let words = line.split(separator: " ").map(String.init)
-        guard words[0] == rawValue else { return nil }
+        guard words[0] == rawValue else { continue }
         let column = try #require(Int(words[2]))
-        return Row(key: words[1], column: column, numbers: words[4...].compactMap(Double.init))
+        rows.append(
+          Row(key: words[1], column: column, numbers: words[4...].compactMap(Double.init)))
       }
+      return rows
     }
 
     /// `data(_:_:)` loads a file.

@@ -21,16 +21,15 @@ import Testing
       ".build/C.swift": "let c = 1", ".hidden.swift": "let d = 1",
       "DerivedData/E.swift": "let e = 1",
     ]
-    try await TemporaryFolder.use(with: files) { root in
-      let project = try await ProjectReader(root: root).read()
-      #expect(
-        project.files.map { "\($0.path): \($0.text)" } == [
-          "App.xcodeproj/project.pbxproj: { }", "App/Info.plist: <plist>",
-          "Package.swift: let a = 1",
-          "Sources/A/C.xcstrings: {}", "Sources/A/Inner/B.swift: let b = 1", "Todo.md: # Todo",
-          "Vendor/lib.a: ",
-        ])
-    }
+    let root = try TemporaryFolder(with: files)
+    let project = try await ProjectReader(root: root.place).read()
+    #expect(
+      project.files.map { "\($0.path): \($0.text)" } == [
+        "App.xcodeproj/project.pbxproj: { }", "App/Info.plist: <plist>",
+        "Package.swift: let a = 1",
+        "Sources/A/C.xcstrings: {}", "Sources/A/Inner/B.swift: let b = 1", "Todo.md: # Todo",
+        "Vendor/lib.a: ",
+      ])
   }
 
   /// `unreadableFilesAreReported(_:)` fails if a file or a folder can be skipped in silence.
@@ -40,18 +39,16 @@ import Testing
   @Test(arguments: ["Sources/A.swift", "Sources"])
   func unreadableFilesAreReported(_ path: String) async throws {
     let files = ["Package.swift": "", "Sources/A.swift": ""]
-    try await TemporaryFolder.use(with: files) { root in
-      let locked = root.appending(path: path).path
-      try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
-      await #expect(throws: CocoaError.self) { try await ProjectReader(root: root).read() }
-      try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked)
-    }
+    let root = try TemporaryFolder(with: files)
+    let locked = root.place.appending(path: path).path
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
+    await #expect(throws: CocoaError.self) { try await ProjectReader(root: root.place).read() }
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked)
   }
 
   /// `aFolderWithoutAPackageIsRefused()` fails if the wrong folder is reported as free of faults.
   @Test func aFolderWithoutAPackageIsRefused() async throws {
-    try await TemporaryFolder.use(with: ["Todo.md": ""]) { root in
-      await #expect(throws: CocoaError.self) { try await ProjectReader(root: root).read() }
-    }
+    let root = try TemporaryFolder(with: ["Todo.md": ""])
+    await #expect(throws: CocoaError.self) { try await ProjectReader(root: root.place).read() }
   }
 }

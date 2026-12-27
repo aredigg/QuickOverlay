@@ -41,7 +41,8 @@ import Testing
   /// - Throws: An error if a place is refused.
   @Test func placesBetweenPointsLieOnTheShortestWay() throws {
     var generator = SeededGenerator(seed: 4)
-    let errors = try (0..<2000).map { _ in
+    var errors: [Double] = []
+    for _ in 0..<2000 {
       let latitude = Double.random(in: -89.9...89.9, using: &generator)
       let longitude = Double.random(in: -180...180, using: &generator)
       let start = try #require(Coordinate(latitude: latitude, longitude: longitude))
@@ -52,9 +53,8 @@ import Testing
       let fraction = Double.random(in: 0...1, using: &generator)
       let place = start.value(towards: end, at: fraction)
       let whole = Geodesic(from: start, to: end).distance
-      return max(
-        abs(Geodesic(from: start, to: place).distance - whole * fraction),
-        abs(Geodesic(from: place, to: end).distance - whole * (1 - fraction)))
+      errors.append(abs(Geodesic(from: start, to: place).distance - whole * fraction))
+      errors.append(abs(Geodesic(from: place, to: end).distance - whole * (1 - fraction)))
     }
     #expect(errors.allSatisfy { $0 < 0.0001 })
   }

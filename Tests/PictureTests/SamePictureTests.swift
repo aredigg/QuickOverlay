@@ -81,15 +81,16 @@ import Testing
     let renderer = try FrameRenderer(on: processor)
     let typesetter = Typesetter()
     var generator = SeededGenerator(seed: 314)
+    @Sendable func check(_ task: Task, _ list: DisplayList) async throws {
+      let picture = try await renderer.picture(
+        of: list, size: task.alone.size, encoding: task.alone.encoding)
+      let isSame = picture == task.alone
+      #expect(isSame, "moment \(task.moment) in \(task.alone.size)")
+    }
     try await withThrowingTaskGroup { group in
       for task in (tasks + tasks).shuffled(using: &generator) {
         let list = try overlay(at: task.moment, photo: photo, with: typesetter)
-        group.addTask {
-          let picture = try await renderer.picture(
-            of: list, size: task.alone.size, encoding: task.alone.encoding)
-          let isSame = picture == task.alone
-          #expect(isSame, "moment \(task.moment) in \(task.alone.size)")
-        }
+        group.addTask { try await check(task, list) }
       }
       try await group.waitForAll()
     }

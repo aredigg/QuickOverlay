@@ -14,13 +14,12 @@ extension SpeedTests {
     /// `videosOpenQuickly()` fails if a person must wait for a video of ten minutes, or if some of
     /// its telemetry is missing.
     @Test func videosOpenQuickly() async throws {
-      try await TemporaryFolder.use { folder in
-        let place = folder.appending(path: "ten.mp4")
-        try Data(TenMinuteVideo.bytes).write(to: place)
-        let goal = SpeedGoal(name: "Opening a video of ten minutes", limit: .milliseconds(100))
-        let readings = await goal.check(pieces: 1) { await readings(at: place) }
-        #expect(readings == TenMinuteVideo.readings)
-      }
+      let folder = try TemporaryFolder()
+      let place = folder.place.appending(path: "ten.mp4")
+      try Data(TenMinuteVideo.bytes).write(to: place)
+      let goal = SpeedGoal(name: "Opening a video of ten minutes", limit: .milliseconds(100))
+      let readings = await goal.check(pieces: 1) { await readings(at: place) }
+      #expect(readings == TenMinuteVideo.readings)
     }
 
     /// `readings(at:)` opens a video, and reads all measurements.

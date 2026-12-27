@@ -24,14 +24,12 @@ import Testing
   /// - Throws: `any Error`. If the video cannot be written.
   @Test(arguments: ["video.mov", "video.mp4"], [0, 2])
   func brokenVideosAreHarmless(name: String, fragments: Int) async throws {
-    var bytes: [UInt8] = []
-    try await TemporaryFolder.use { folder in
-      let place = folder.appending(path: name)
-      try await SystemVideo.write(
-        to: place, fragments: fragments, details: [.quickTimeMetadataModel: "HERO9 Black"],
-        turn: CGAffineTransform(rotationAngle: .pi / 2))
-      bytes = [UInt8](try Data(contentsOf: place))
-    }
+    let folder = try TemporaryFolder()
+    let place = folder.place.appending(path: name)
+    try await SystemVideo.write(
+      to: place, fragments: fragments, details: [.quickTimeMetadataModel: "HERO9 Black"],
+      turn: CGAffineTransform(rotationAngle: .pi / 2))
+    let bytes = [UInt8](try Data(contentsOf: place))
     let parts = try await MovieFile(MemoryFile(bytes)).outerBoxes
       .filter { ["moov", "moof"].contains($0.type) }.map(\.content)
     var generator = SeededGenerator(seed: UInt64(fragments))

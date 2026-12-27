@@ -15,13 +15,12 @@ import Testing
   /// `theOldBookmarkIsBetterThanNone()` fails if a video that was moved cannot be found the next
   /// time, only because macOS could not make another bookmark.
   @Test func theOldBookmarkIsBetterThanNone() async throws {
-    try await TemporaryFolder.use(with: ["a.mp4": ""]) { folder in
-      let place = folder.appending(path: "a.mp4")
-      let bookmark = try #require(await FileBookmark(place))
-      let identity = MovieIdentity(size: 1, fingerprint: Data())
-      let file = MediaReference(place, bookmark: bookmark, identity: identity)
-      let moved = file.moved(to: folder.appending(path: "b.mp4"), bookmark: nil)
-      #expect(moved.bookmark == bookmark && moved.place != place)
-    }
+    let folder = try TemporaryFolder(with: ["a.mp4": ""])
+    let place = folder.place.appending(path: "a.mp4")
+    let bookmark = try #require(await FileBookmark(place))
+    let identity = MovieIdentity(size: 1, fingerprint: Data())
+    let file = MediaReference(place, bookmark: bookmark, identity: identity)
+    let moved = file.moved(to: folder.place.appending(path: "b.mp4"), bookmark: nil)
+    #expect(moved.bookmark == bookmark && moved.place != place)
   }
 }

@@ -69,7 +69,8 @@ import Testing
       #selector(ProjectDocument.moveVideosUp(_:)), #selector(ProjectDocument.moveVideosDown(_:)),
       #selector(ProjectDocument.joinVideos(_:)), #selector(ProjectDocument.splitVideos(_:)),
     ]
-    let items = try actions.map { action in try #require(commands?.first { $0.action == action }) }
+    let items = actions.compactMap { action in commands?.first { $0.action == action } }
+    try #require(items.count == actions.count)
     #expect(items.map(project.validateUserInterfaceItem) == [false, false, false, false])
     try await select([0, 1], in: project)
     #expect(items.map(project.validateUserInterfaceItem) == [false, true, true, false])

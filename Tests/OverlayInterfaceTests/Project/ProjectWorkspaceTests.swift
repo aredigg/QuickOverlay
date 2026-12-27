@@ -19,32 +19,31 @@ import Testing
   /// The panel is closed before it tells what was chosen. While it is open, the keys of the menu
   /// bar still work, and must not change what it is for.
   @Test func thePanelServesTwoPurposes() async throws {
-    try await TemporaryFolder.use { folder in
-      let places = ["a.mp4", "b.mp4"].map { folder.appending(path: $0) }
-      for (place, width) in zip(places, [UInt16(1920), 1280]) {
-        var video = TestVideo()
-        video.add([[1]], lasting: 1000, as: .pictures(width: width, height: 720))
-        try Data(video.bytes).write(to: place)
-      }
-      let missing = MediaReference(
-        folder.appending(path: "c.mp4"), bookmark: nil,
-        identity: MovieIdentity(size: 1, fingerprint: Data()))
-      let project = OverlayProject()
-      project.change("Add") { $0.clips = [ProjectClip(missing)] }
-      let workspace = ProjectWorkspace(project)
-      workspace.chooseVideos(for: missing)
-      workspace.chooseVideos()
-      #expect(workspace.isChoosingVideos)
-      workspace.isChoosingVideos = false
-      workspace.use([places[0]])
-      await finish(workspace)
-      #expect(project.snapshot.clips.map(\.name) == ["a"])
-      workspace.chooseVideos()
-      workspace.isChoosingVideos = false
-      workspace.use([places[1]])
-      await finish(workspace)
-      #expect(project.snapshot.clips.map(\.name) == ["a", "b"])
+    let folder = try TemporaryFolder()
+    let places = ["a.mp4", "b.mp4"].map { folder.place.appending(path: $0) }
+    for (place, width) in zip(places, [UInt16(1920), 1280]) {
+      var video = TestVideo()
+      video.add([[1]], lasting: 1000, as: .pictures(width: width, height: 720))
+      try Data(video.bytes).write(to: place)
     }
+    let missing = MediaReference(
+      folder.place.appending(path: "c.mp4"), bookmark: nil,
+      identity: MovieIdentity(size: 1, fingerprint: Data()))
+    let project = OverlayProject()
+    project.change("Add") { $0.clips = [ProjectClip(missing)] }
+    let workspace = ProjectWorkspace(project)
+    workspace.chooseVideos(for: missing)
+    workspace.chooseVideos()
+    #expect(workspace.isChoosingVideos)
+    workspace.isChoosingVideos = false
+    workspace.use([places[0]])
+    await finish(workspace)
+    #expect(project.snapshot.clips.map(\.name) == ["a"])
+    workspace.chooseVideos()
+    workspace.isChoosingVideos = false
+    workspace.use([places[1]])
+    await finish(workspace)
+    #expect(project.snapshot.clips.map(\.name) == ["a", "b"])
   }
 
   /// `finish(_:)` waits until nothing is being opened any more.

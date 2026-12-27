@@ -22,6 +22,7 @@ All rules for code apply to Swift and to Metal. The program writes one line for 
 | ``SystemAccessRule`` | Code that reaches files, the internet or the time without the protocols that tests can replace |
 | ``ErrorRule`` | Errors without a message for the user, and public functions that do not say which errors they have |
 | ``TranslationRule`` | Texts for the user that are written in the code, and texts in a catalog that translators would not understand or that nothing uses |
+| ``TestMacroRule`` | Checks of a test inside a closure, where Swift 6.4 can run the wrong code |
 | ``UnusedDeclarationRule`` | Declarations that nothing uses, or that only tests use |
 | ``WorkListRule`` | Marks in `Todo.md` that are missing or in the wrong order |
 | ``VersionRule`` | A version that does not follow the phase in `Todo.md` |
