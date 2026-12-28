@@ -13,7 +13,7 @@ import Testing
 
 /// `PlayableRecordingTests` guards that a recording in several files is played like one file, and
 /// that the user learns why it cannot be played.
-@Suite(.serialized, .timeLimit(.minutes(1))) @MainActor struct PlayableRecordingTests {
+@Suite(.serialized, .timeLimit(Projector.patience)) @MainActor struct PlayableRecordingTests {
   /// `pitches(in:)` finds out what is heard.
   ///
   /// - Parameter recording: `PlayableRecording`. The recording.

@@ -51,6 +51,12 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
     /// `PictureQueue<NumberedPicture>`. Empty after every stop.
     var queue = PictureQueue<NumberedPicture>()
 
+    /// `newest` is the picture that has come last.
+    ///
+    /// `Int?`. Its place in the list of all pictures. `nil` if none has come since the player went
+    /// to its target.
+    var newest: Int?
+
     /// `last` is the picture that macOS has got back last.
     ///
     /// `CVReadOnlyPixelBuffer?`. `nil` before the first one.
@@ -115,6 +121,12 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
   /// `Bool`. Also `true` if it is due, but nobody has taken it yet.
   var isMoreComing: Bool { state.withLock { !$0.queue.isEmpty } }
 
+  /// `newest` is the picture that has come last.
+  ///
+  /// `Int?`. Its place in the list of all pictures. `nil` if none has come since the player went to
+  /// its target. It can be due much later.
+  var newest: Int? { state.withLock { $0.newest } }
+
   /// `init()` is called by AVFoundation when a recording is opened.
   override init() {
     (missed, report) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -134,18 +146,25 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
   /// `hold()` forgets all pictures, and accepts no others until `release()` is called.
   ///
   /// The player calls this when it stops.
-  func hold() {
-    state.withLock {
-      $0.recognition.hold()
-      $0.queue = PictureQueue()
+  ///
+  /// - Returns: `Int?`. The picture that has come last, as in `newest`.
+  func hold() -> Int? {
+    state.withLock { state in
+      state.recognition.hold()
+      state.queue = PictureQueue()
+      return state.newest
     }
   }
 
   /// `release()` lets the next pictures count.
   ///
-  /// The player calls this before it goes to its target.
+  /// The player calls this before it goes to its target. Whatever has come before does not tell any
+  /// more where it is.
   func release() {
-    state.withLock { $0.recognition.release() }
+    state.withLock { state in
+      state.recognition.release()
+      state.newest = nil
+    }
   }
 
   /// `take(at:)` takes the picture that shall be seen at a moment.
@@ -202,6 +221,7 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
         (number, direction != nil, picture),
         for: recording.start(of: number, isBackwards: direction == .minus), direction: direction,
         now: state.item?.timebase?.time)
+      state.newest = number
       return false
     }
     if isMissed { report.yield(time) } else { bell.ring() }

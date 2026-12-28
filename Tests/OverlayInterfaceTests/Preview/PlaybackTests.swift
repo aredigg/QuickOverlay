@@ -7,6 +7,8 @@ import MovieContainer
 import Observation
 import OverlayFoundation
 import OverlayModel
+import Synchronization
+import Telemetry
 import TestSupport
 import Testing
 
@@ -175,6 +177,86 @@ import Testing
     #expect(second.player.speed == 0 && !playback.isPossible)
   }
 
+  /// `aLostDiskIsExplained()` fails if the window shows a frozen picture without a word when the
+  /// disk of a video is gone while it is played, or if the list still offers the video.
+  ///
+  /// It also fails if the user has to find the place again after the disk was connected once more.
+  /// Another video must not take its place meanwhile. Here, only the end of the file is gone.
+  @Test func aLostDiskIsExplained() async throws {
+    let stage = try await PreviewStage([180, 40], left: 80, isFollowing: true, isNoisy: true)
+    let (media, preview) = (stage.workspace.media, stage.workspace.preview)
+    let playback = stage.workspace.playback
+    for await isSeen in Observations({ preview.visible != nil }) where isSeen { break }
+    let content = try Data(contentsOf: stage.places[0])
+    let file = try FileHandle(forWritingTo: stage.places[0])
+    try file.truncate(atOffset: UInt64(content.count / 2))
+    playback.toggle()
+    var last = playback.time
+    for await (time, isSeen) in Observations({ (playback.time, preview.visible != nil) }) {
+      guard isSeen else { break }
+      last = time
+    }
+    for await isKnown in Observations({ !media.missingFiles.isEmpty }) where isKnown { break }
+    #expect(media.missingFiles == stage.clips[0].files && !playback.isPossible)
+    #expect((500_000_000..<1_600_000_000).contains(last.nanoseconds))
+    try file.seek(toOffset: UInt64(content.count / 2))
+    try file.write(contentsOf: content[(content.count / 2)...])
+    try file.close()
+    media.retry()
+    for await isSeen in Observations({ preview.visible != nil }) where isSeen { break }
+    #expect(stage.workspace.shown?.id == stage.clips[0].id && preview.problem == nil)
+    #expect(playback.time == last && !playback.isPlaying)
+    stage.workspace.selection = [stage.clips[1].id]
+    for await name in Observations({ preview.visible?.name }) where name == "1" { break }
+    stage.workspace.selection = [stage.clips[0].id]
+    for await name in Observations({ preview.visible?.name }) where name == "0" { break }
+    #expect(playback.time.nanoseconds == 0)
+  }
+
+  /// `aRestingDiskIsSeen()` fails if nobody can see that the app waits for a disk, or if the button
+  /// shows meanwhile that the video stands still.
+  ///
+  /// It also fails if the display never goes dark any more, although the user has stopped the video
+  /// meanwhile. The disk may never answer. The user needs a moment for this, so the player has come
+  /// to rest by then.
+  @Test func aRestingDiskIsSeen() async throws {
+    let files = Mutex<[SleepyFile]>([])
+    let loader = VideoLoader { (place) async throws(FileError) in
+      let disk = try await DiskFile(place)
+      let file = SleepyFile(MemoryFile(try await disk.bytes(in: 0..<disk.size)))
+      files.withLock { $0.append(file) }
+      return file
+    }
+    let stage = try await PreviewStage([180], left: 80, isNoisy: true, loader: loader)
+    let (preview, playback) = (stage.workspace.preview, stage.workspace.playback)
+    let work = Task.immediate { await preview.show(stage.clips[0]) }
+    #expect(preview.isWaiting)
+    await work.value
+    #expect(!preview.isWaiting)
+    let content = try Data(contentsOf: stage.places[0])
+    let file = try FileHandle(forWritingTo: stage.places[0])
+    try file.truncate(atOffset: UInt64(content.count / 2))
+    for sleepy in files.withLock({ $0 }) { sleepy.fallAsleep() }
+    playback.toggle()
+    for await isWaiting in Observations({ preview.isWaiting }) where isWaiting { break }
+    #expect(playback.speed == 1 && !preview.isOpening && preview.problem == nil)
+    playback.go(to: VideoTime(nanoseconds: 2_500_000_000))
+    let last = playback.time
+    for await isWaiting in Observations({ preview.isWaiting }) where isWaiting { break }
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(playback.time == last && playback.speed == 1 && !WakefulReasons.now().isEmpty)
+    playback.toggle()
+    while !WakefulReasons.now().isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+    playback.toggle()
+    #expect(playback.speed == 1 && preview.isWaiting)
+    try file.seek(toOffset: UInt64(content.count / 2))
+    try file.write(contentsOf: content[(content.count / 2)...])
+    try file.close()
+    for sleepy in files.withLock({ $0 }) { sleepy.wakeUp() }
+    for await time in Observations({ playback.time }) where time > last { break }
+    #expect(!preview.isWaiting && playback.speed == 1)
+  }
+
   /// `aClosedWindowStaysSilent()` fails if a video begins to play although its window was closed at
   /// the very moment when its first picture was seen.
   @Test func aClosedWindowStaysSilent() async throws {
@@ -211,6 +293,22 @@ import Testing
     let states = Observations { (workspace.shown?.name, workspace.preview.visible?.name) }
     for await (chosen, seen) in states where chosen == seen { break }
     return (stage, workspace)
+  }
+
+  /// `theLostPlaceBelongsToOneVideo()` fails if a video starts somewhere in its middle, because the
+  /// one before it has lost its disk at that place.
+  @Test func theLostPlaceBelongsToOneVideo() async throws {
+    let (stage, workspace) = try await list([60, 50])
+    let (preview, playback) = (workspace.preview, workspace.playback)
+    playback.step(by: 30)
+    let file = try FileHandle(forWritingTo: stage.places[0])
+    try file.truncate(atOffset: try file.seekToEnd() - 1)
+    try file.close()
+    workspace.media.check()
+    for await isGone in Observations({ preview.visible == nil }) where isGone { break }
+    workspace.selection = [stage.clips[1].id]
+    for await name in Observations({ preview.visible?.name }) where name == "1" { break }
+    #expect(playback.time.nanoseconds == 0)
   }
 
   /// `theListIsPlayedInItsOrder(selected:played:)` fails if a video stays at its end although

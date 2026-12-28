@@ -6,6 +6,7 @@ import Foundation
 import Observation
 import OverlayModel
 import SwiftUI
+import Telemetry
 import TestSupport
 
 @testable import OverlayInterface
@@ -48,6 +49,11 @@ import TestSupport
   /// `ProjectWorkspace`. All films are open.
   let workspace: ProjectWorkspace
 
+  /// `places` tells where the films are.
+  ///
+  /// `[URL]`. In the order of the project.
+  let places: [URL]
+
   /// `folder` holds the films.
   ///
   /// `TemporaryFolder`. It is deleted together with this.
@@ -63,7 +69,7 @@ import TestSupport
   /// `[ProjectClip]`. In the order of the project.
   var clips: [ProjectClip] { workspace.project.snapshot.clips }
 
-  /// `init(_:left:isFollowing:)` writes some films, and opens them.
+  /// `init(_:left:isFollowing:isNoisy:loader:)` writes some films, and opens them.
   ///
   /// - Parameters:
   ///   - lengths: `[Int]`. How many pictures each film has. There are 60 of them in a second. If
@@ -72,20 +78,33 @@ import TestSupport
   ///     another, macOS hardly asks for pictures. So each suite has its own place.
   ///   - isFollowing: `Bool`. `true` if the window shows what is selected, as in the app. If
   ///     `false`, the test chooses what is seen.
+  ///   - isNoisy: `Bool`. `true` if the files must be as large as those of a real camera, because
+  ///     macOS does not read all of such a file at once.
+  ///   - loader: `VideoLoader`. Opens the files for the app. From the disk if it is left out.
   /// - Throws: `any Error`. If this Mac cannot write them.
-  init(_ lengths: [Int], left: Double, isFollowing: Bool = false) async throws {
-    folder = try TemporaryFolder()
-    workspace = ProjectWorkspace(OverlayProject())
-    let picture = try TestFootage().picture(width: 320, height: 180) { _, _ in 1 }
+  init(
+    _ lengths: [Int], left: Double, isFollowing: Bool = false, isNoisy: Bool = false,
+    loader: VideoLoader = VideoLoader()
+  ) async throws {
+    let folder = try TemporaryFolder()
+    workspace = ProjectWorkspace(OverlayProject(), loader: loader)
+    let pictures = try (0..<(isNoisy ? 4 : 1)).map { number in
+      try TestFootage().picture(width: 320, height: 180) { x, y in
+        isNoisy ? TestFootage.noise(x: x, y: y, number: number) : 1
+      }
+    }
     var places: [URL] = []
     for (number, length) in lengths.enumerated() {
       var film = TestFilm()
       film.starts = (0..<length).map { Int64($0) * 1500 }
       film.shown = 0..<Int64(length) * 1500
+      if isNoisy { film.groupLength = 30 }
       let place = folder.place.appending(path: "\(number).mov")
-      try await film.write(Array(repeating: picture, count: length), to: place)
+      try await film.write((0..<length).map { pictures[$0 % pictures.count] }, to: place)
       places.append(place)
     }
+    self.places = places
+    self.folder = folder
     workspace.add(places)
     let content = NSHostingView(
       rootView: Content(workspace: workspace, isFollowing: isFollowing))

@@ -8,7 +8,7 @@ import Testing
 @testable import MediaPipeline
 
 /// `PreparationTests` guards what happens before a recording is played for the first time.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct PreparationTests {
+@Suite(.timeLimit(Projector.patience)) @MainActor struct PreparationTests {
   /// `nothingIsGivenUpHalfway()` fails if a recording is given up while macOS still prepares it,
   /// because the user has chosen another one meanwhile.
   ///

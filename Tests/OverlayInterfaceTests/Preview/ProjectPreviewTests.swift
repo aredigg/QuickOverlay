@@ -70,6 +70,9 @@ import Testing
     #expect(first.name == "high" && preview.next == nil && !preview.isOpening)
     #expect(place(of: first, in: content) == CGRect(x: 11, y: 0, width: 10, height: 18))
     #expect(first.screen.layer.drawableSize == CGSize(width: 10, height: 18))
+    while content.layer?.hitTest(CGPoint(x: 8, y: 4)) != first.screen.layer {
+      try await Task.sleep(for: .milliseconds(5))
+    }
 
     let work = Task { await preview.show(clips[1]) }
     let states = Observations { (preview.visible, preview.visible?.screen.state, preview.next) }
@@ -77,7 +80,7 @@ import Testing
     for await (visible, state, next) in states {
       content.layoutSubtreeIfNeeded()
       #expect(state == .showing)
-      #expect(content.layer?.hitTest(CGPoint(x: 8, y: 4)) == visible?.screen.layer)
+      #expect(videos(in: content.layer).last == visible?.screen.layer)
       isPrepared = isPrepared || next?.screen.layer.superlayer != nil
       if visible?.name == "wide" { break }
     }
@@ -92,6 +95,17 @@ import Testing
     #expect(preview.visible != nil && preview.problem == nil)
     await preview.show(nil)
     #expect(preview.visible == nil && preview.problem == nil)
+  }
+
+  /// `videos(in:)` finds all videos in a window.
+  ///
+  /// If the Mac is busy, a wheel is in front of them.
+  ///
+  /// - Parameter layer: `CALayer?`. What fills the window.
+  /// - Returns: `[CALayer]`. The one that covers the others is the last one.
+  private func videos(in layer: CALayer?) -> [CALayer] {
+    guard let layer, !layer.isHidden else { return [] }
+    return layer is CAMetalLayer ? [layer] : (layer.sublayers ?? []).flatMap(videos)
   }
 
   /// `place(of:in:)` tells where a recording is seen.

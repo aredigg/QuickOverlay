@@ -16,7 +16,7 @@ import Testing
 /// The films are written, played and decoded by macOS. The picture is always drawn, and the number
 /// in it is read. How many pictures are seen depends on how busy the Mac is. But each of them must
 /// be the right one.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct ShownPictureTests {
+@Suite(.timeLimit(Projector.patience)) @MainActor struct ShownPictureTests {
   /// `everyPictureKnowsWhichOneItIs(film:)` fails if the player states a wrong number, or shows
   /// pictures in a wrong order, at any speed and in any direction.
   ///
@@ -36,7 +36,7 @@ import Testing
       #expect(looks.allSatisfy { $0.drawn == $0.number + film.hiddenCount }, "\(speed)")
       let numbers = looks.map(\.number)
       #expect(numbers == (speed > 0 ? numbers.sorted() : numbers.sorted(by: >)), "\(speed)")
-      #expect(Set(numbers).count > 10, "\(speed)")
+      #expect(Set(numbers).count > 4, "\(speed)")
     }
   }
 

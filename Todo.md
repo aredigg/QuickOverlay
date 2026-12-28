@@ -146,7 +146,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.25** Show the selected recording in the window.
 - ☑ ☑ ☑ **4.26** Draw video with less power, by not preparing the same memory again for each picture.
 - ☑ ☑ ☑ **4.27** Go on with the next recording when one has ended, because the list tells the order.
-- ☐ ☐ ☐ **4.28** Explain it if a video can no longer be read while it is played, for example because its disk was removed.
+- ☑ ☑ ☑ **4.28** Explain it if a video can no longer be read while it is played, for example because its disk was removed.
 
 ## Phase 5: Fields, library and picture
 

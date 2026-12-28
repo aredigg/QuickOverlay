@@ -101,6 +101,25 @@ import Testing
     #expect(projects.names(in: project) == ["a", "b"])
   }
 
+  /// `aRemovedDiskIsNoticed()` fails if the list still offers a video whose disk was pulled out.
+  ///
+  /// Here, only the end of its file is gone. The other video must stay as it is.
+  @Test func aRemovedDiskIsNoticed() async throws {
+    let project = try await projects.make(with: ["a.mp4", "b.mp4"])
+    let media = project.workspace.media
+    let files = project.workspace.project.snapshot.clips.flatMap(\.files)
+    let opening = media.opening(of: files[0])
+    let video = try FileHandle(forWritingTo: projects.folder.appending(path: "b.mp4"))
+    try video.truncate(atOffset: try video.seekToEnd() - 1)
+    try video.close()
+    NSWorkspace.shared.notificationCenter.post(
+      NSWorkspace.DidUnmountVolumeMessage(localizedVolumeName: "Card", volumeURL: backup),
+      subject: NSWorkspace.shared)
+    while media.missingFiles.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(media.missingFiles == [files[1]])
+    #expect(opening != nil && media.opening(of: files[0]) == opening)
+  }
+
   /// `missing(in:)` describes a recording whose video does not exist.
   ///
   /// - Parameter folder: `String`. The folder of the video. It must exist, or the panel cannot show

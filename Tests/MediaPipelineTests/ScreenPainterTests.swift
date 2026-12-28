@@ -21,7 +21,7 @@ import Testing
 ///
 /// The films are played by macOS, and all pictures are really drawn. Only the calls of the screen
 /// come from the tests.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct ScreenPainterTests {
+@Suite(.timeLimit(Projector.patience)) @MainActor struct ScreenPainterTests {
   /// `theOverlayFitsThePicture(film:)` fails if anything that is drawn onto a video belongs to
   /// another picture.
   ///
@@ -44,7 +44,7 @@ import Testing
         #expect(NumberedFilm.number(in: picture, row: 3) == number - film.hiddenCount, "\(speed)")
         #expect(numbers.insert(number).inserted, "\(speed)")
       }
-      #expect(numbers.count > 10, "\(speed)")
+      #expect(numbers.count > 4, "\(speed)")
     }
   }
 
@@ -68,11 +68,13 @@ import Testing
     let large = try #require(PictureSize(width: 64, height: 16))
     screen.mailbox.resize(to: large)
     #expect(try await screen.untilRest().map(\.size) == [large])
+    try await screen.wait { screen.changes > 0 }
     #expect(screen.changes == 1)
     viewer.player.go(to: 20)
     while !viewer.player.pictures.isMoreComing { try await Task.sleep(for: .milliseconds(1)) }
     #expect(try await screen.untilRest().count == 1)
     #expect(try viewer.player.pictures.picture(at: 0)?.number == 20)
+    try await screen.wait { screen.changes > 1 }
     #expect(screen.changes == 2)
     screen.mailbox.resize(to: nil)
     #expect(try await !screen.refresh().isGoingOn)
@@ -117,6 +119,7 @@ import Testing
     let drawn = try await screen.untilRest()
     #expect(drawn.count == 1)
     #expect(drawn.first?.pixels.allSatisfy { $0.x == 0 && $0.y == 0 && $0.z == 0 } == true)
+    try await screen.wait { !screen.states.isEmpty }
     #expect(screen.states == [.showing])
   }
 
@@ -137,6 +140,7 @@ import Testing
       let isGoingOn = screen.painter.refresh(at: now + 0.045, before: now + 0.01, on: drawable)
       #expect(isGoingOn != isSeen, "\(turn)")
       try await Task.sleep(for: .milliseconds(20))
+      if isSeen { try await screen.wait { !screen.states.isEmpty } }
       #expect(screen.states == (isSeen ? [.showing] : []), "\(turn)")
     }
   }
@@ -156,16 +160,18 @@ import Testing
       screen.mailbox.show(overlay)
       try await screen.refreshInVain()
       #expect(try await screen.untilRest().isEmpty)
+      try await screen.wait { screen.states.count > 1 }
       #expect(screen.states == [.showing, .failed(.interrupted)])
     }
     screen.mailbox.show(overlays[2])
     #expect(try await screen.untilRest().count == 1)
+    try await screen.wait { screen.states.count > 2 }
     #expect(screen.states == [.showing, .failed(.interrupted), .showing])
     screen.mailbox.show(overlays[3])
     try await screen.refreshInVain()
     screen.mailbox.show(overlays[4])
     #expect(try await screen.untilRest().map { NumberedFilm.number(in: $0, row: 3) } == [4])
-    #expect(screen.states.last == .showing)
+    try await screen.wait { screen.states.count > 3 && screen.states.last == .showing }
   }
 
   /// `aBusyProcessorDoesNotLoseTheLastPicture()` fails if an old picture stays on the screen

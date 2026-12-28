@@ -5,6 +5,7 @@
 public import Foundation
 public import Observation
 public import OverlayModel
+public import Telemetry
 
 /// `ProjectWorkspace` is everything that belongs to one window.
 ///
@@ -59,12 +60,14 @@ public import OverlayModel
   /// `Bool`. macOS hands over the files a moment after the drop.
   var isExpectingFiles = false
 
-  /// `init(_:)` creates a workspace for a project.
+  /// `init(_:loader:)` creates a workspace for a project.
   ///
-  /// - Parameter project: `OverlayProject`. A new one, or one that was saved.
-  public init(_ project: OverlayProject) {
+  /// - Parameters:
+  ///   - project: `OverlayProject`. A new one, or one that was saved.
+  ///   - loader: `VideoLoader`. Opens the videos. Leave it out, except in tests.
+  public init(_ project: OverlayProject, loader: VideoLoader = VideoLoader()) {
     self.project = project
-    media = ProjectMedia(of: project)
+    media = ProjectMedia(of: project, loader: loader)
     preview = ProjectPreview(of: media)
     playback = Playback(of: preview)
   }

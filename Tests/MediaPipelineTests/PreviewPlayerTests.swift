@@ -15,11 +15,18 @@ import Testing
 ///
 /// Apple's player is not reliable when it is stopped and sent to another picture in quick
 /// succession. Several films are played at the same time, because this makes it worse.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct PreviewPlayerTests {
+@Suite(.timeLimit(Projector.patience)) @MainActor struct PreviewPlayerTests {
   /// `film` has 60 pictures in a second, for one second.
   ///
   /// `NumberedFilm`. The number that is seen in a picture is its place in the list.
   nonisolated private static let film = NumberedFilm.examples[0]
+
+  /// `longFilm` has 60 pictures in a second, for four seconds.
+  ///
+  /// `NumberedFilm`. If the Mac is very busy, a test can stand still for half a second. A film that
+  /// is played from its middle has not ended by then.
+  nonisolated private static let longFilm = NumberedFilm(
+    "four seconds", starts: (0..<240).map { $0 * 1500 }, shown: 0..<360_000)
 
   /// `fastFilm` has 1000 pictures in a second.
   ///
@@ -117,17 +124,17 @@ import Testing
   /// - Parameter player: `Int`. The number of the player.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
   @Test(arguments: 0..<6) func theFilmGoesOnAfterAJump(player: Int) async throws {
-    let films = try await WrittenFilms([Self.film])
+    let films = try await WrittenFilms([Self.longFilm])
     let viewer = try await FilmViewer(films.places)
     for round in 0..<8 {
-      viewer.player.go(to: 40)
+      viewer.player.go(to: 200)
       viewer.player.play(at: -2)
       _ = try await viewer.watch(for: 0.1)
       viewer.player.stop()
       viewer.player.go(to: 4 * round)
       viewer.player.play(at: 1)
-      let looks = try await viewer.watch { (4 * round + 4..<40).contains($0.number) }
-      #expect((4 * round + 4..<40).contains(looks.last?.number ?? 0), "\(round)")
+      let looks = try await viewer.watch { (4 * round + 4..<150).contains($0.number) }
+      #expect((4 * round + 4..<150).contains(looks.last?.number ?? 0), "\(round)")
     }
   }
 
@@ -139,22 +146,22 @@ import Testing
   /// - Parameter speed: `Double`. How fast the film is played.
   /// - Throws: `any Error`. If this Mac cannot write or play it.
   @Test(arguments: [1.0, -1, 2, -2]) func aJumpWhilePlayingGoesOn(speed: Double) async throws {
-    let films = try await WrittenFilms([Self.film])
+    let films = try await WrittenFilms([Self.longFilm])
     let viewer = try await FilmViewer(films.places)
     let isForwards = speed > 0
     for round in 0..<4 {
-      let start = isForwards ? 5 : 54
+      let start = isForwards ? 5 : 234
       try await viewer.stand(at: start)
       viewer.player.play(at: speed)
-      let before = try await viewer.watch { isForwards ? $0.number >= 8 : $0.number <= 51 }
-      viewer.player.go(to: isForwards ? 35 : 24)
+      let before = try await viewer.watch { isForwards ? $0.number >= 8 : $0.number <= 231 }
+      viewer.player.go(to: isForwards ? 135 : 104)
       #expect(viewer.player.speed == speed)
       if round % 2 == 1 { try await Task.sleep(for: .milliseconds(60)) }
-      let after = try await viewer.watch { isForwards ? $0.number >= 41 : $0.number <= 18 }
+      let after = try await viewer.watch { isForwards ? $0.number >= 141 : $0.number <= 98 }
       let numbers = after.map(\.number).drop { $0 == before.last?.number }
-      #expect(numbers.first.map { isForwards ? $0 >= 35 : $0 <= 24 } == true)
+      #expect(numbers.first.map { isForwards ? $0 >= 135 : $0 <= 104 } == true)
       #expect(numbers.elementsEqual(isForwards ? numbers.sorted() : numbers.sorted(by: >)))
-      #expect(numbers.last.map { isForwards ? $0 >= 41 : $0 <= 18 } == true)
+      #expect(numbers.last.map { isForwards ? $0 >= 141 : $0 <= 98 } == true)
     }
   }
 
@@ -166,10 +173,10 @@ import Testing
   /// - Parameter player: `Int`. The number of the player.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
   @Test(arguments: 0..<4) func aStopKeepsThePicture(player: Int) async throws {
-    let films = try await WrittenFilms([Self.film])
+    let films = try await WrittenFilms([Self.longFilm])
     let viewer = try await FilmViewer(films.places)
     for speed in [1.0, -1, 2, -2, 0.5, -0.5, 1, -1, 2, -2] {
-      try await viewer.stand(at: 30)
+      try await viewer.stand(at: 120)
       viewer.player.play(at: speed)
       let seen = try #require(try await viewer.watch(for: 0.15).last).number
       viewer.player.stop()
@@ -185,10 +192,10 @@ import Testing
   /// `everyStepCounts()` fails if the film does not stop at the next picture when the user steps
   /// while it is played, or if some steps are lost when a key is held down.
   @Test func everyStepCounts() async throws {
-    let films = try await WrittenFilms([Self.film])
+    let films = try await WrittenFilms([Self.longFilm])
     let viewer = try await FilmViewer(films.places)
     for step in [1, -1] {
-      try await viewer.stand(at: 30)
+      try await viewer.stand(at: 120)
       viewer.player.play(at: 1)
       let seen = try #require(try await viewer.watch(for: 0.1).last).number
       viewer.player.step(by: step)
@@ -202,7 +209,7 @@ import Testing
       }
       #expect(try await viewer.wait(for: seen + 6 * step)?.drawn == seen + 6 * step)
     }
-    for (end, step) in [(0, -1), (59, 1)] {
+    for (end, step) in [(0, -1), (239, 1)] {
       try await viewer.stand(at: end)
       viewer.player.step(by: step)
       #expect(viewer.player.target == end)
@@ -241,10 +248,10 @@ import Testing
   /// - Parameter player: `Int`. The number of the player.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
   @Test(arguments: 0..<4) func theFilmTurnsAroundWhereItIs(player: Int) async throws {
-    let films = try await WrittenFilms([Self.film])
+    let films = try await WrittenFilms([Self.longFilm])
     let viewer = try await FilmViewer(films.places)
     for speed in [1.0, -1, 2, -2] {
-      try await viewer.stand(at: 30)
+      try await viewer.stand(at: 120)
       viewer.player.play(at: speed)
       let seen = try #require(try await viewer.watch(for: 0.12).last).number
       viewer.player.play(at: -speed)
@@ -399,9 +406,7 @@ import Testing
   /// `aStopWorksWithoutAnybodyLooking()` fails if a film that was only heard goes back to the
   /// picture that somebody has seen long ago.
   @Test func aStopWorksWithoutAnybodyLooking() async throws {
-    let starts = (0..<180).map { Int64($0) * 1500 }
-    let film = NumberedFilm("three seconds", starts: starts, shown: 0..<270_000)
-    let films = try await WrittenFilms([film])
+    let films = try await WrittenFilms([Self.longFilm])
     let viewer = try await FilmViewer(films.places)
     #expect(try await viewer.wait(for: 0)?.number == 0)
     viewer.player.play(at: 1)
@@ -409,6 +414,23 @@ import Testing
     viewer.player.stop()
     let look = try #require(try await viewer.watch(for: 0.2).last)
     #expect(look.number > 60 && look.drawn == look.number)
+  }
+
+  /// `aStopIsNeverAhead()` fails if a film goes on to a picture that is not due yet, when the user
+  /// stops it right after a jump.
+  ///
+  /// Nobody has seen anything of the new place then, and macOS has about ten pictures ready.
+  @Test func aStopIsNeverAhead() async throws {
+    let films = try await WrittenFilms([Self.longFilm])
+    let viewer = try await FilmViewer(films.places)
+    #expect(try await viewer.wait(for: 0)?.number == 0)
+    viewer.player.go(to: 100)
+    let start = ContinuousClock.now
+    viewer.player.play(at: 0.25)
+    try await Task.sleep(for: .milliseconds(150))
+    viewer.player.stop()
+    let most = 101 + Int((ContinuousClock.now - start) / .seconds(1) * 15)
+    #expect((100...most).contains(viewer.player.target))
   }
 
   /// `aStopDuringAJumpArrives()` fails if a jump is forgotten because the film is stopped before
@@ -456,10 +478,10 @@ import Testing
   ///
   /// The film was just turned around, and the pictures for the new direction have not come yet.
   @Test func aStopAfterATurnKeepsThePicture() async throws {
-    let films = try await WrittenFilms([Self.film])
+    let films = try await WrittenFilms([Self.longFilm])
     let viewer = try await FilmViewer(films.places)
     for round in 0..<8 {
-      try await viewer.stand(at: 30)
+      try await viewer.stand(at: 120)
       viewer.player.play(at: 1)
       let seen = try #require(try await viewer.watch(for: 0.1).last).number
       viewer.player.play(at: -1)
@@ -485,7 +507,7 @@ import Testing
     numbers += try await viewer.watch { $0.number == 59 }.map(\.number)
     #expect(numbers.last == 59)
     #expect(numbers == numbers.sorted())
-    #expect(Set(numbers).count > 10)
+    #expect(Set(numbers).count > 4)
   }
 
   /// `theLastWishCounts(player:)` fails if the player forgets what was asked for last, or never

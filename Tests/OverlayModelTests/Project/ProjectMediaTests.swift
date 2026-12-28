@@ -8,6 +8,7 @@ import Observation
 import OverlayFoundation
 import OverlayModel
 import Synchronization
+import System
 import Telemetry
 import TestSupport
 import Testing
@@ -453,6 +454,56 @@ import Testing
     lost.media.retry()
     await finish(lost.media)
     #expect(lost.media.closedFiles.map(\.place.lastPathComponent) == ["b.mp4"])
+  }
+
+  /// `aRemovedDiskIsNoticed()` fails if a video still seems to be open although its disk is gone,
+  /// if another one is closed because of that, or if it does not come back together with the disk.
+  ///
+  /// One more disk does not answer at all, and nobody must wait for it, although its video comes
+  /// first. macOS can tell about several disks at once. Each video must be opened only once
+  /// nevertheless. A player has to learn that this has happened, because it still uses the old
+  /// file.
+  @Test func aRemovedDiskIsNoticed() async throws {
+    let removed = Mutex(false)
+    let opened = Mutex<[String]>([])
+    let sleepy = SleepyFile(MemoryFile(Self.video("a.mp4")))
+    let loader = VideoLoader { (place) async throws(FileError) in
+      let name = place.lastPathComponent
+      opened.withLock { $0.append(name) }
+      if name == "a.mp4" { return sleepy }
+      if name == "b.mp4", removed.withLock({ $0 }) { throw .missing }
+      let content = Self.video(name)
+      return MemoryFile(size: content.count) { (part) throws(FileError) in
+        if name == "b.mp4", removed.withLock({ $0 }) { throw .unreadable(.ioError) }
+        return Array(content[part])
+      }
+    }
+    let media = ProjectMedia(of: project, loader: loader)
+    media.add(["a.mp4", "b.mp4", "c.mp4"].map { URL(filePath: "/videos/\($0)") })
+    await finish(media)
+    let files = project.snapshot.clips.flatMap(\.files)
+    let openings = files.map(media.opening)
+    #expect(Set(openings).count == 3 && !openings.contains(nil))
+    media.check()
+    for _ in 0..<1000 { await Task.yield() }
+    #expect(files.map(media.opening) == openings && media.progress == nil)
+
+    removed.withLock { $0 = true }
+    sleepy.fallAsleep()
+    for _ in 0..<2 { media.check() }
+    for await count in Observations({ media.missingFiles.count }) where count > 0 { break }
+    #expect(media.closedFiles == [files[1]])
+    #expect(
+      media.problem(with: files[1])?.explanation == MovieError.unreadable(.missing).explanation)
+    removed.withLock { $0 = false }
+    while sleepy.waitingCount < 2 { await Task.yield() }
+    sleepy.wakeUp()
+    media.retry()
+    await finish(media)
+    let later = files.map(media.opening)
+    #expect([later[0], later[2]] == [openings[0], openings[2]])
+    #expect(later[1] != nil && later[1] != openings[1])
+    #expect(opened.withLock { $0.count { $0 == "b.mp4" } } == 3)
   }
 
   /// `aCancelledVideoCanBeOpenedLater()` fails if the user cannot see that a video is closed after

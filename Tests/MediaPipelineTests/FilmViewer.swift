@@ -59,12 +59,28 @@ import Testing
   ///   - speed: `Double?`. How fast the test will play it soon. The player is not told if it is
   ///     left out.
   /// - Throws: `any Error`. If it cannot be played.
-  init(_ places: [URL], readyFor speed: Double? = nil) async throws {
+  convenience init(_ places: [URL], readyFor speed: Double? = nil) async throws {
+    try await self.init(try await Self.video(of: places), from: places, readyFor: speed)
+  }
+
+  /// `init(_:from:readyFor:pace:)` opens a recording that the app and macOS read in different ways.
+  ///
+  /// - Parameters:
+  ///   - video: `JoinedVideo`. The recording, as the app reads it.
+  ///   - places: `[URL]`. Its files, as macOS reads them.
+  ///   - speed: `Double?`. How fast the test will play it soon. The player is not told if it is
+  ///     left out.
+  ///   - pace: `some Clock<Duration>`. Tells the player when to look if the pictures still come.
+  /// - Throws: `any Error`. If it cannot be played.
+  init(
+    _ video: JoinedVideo, from places: [URL], readyFor speed: Double? = nil,
+    pace: some Clock<Duration> = .continuous
+  ) async throws {
     renderer = try FrameRenderer(on: try await GraphicsProcessor())
-    video = try await Self.video(of: places)
+    self.video = video
     let recording = try #require(try await PlayableRecording(video, from: places))
     times = recording.times
-    player = try await PreviewPlayer(recording, readyFor: speed)
+    player = try await PreviewPlayer(recording, readyFor: speed, pace: pace)
     pictures = player.pictures
   }
 

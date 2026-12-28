@@ -28,6 +28,15 @@ public struct JoinedVideo: Sendable {
     /// `VideoTime`. As soon as the last picture of the file before it has ended.
     public let start: VideoTime
 
+    /// `pictures` are the pictures of the file, and when they are shown in the recording.
+    ///
+    /// `(track: MovieTrack, segments: [TrackSegment])?`. `nil` if the file has none.
+    fileprivate var pictures: (track: MovieTrack, segments: [TrackSegment])? {
+      video.pictures.map { track in
+        (track, track.segments.compactMap { $0.placed(at: start, lasting: video.length) })
+      }
+    }
+
     /// `telemetry` tells when the telemetry of the file is shown in the recording.
     ///
     /// `[TrackSegment]`. Not longer than the pictures. Empty if there is no telemetry.
@@ -106,15 +115,33 @@ public struct JoinedVideo: Sendable {
   ///
   /// - Returns: `PictureTimes?`. With the time of the recording. `nil` if it has no pictures.
   @concurrent public func pictureTimes() async -> PictureTimes? {
-    let files = parts.compactMap { part in
-      part.video.pictures.map { track in
-        (
-          track,
-          track.segments.compactMap { $0.placed(at: part.start, lasting: part.video.length) }
-        )
+    PictureTimes(parts.compactMap(\.pictures), end: VideoTime(nanoseconds: 0).advanced(by: length))
+  }
+
+  /// `checkPictures(during:)` finds out if the pictures of a period can be read, on another thread
+  /// than that of the interface.
+  ///
+  /// They are read one after the other, and then forgotten. But macOS keeps them for a while. So a
+  /// player that needs them gets them at once afterwards.
+  ///
+  /// - Parameter period: `Range<VideoTime>`. All pictures that appear in it are read. It can start
+  ///   before the recording, and end after it.
+  /// - Throws: `FileError`. Tells why the first one that is missing cannot be read.
+  @concurrent public func checkPictures(
+    during period: Range<VideoTime>
+  ) async throws(FileError) {
+    for part in parts {
+      guard let (track, segments) = part.pictures else { continue }
+      let shown = segments.filter { $0.video.overlaps(period) }
+      var problems: [FileError] = []
+      for sample in track.samples(noting: &problems) {
+        let time = sample.time.lowerBound
+        let isNeeded = shown.contains {
+          time < $0.track.upperBound && period.contains($0.videoTime(of: time))
+        }
+        if isNeeded { _ = try await part.video.movie.file.bytes(in: sample.range) }
       }
     }
-    return PictureTimes(files, end: VideoTime(nanoseconds: 0).advanced(by: length))
   }
 
   /// `measurements(of:)` reads what was measured in the whole recording, on another thread than

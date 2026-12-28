@@ -27,3 +27,16 @@ public protocol ReadableFile: Sendable {
   ///   if the task was cancelled, so that long work with a file ends by itself.
   func bytes(in range: Range<Int>) async throws(FileError) -> [UInt8]
 }
+
+extension ReadableFile {
+  /// `isComplete()` finds out if the file can still be read, although it was opened long ago.
+  ///
+  /// Only its last byte is read. It is missing if the file has become shorter. If the disk is gone,
+  /// everything is.
+  ///
+  /// - Returns: `Bool`. `false` if it cannot be read any more. If the disk does not answer, this
+  ///   waits for it.
+  public func isComplete() async -> Bool {
+    (try? await bytes(in: max(0, size - 1)..<size)) != nil
+  }
+}

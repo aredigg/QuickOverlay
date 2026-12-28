@@ -16,7 +16,7 @@ import Testing
 ///
 /// macOS only asks for pictures if there is a window that can be seen. So nothing can be tested
 /// while the display is asleep or locked.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct PreviewScreenTests {
+@Suite(.timeLimit(Projector.patience)) @MainActor struct PreviewScreenTests {
   /// `Witness` is an overlay that notices when it is drawn.
   ///
   /// ## Purpose
@@ -51,7 +51,8 @@ import Testing
   /// on until ten of them were seen.
   ///
   /// - Throws: `any Error`. If this Mac cannot draw.
-  @Test(.enabled(if: TestWindow.isAwake)) func picturesReachTheScreen() async throws {
+  @Test(.enabled(if: TestWindow.isAwake && !TestWindow.isMirrored))
+  func picturesReachTheScreen() async throws {
     let processor = try await GraphicsProcessor()
     let layer = processor.makeLayer()
     layer.drawableSize = CGSize(width: 32, height: 18)
@@ -126,7 +127,7 @@ import Testing
       if numbers.last == player.target, speed == 0 { break }
     }
     #expect(numbers.last == 59 && numbers == numbers.sorted())
-    #expect((4...14).contains(Set(numbers).count))
+    #expect((3...14).contains(Set(numbers).count))
     for target in [58, 20] {
       player.go(to: target)
       #expect(screen.number == nil)

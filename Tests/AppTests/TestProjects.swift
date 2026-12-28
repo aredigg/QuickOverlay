@@ -128,6 +128,9 @@ import Testing
   /// macOS only asks for the pictures of a video if somebody could see them. So a small corner of
   /// the window comes in front of everything else. The app does not remember this place.
   ///
+  /// From now on, the app has no symbol in the Dock. Only the windows of such apps are also seen if
+  /// another app fills the whole display.
+  ///
   /// - Parameter project: `ProjectDocument`. The project.
   /// - Returns: `NSWindow`. Its window. The list has the keyboard.
   /// - Throws: An error that only cancels the test if nothing can be seen now, as in
@@ -135,6 +138,7 @@ import Testing
   func watch(_ project: ProjectDocument) async throws -> NSWindow {
     let window = try #require(project.windowForSheet)
     let screen = try #require(NSScreen.main).frame
+    NSApplication.shared.setActivationPolicy(.accessory)
     window.setFrameAutosaveName("")
     window.level = .screenSaver
     window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -151,7 +155,7 @@ import Testing
   ///   - window: `NSWindow`. Where the picture will be seen.
   ///   - isSeen: `() -> Bool`. Tells whether it has come.
   /// - Throws: An error that only cancels the test if nothing can be seen for five seconds, because
-  ///   the display is asleep, because the Mac is locked, or because another app fills the display.
+  ///   the display is asleep, or because the Mac is locked.
   func wait(in window: NSWindow, until isSeen: () -> Bool) async throws {
     var end = ContinuousClock.now + .seconds(5)
     while !isSeen() {

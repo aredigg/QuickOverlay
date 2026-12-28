@@ -31,10 +31,11 @@ import Telemetry
     /// `ProjectClip.ID?`. `nil` if the project is empty.
     let clip: ProjectClip.ID?
 
-    /// `files` stand for the files of the recording.
+    /// `files` stand for the open files of the recording.
     ///
-    /// `[MediaReference.ID?]`. In the right order. `nil` for each one that is not open.
-    let files: [MediaReference.ID?]
+    /// `[UUID?]`. In the right order. A file that is opened once more is another one, because the
+    /// old one cannot be read any more. `nil` for each one that is not open.
+    let files: [UUID?]
 
     /// `isPossible` tells whether there is something to open.
     ///
@@ -137,6 +138,12 @@ import Telemetry
     set { wish = newValue.map { Wish(clip: clip, speed: $0) } }
   }
 
+  /// `lost` is where a recording stood when one of its files was gone.
+  ///
+  /// `(clip: ProjectClip.ID?, moment: VideoTime)?`. It is seen there again as soon as the file is
+  /// back. `nil` if this has not happened, or if another recording has been seen since.
+  private var lost: (clip: ProjectClip.ID?, moment: VideoTime)?
+
   /// `isPrepared` tells whether another recording was opened in advance.
   ///
   /// `Bool`. `true` also if this is not finished yet.
@@ -166,26 +173,32 @@ import Telemetry
 
   /// `problem` tells why nothing can be seen.
   ///
-  /// `(any ExplainedError)?`. Also if the recording is open, but its pictures cannot be drawn.
+  /// `(any ExplainedError)?`. Also if the recording is open, but its pictures cannot be read or
+  /// drawn.
   var problem: (any ExplainedError)? {
     if case .failed(let error) = visible?.screen.state { return error }
-    return error
+    return error ?? visible?.player.problem
   }
+
+  /// `isWaiting` tells if the user has to wait.
+  ///
+  /// `Bool`. `true` while a recording is opened, and if the disk of the one that is seen does not
+  /// answer.
+  var isWaiting: Bool { isOpening || visible?.player.isWaiting == true }
 
   /// `request(for:)` tells what can be opened of a recording now.
   ///
   /// - Parameter clip: `ProjectClip?`. The recording. `nil` for nothing.
   /// - Returns: `Request`. Changes when one of the files has been opened.
   func request(for clip: ProjectClip?) -> Request {
-    let files = clip?.files.map { media.video(for: $0) == nil ? nil : $0.id }
-    return Request(clip: clip?.id, files: files ?? [])
+    Request(clip: clip?.id, files: clip?.files.map(media.opening) ?? [])
   }
 
   /// `show(_:)` opens a recording, and waits until it is seen.
   ///
   /// The one before stands still from now on. This does not end while the window cannot be seen. If
   /// the user chooses another recording meanwhile, cancel this first. If the recording is seen
-  /// already, nothing happens.
+  /// already, nothing happens. If one of its files was opened again, it stays at the same place.
   ///
   /// - Parameter clip: `ProjectClip?`. The recording. If one of its files is not open, or if this
   ///   is `nil`, nothing is seen.
@@ -194,7 +207,7 @@ import Telemetry
     self.clip = clip?.id
     if wish?.clip != clip?.id { wish = nil }
     error = nil
-    if visible?.request != request { visible?.player.stop() }
+    if let visible, visible.request != request { leave(visible, for: request) }
     guard let clip, request.isPossible, visible?.request != request, !isClosed else {
       if visible?.request != request { visible = nil }
       (next, opening, wish, isOpening) = (nil, nil, nil, false)
@@ -208,6 +221,20 @@ import Telemetry
     case .failed(let error):
       (visible, opening, wish, isOpening, self.error) = (nil, nil, nil, false, error)
     case nil: break
+    }
+  }
+
+  /// `leave(_:for:)` stops the recording that is seen, because another one takes its place.
+  ///
+  /// - Parameters:
+  ///   - clip: `OpenClip`. The recording that is seen.
+  ///   - request: `Request`. What will be seen. If it is the same recording, one of its files has
+  ///     changed. Then its place is remembered.
+  private func leave(_ clip: OpenClip, for request: Request) {
+    let player = clip.player
+    player.stop()
+    if clip.request.clip == request.clip {
+      lost = (request.clip, player.times.starts[player.target])
     }
   }
 
@@ -288,6 +315,7 @@ import Telemetry
     guard opening?.request == request else { return nil }
     switch (player, screen, size) {
     case (.success(let player?), .success(let processor), let size?):
+      if let lost, lost.clip == clip.id { player.go(to: player.times.index(at: lost.moment)) }
       let screen = PreviewScreen(of: player.pictures, on: processor)
       return .ready(
         OpenClip(request: request, name: clip.name, size: size, player: player, screen: screen))
@@ -322,6 +350,6 @@ import Telemetry
     for await isDecided in states where isDecided { break }
     guard !Task.isCancelled, !isClosed else { return }
     if let speedAfterOpening { clip.player.play(at: speedAfterOpening) }
-    (visible, next, opening, wish, isOpening) = (clip, nil, nil, nil, false)
+    (visible, next, opening, wish, lost, isOpening) = (clip, nil, nil, nil, nil, false)
   }
 }

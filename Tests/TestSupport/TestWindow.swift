@@ -21,6 +21,14 @@ public import AppKit
     return CGDisplayIsAsleep(CGMainDisplayID()) == 0 && !isLocked
   }
 
+  /// `isMirrored` tells if another display shows the same.
+  ///
+  /// `Bool`. If the display is sent to a television with AirPlay, macOS does not tell when a
+  /// picture was seen.
+  public nonisolated static var isMirrored: Bool {
+    CGDisplayIsInMirrorSet(CGMainDisplayID()) != 0
+  }
+
   /// `window` is the window itself.
   ///
   /// `NSWindow`. It has 16 × 9 points.

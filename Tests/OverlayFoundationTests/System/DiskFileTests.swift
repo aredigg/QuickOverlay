@@ -75,16 +75,21 @@ import Testing
   }
 
   /// `shortenedFilesAreReported()` fails if a file that loses its end while it is open stops the
-  /// app or gives invented bytes.
+  /// app or gives invented bytes, or if it still counts as complete.
   @Test func shortenedFilesAreReported() async throws {
     let folder = try TemporaryFolder(with: ["short.mp4": "0123456789"])
     let place = folder.place.appending(path: "short.mp4")
     let file = try await DiskFile(place)
+    #expect(await file.isComplete())
     let writer = try FileHandle(forWritingTo: place)
+    try writer.truncate(atOffset: 9)
+    #expect(await !file.isComplete())
     try writer.truncate(atOffset: 5)
-    try writer.close()
     await #expect(throws: FileError.incomplete) { try await file.bytes(in: 0..<10) }
     #expect(try await file.bytes(in: 0..<5) == Array("01234".utf8))
+    try writer.truncate(atOffset: 0)
+    try writer.close()
+    #expect(try await DiskFile(place).isComplete())
   }
 
   /// `cancelledWorkEnds()` fails if a file is read although nobody wants its content any more.

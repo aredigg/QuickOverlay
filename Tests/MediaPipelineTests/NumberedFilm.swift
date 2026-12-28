@@ -38,6 +38,11 @@ struct NumberedFilm: CustomTestStringConvertible, Hashable, Sendable {
   /// `Int`. In a picture that lies on its side, the bars are along this direction.
   var height = 192
 
+  /// `isNoisy` tells if the lower half of each picture is noise.
+  ///
+  /// `Bool`. As in ``TestFootage/noise(x:y:number:)``. Only for films that are not turned.
+  var isNoisy = false
+
   /// `first` is the number of the first picture.
   ///
   /// `Int`. Not 0 for a later part of a recording.
@@ -124,7 +129,8 @@ struct NumberedFilm: CustomTestStringConvertible, Hashable, Sendable {
     let columns = (0..<width).map { bars[$0 * bars.count / width] }
     let rows = (0..<height).map { bars[(height - 1 - $0) * bars.count / height] }
     return try TestFootage().picture(width: width, height: height) { x, y in
-      isUpright ? columns[x] : rows[y]
+      if isNoisy, y >= height / 2 { return TestFootage.noise(x: x, y: y, number: number) }
+      return isUpright ? columns[x] : rows[y]
     }
   }
 

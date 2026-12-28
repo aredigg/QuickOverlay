@@ -93,6 +93,17 @@ import Testing
     }
   }
 
+  /// `wait(until:)` waits for a report of the painter.
+  ///
+  /// It needs a moment, because it comes from another thread. If it never comes, the time limit of
+  /// the test counts.
+  ///
+  /// - Parameter isHere: `() -> Bool`. Returns `true` as soon as the test can go on.
+  /// - Throws: `CancellationError` if it takes too long.
+  func wait(until isHere: () -> Bool) async throws {
+    while !isHere() { try await Task.sleep(for: .milliseconds(1)) }
+  }
+
   /// `refresh()` asks the painter for the next picture, and waits until it is drawn.
   ///
   /// On a real screen, a picture is also seen about three refreshes later.

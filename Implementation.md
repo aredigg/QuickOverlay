@@ -162,7 +162,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
 | `ProjectClip`, `MediaReference` | Values | One recording in the project, and one of the files that it consists of: where it is, and how to recognise it |
-| `ProjectMedia` | Observable class on the main actor | Opens the videos of a project in the background, keeps them open, and tells how far it is |
+| `ProjectMedia` | Observable class on the main actor | Opens the videos of a project in the background, keeps them open, and tells how far it is. Finds out which ones are gone together with a disk |
 | `MediaError`, `RejectedFile` | Values | Why a video is not used although its file is fine, and which file it is |
 | `ProjectFile`, `ProjectFileError` | Values | A project in the form in which it is saved, and why one cannot be opened |
 | `MovieFile` | Immutable value | One open video file: its parts, its tracks, and what is wrong with it |
@@ -238,6 +238,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `TileStore` | Actor | Map tiles from memory, disk or network |
 | `PlayableRecording` | Value | A recording in the form that Apple's player needs: all of its files in one sequence |
 | `PreviewPlayer` | Observable class on the main actor, one for each opened recording | Plays it at any speed, stops exactly at the picture that is seen, and jumps to exactly the right one |
+| `DiskInquiry` | Class on the main actor | Asks the disk for pictures that stay away, because Apple's player does not say why |
 | `PictureReceiver` | Class, created by AVFoundation | Receives every picture that macOS has decoded, and keeps it until it is due |
 | `PictureRecognition` | Value | Finds out which picture macOS has handed over, and refuses old ones, above all after a stop |
 | `PictureQueue` | Value | The pictures that wait, each with the moment at which it is due |
@@ -837,6 +838,7 @@ The player itself makes mistakes. Each of them was seen in our trials, most of t
 | A video has ended, and is started again somewhere else. It stops at once. | 1 of 3000 | macOS may not stop at the end. We do this |
 | A player is given up before it has prepared its video, because the user goes through the list quickly. Then the whole app crashes. | 1 of 3000 | We always wait until it is prepared, even if nobody needs it any more |
 | It is asked to decode pictures in advance (14.5) while it jumps. Then no picture ever comes. | 1 of 200 | It is only asked when the recording is opened, before it can be moved |
+| A disk does not answer, or is gone. The pictures stay away, but the clock goes on, and nobody is told. | Always | We notice it, and ask the disk ourselves (14.6) |
 
 The user sees nothing of all this, because the picture before stays until the right one is there. While a video is played, one of 60,000 pictures was an old one. It is not shown, and the next one follows at once.
 
@@ -891,6 +893,7 @@ Reading what a picture states about its colours was slow as well. Apple's newest
 | What we tried on macOS 27.3 | What happens |
 |---|---|
 | Asking when a picture was seen | After a quarter of a second without a new one, macOS says "never", although the picture is there: 15 of 15 times |
+| The same, while AirPlay shows the display on a television | It always says "never". So the app must not depend on this |
 | A new size for each picture, up to 3840×2160 | All of them are seen, and the next picture has the new size already |
 | When a picture is seen | 30 to 40 ms after the call, as macOS says in advance |
 | Drawing before the video is in a window | The picture is there as soon as the window shows it |
@@ -922,6 +925,35 @@ An open recording does not start at once either. The player only begins to decod
 | The next pictures are decoded in advance too | 49 to 87 ms | 50 to 88 ms, once 133 ms |
 
 So the video stands still for about 0.07 s. It takes 11 ms until macOS says that the recording has ended, and about 10 ms until the next one is played. Then its first 35 ms are left out, as after each start, because the drawing works that much ahead. **This is only so in the preview.** An export reads all pictures one after the other, and leaves out none.
+
+### 14.6 When a disk does not deliver
+
+External disks go to sleep, and need some seconds to wake up. They are pulled out, or their connection breaks. Apple's player does not tell any of this. No more pictures come, but its clock goes on, and it says that all is well. When the disk answers again, the video goes on where the clock is, and everything in between was never seen. A jump ends without a picture.
+
+So the app looks four times in a second if the pictures still come. If one is due, and nothing at all has come since the last look, the app reads the missing pictures from the disk itself. What happens then depends on the disk:
+
+| The disk | What the app does |
+|---|---|
+| It does not answer within a quarter of a second | The video stands still at the picture that is seen, or at the last one that has come if the window is hidden. If the user has gone somewhere and nothing has come from there yet, it is this place. It waits there. As soon as the disk answers, it goes on with the next picture, as fast as before |
+| It says that a part of the file cannot be read | The video stops at the picture that is seen, and the reason stands in its place. Everything that can be read can still be reached |
+| It delivers everything | The player is left alone, because the reason is another one. A picture can be damaged, or the Mac is busy |
+
+A recording is only over when its last picture has come. If this picture is missing when the clock comes to the end, the disk has to answer first. Otherwise, the next recording would follow although the end of this one was never seen.
+
+macOS also tells when a disk is gone. Then the app reads the last byte of each open file. If this fails, the file is closed, and the list shows the warning ([16.11](#1611-missing-videos)). Each file is asked on its own, so nobody waits for a disk that does not answer.
+
+Tried with videos on a disk image, in 3840×2160 at 60 pictures in a second:
+
+| What we did | What happened |
+|---|---|
+| The disk did not answer for 3 s at normal speed, for 5 s backwards, and for 8 s at twice the speed | No picture was left out |
+| The disk was pulled out while the finished app played a video | The reason was there after 0.25 s. Four seconds later, the disk was connected again. The video was back 0.1 s after that, at the same place |
+| The same, but the player had to find out by itself | It takes 1.75 s, because macOS had read so much in advance |
+| A jump to a place that cannot be read | The reason is there after 0.4 to 0.5 s |
+| All was well: 60 starts at up to four times the speed in both directions, and 300 quick jumps, some of them on a Mac that was fully busy | The disk was never asked |
+| All was well: 736 videos were played to their end at up to four times the speed in both directions, 120 of them on a Mac that was fully busy | The last picture had come in time, except once. So nobody has to wait at the end |
+
+Real disks can behave differently. This still has to be tried.
 
 ---
 
@@ -1070,6 +1102,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - If the user shows another video, such as an edited version, it takes the place of the missing one. This can be undone.
 - Missing videos that are dropped on the window come back to their old place in the list. They are not added again.
 - **Everything is tried again when a disk is connected, and when the user returns to the app.** With a real disk image, the video was open 9 ms after the disk was there.
+- **A video can also get lost while the project is open**, because its disk was pulled out. The list shows this at once, and the same reason stands in the place of the video. When the disk is back, the recording is seen again at the same place. It stands still there.
 - If the user cancels while a project is being opened, the remaining videos say that they are not open, and have the button "Open".
 
 ### 16.12 Changing the list
@@ -1110,6 +1143,7 @@ The bar below the video has buttons, the time, a slider, the length and the spee
 - **When a recording has ended, the next one in the list follows**, at the same speed. If one is selected, the selection moves along. If several are selected, only these are played. After the last one, its last picture stays, and the command "Play" starts it from its beginning.
 - If the next recording cannot be played, for example because its file is missing, the reason stands in its place, and nothing is played any more.
 - Nothing follows if the user goes to the end by hand, or plays backwards to the beginning.
+- **If the disk of a video has to wake up, nothing gets lost.** The last picture stays, and a wheel turns. All commands work meanwhile. Then the video goes on with the next picture ([14.6](#146-when-a-disk-does-not-deliver)).
 - When the user selects another recording, the one before stops. A key that is pressed while the new one is being opened is not lost: it is played as soon as it is seen.
 - When a window is closed, its sound stops at once.
 - **The display stays awake while a video is played.** macOS does not do this by itself if an app draws the pictures.
@@ -1273,7 +1307,7 @@ Tests inside the app run one after the other. They share one app, with one list 
 
 Some tests open a real window for a moment, in a corner of the display and hardly larger than a dot. macOS only asks an app for pictures if somebody could see them. These windows are seen even in front of an app that fills the whole display. The tests are skipped while the display is asleep or locked.
 
-Tests inside the app that need pictures show a corner of the app's own window in the same way. macOS does not show this window in front of an app that fills the display. Such a test then gives up after five seconds and says why. This is no failure, but the test has to be run again.
+Tests inside the app that need pictures show a corner of the app's own window in the same way. The app takes its symbol out of the Dock for this, because macOS never shows the windows of other apps in front of an app that fills the display. If the display is asleep or locked, such a test gives up after five seconds and says why. This is no failure, but the test has to be run again.
 
 ### 20.5 Not automated
 

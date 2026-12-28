@@ -16,20 +16,39 @@ public import UniformTypeIdentifiers
 /// The project only knows where its videos are. This opens them in the background, keeps them open,
 /// and tells how far it is, so that the interface never waits for a disk.
 @Observable @MainActor public final class ProjectMedia {
+  /// `OpenFile` is a file that can be used.
+  ///
+  /// ## Purpose
+  ///
+  /// The right to read a file must last as long as the file is used. A file can be opened again, if
+  /// its disk was removed and has come back. Whoever still uses the old one must learn of it.
+  private struct OpenFile {
+    /// `id` tells it from the same file if that is opened again.
+    ///
+    /// `UUID`. A new one each time.
+    let id = UUID()
+
+    /// `video` is the content.
+    ///
+    /// `RecordedVideo`. With its telemetry.
+    let video: RecordedVideo
+
+    /// `access` are the rights that were needed to open it.
+    ///
+    /// `[FileAccess]`. They last as long as this exists.
+    let access: [FileAccess]
+  }
+
   /// `FileState` is what has come out of a file of the project.
   ///
   /// ## Purpose
   ///
-  /// The user must learn why a video cannot be used. The right to read a file must last as long as
-  /// the file is used.
+  /// The user must learn why a video cannot be used.
   private enum FileState {
-    /// `open(video:access:)` means that the video can be used.
+    /// `open(_:)` means that the video can be used.
     ///
-    /// - Parameters:
-    ///   - video: `RecordedVideo`. The video with its telemetry.
-    ///   - access: `[FileAccess]`. The rights that were needed to open it. They last as long as
-    ///     this exists.
-    case open(video: RecordedVideo, access: [FileAccess])
+    /// `OpenFile`. The video.
+    case open(OpenFile)
 
     /// `closed(_:)` means that the video cannot be used.
     ///
@@ -140,8 +159,24 @@ public import UniformTypeIdentifiers
   /// - Parameter file: `MediaReference`. A file of the project.
   /// - Returns: `RecordedVideo?`. `nil` if it is not open.
   public func video(for file: MediaReference) -> RecordedVideo? {
-    guard case .open(let video, _) = files[file.id] else { return nil }
-    return video
+    openFile(for: file)?.video
+  }
+
+  /// `opening(of:)` tells if a file is still the same open one as before.
+  ///
+  /// - Parameter file: `MediaReference`. A file of the project.
+  /// - Returns: `UUID?`. Another one each time that the file is opened. `nil` if it is not open.
+  public func opening(of file: MediaReference) -> UUID? {
+    openFile(for: file)?.id
+  }
+
+  /// `openFile(for:)` finds a file that can be used.
+  ///
+  /// - Parameter file: `MediaReference`. A file of the project.
+  /// - Returns: `OpenFile?`. `nil` if it is not open.
+  private func openFile(for file: MediaReference) -> OpenFile? {
+    guard case .open(let opened) = files[file.id] else { return nil }
+    return opened
   }
 
   /// `problem(with:)` tells why a file is not open.
@@ -167,6 +202,23 @@ public import UniformTypeIdentifiers
   /// The user may have connected a disk, or put a file back.
   public func retry() {
     open(missingFiles)
+  }
+
+  /// `check()` finds out which videos cannot be read any more, and tries to open them again.
+  ///
+  /// Their disk may have been removed, or a file has become shorter. Then the user learns why the
+  /// video cannot be used. Nobody waits for a disk that does not answer, because every file is
+  /// looked at on its own.
+  public func check() {
+    for file in project.snapshot.files {
+      guard let opened = openFile(for: file) else { continue }
+      Task { [weak self] in
+        guard await !opened.video.movie.file.isComplete(), self?.opening(of: file) == opened.id
+        else { return }
+        self?.files[file.id] = nil
+        self?.open([file])
+      }
+    }
   }
 
   /// `add(_:)` opens videos, and then puts them at the end of the project.
@@ -247,7 +299,7 @@ public import UniformTypeIdentifiers
   ) async {
     switch result {
     case .success(let video) where video.movie.identity == file.identity:
-      files[file.id] = .open(video: video, access: found.map { [$0.access] } ?? [])
+      files[file.id] = .open(OpenFile(video: video, access: found.map { [$0.access] } ?? []))
       if let found, found.isOutdated {
         project.relocate([
           file.moved(to: found.place, bookmark: await FileBookmark(found.place))
@@ -343,10 +395,12 @@ public import UniformTypeIdentifiers
         guard known.insert(arrival.file.identity).inserted else { continue }
         if let files = missing[arrival.file.identity] {
           found += files.map { $0.moved(to: place, bookmark: arrival.file.bookmark) }
-          for file in files { self.files[file.id] = .open(video: arrival.video, access: access) }
+          for file in files {
+            self.files[file.id] = .open(OpenFile(video: arrival.video, access: access))
+          }
         } else if wanted == nil || findings.chosen.contains(place) {
           new.append(arrival.file)
-          files[arrival.file.id] = .open(video: arrival.video, access: access)
+          files[arrival.file.id] = .open(OpenFile(video: arrival.video, access: access))
         }
       case .success: rejected.append(RejectedFile(place: place, error: MediaError.noPictures))
       case .failure(let error): rejected.append(RejectedFile(place: place, error: error))

@@ -18,6 +18,11 @@ import OverlayModel
   /// `NotificationCenter.ObservationToken?`. macOS tells it only as long as this exists.
   private var connecting: NotificationCenter.ObservationToken?
 
+  /// `disconnecting` tells when a disk was removed.
+  ///
+  /// `NotificationCenter.ObservationToken?`. macOS tells it only as long as this exists.
+  private var disconnecting: NotificationCenter.ObservationToken?
+
   /// `projects` are all open projects.
   ///
   /// `[ProjectDocument]`. The oldest one first.
@@ -34,9 +39,13 @@ import OverlayModel
   func applicationWillFinishLaunching(_ notification: Notification) {
     OpenFileLimit.raise()
     MenuBar().install(in: NSApplication.shared)
-    connecting = NSWorkspace.shared.notificationCenter.addObserver(
-      of: NSWorkspace.shared, for: .didMountVolume
-    ) { [weak self] _ in self?.retryMissingVideos() }
+    let (workspace, center) = (NSWorkspace.shared, NSWorkspace.shared.notificationCenter)
+    connecting = center.addObserver(of: workspace, for: .didMountVolume) { [weak self] _ in
+      self?.retryMissingVideos()
+    }
+    disconnecting = center.addObserver(of: workspace, for: .didUnmountVolume) { [weak self] _ in
+      self?.checkVideos()
+    }
   }
 
   /// `applicationDidBecomeActive(_:)` looks for missing videos again, because the user may have
@@ -50,6 +59,11 @@ import OverlayModel
   /// `retryMissingVideos()` opens the videos that are there again, in all projects.
   private func retryMissingVideos() {
     for project in projects { project.workspace.media.retry() }
+  }
+
+  /// `checkVideos()` finds out which videos are gone together with a disk, in all projects.
+  private func checkVideos() {
+    for project in projects { project.workspace.media.check() }
   }
 
   /// `application(_:open:)` adds the videos that were dropped on the symbol of the app, or that

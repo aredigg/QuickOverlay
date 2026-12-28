@@ -24,6 +24,11 @@ public struct PlayableRecording {
   /// `PictureTimes`. In the whole recording.
   public let times: PictureTimes
 
+  /// `recording` knows where each picture is stored.
+  ///
+  /// `JoinedVideo`. The recording as the rest of the app uses it.
+  let recording: JoinedVideo
+
   /// `framings` tells how the pictures of each file are shown.
   ///
   /// `[(end: Int, framing: PictureFraming)]`. In the order of the files. Each one is valid for the
@@ -79,6 +84,7 @@ public struct PlayableRecording {
     plan.frameDuration = CMTime(value: 1, timescale: 600)
     plan.sourceTrackIDForFrameTiming = pictures.trackID
     self.times = times
+    self.recording = recording
     self.framings = framings
     self.sequence = sequence
     delivery = AVVideoComposition(configuration: plan)

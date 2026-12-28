@@ -5,7 +5,8 @@
 import AVFoundation
 public import MovieContainer
 public import Observation
-import OverlayFoundation
+public import OverlayFoundation
+import Telemetry
 
 /// `PreviewPlayer` plays a recording.
 ///
@@ -28,6 +29,11 @@ import OverlayFoundation
 /// Nothing of this is seen, because ``PlayerPictures`` keeps the old picture until the right one is
 /// there. Only one jump runs at a time. Whatever is asked for meanwhile happens afterwards. If one
 /// jump interrupted another, macOS would now and then show neither of the two pictures.
+///
+/// If a disk rests or is gone, the player of macOS does not tell. Its clock just goes on without
+/// pictures. So this looks from time to time if they still come, and asks the disk if they do not.
+/// If it does not answer, the recording waits for it, and nothing is lost. If something cannot be
+/// read, it is known why.
 @Observable @MainActor public final class PreviewPlayer {
   /// `isObservable` lets the interface follow what the player does.
   ///
@@ -38,6 +44,11 @@ import OverlayFoundation
   ///
   /// `Int`. Once is nearly always enough. A damaged picture never comes.
   private static let patience = 5
+
+  /// `rhythm` tells how often this looks if the pictures still come.
+  ///
+  /// `Duration`. Rarely enough that it costs nothing.
+  private static let rhythm = Duration.milliseconds(250)
 
   /// `pictures` hands out the pictures that shall be seen.
   ///
@@ -117,6 +128,50 @@ import OverlayFoundation
   /// soon as it is told to do something else.
   public private(set) var endSpeed: Double?
 
+  /// `recording` knows where each picture is stored.
+  ///
+  /// `JoinedVideo`. Only used if a picture stays away.
+  private let recording: JoinedVideo
+
+  /// `pace` tells when it is time to look again.
+  ///
+  /// `any Clock<Duration>`. The clock of the Mac.
+  private let pace: any Clock<Duration>
+
+  /// `isWatching` tells that this looks from time to time if the pictures come.
+  ///
+  /// `Bool`. `false` if none is expected.
+  private var isWatching = false
+
+  /// `latest` is what had come last when this looked the last time.
+  ///
+  /// `Int??`. A place in the list of all pictures, or `nil` if there was none. `nil` also if nobody
+  /// has looked since the last command.
+  private var latest: Int??
+
+  /// `inquiry` asks the disk why no picture comes.
+  ///
+  /// `DiskInquiry?`. `nil` as long as all is well.
+  private var inquiry: DiskInquiry?
+
+  /// `isOver` tells that the clock of the player has come to the end of the recording.
+  ///
+  /// `Bool`. If the last picture is missing, the recording only ends when it is known that this is
+  /// not the fault of the disk.
+  private var isOver = false
+
+  /// `isWaiting` tells that the disk does not answer.
+  ///
+  /// `Bool`. The picture that is seen stays until it does. Then the recording goes on from there,
+  /// as fast as before.
+  public private(set) var isWaiting = false
+
+  /// `problem` tells why the next picture cannot be read.
+  ///
+  /// `FileError?`. The recording stands still then. `nil` if nothing is wrong, and as soon as it is
+  /// told to do something else, because other pictures may still be there.
+  public private(set) var problem: FileError?
+
   /// `speed` tells how fast the recording is played.
   ///
   /// `Double`. 1 is as fast as it was recorded. 0 stands still. Negative numbers go backwards.
@@ -127,7 +182,7 @@ import OverlayFoundation
   /// `VideoTime`. The picture that was drawn last can be a little ahead of it.
   private var clock: VideoTime { VideoTime(player.currentTime()) ?? times.end }
 
-  /// `init(_:readyFor:)` opens a recording, and stands still at its first picture.
+  /// `init(_:readyFor:pace:)` opens a recording, and stands still at its first picture.
   ///
   /// macOS only decodes pictures if it has somewhere to put them. So the player gets a video
   /// output, but nobody ever asks this one for a picture.
@@ -140,9 +195,11 @@ import OverlayFoundation
   /// - Parameters:
   ///   - recording: `PlayableRecording`. The recording.
   ///   - speed: `Double?`. How fast it will be played soon. `nil` if nobody knows whether it will.
+  ///   - pace: `some Clock<Duration>`. Tells when to look if the pictures still come.
   /// - Throws: `PlaybackError`. If macOS cannot play it.
   public init(
-    _ recording: PlayableRecording, readyFor speed: Double? = nil
+    _ recording: PlayableRecording, readyFor speed: Double? = nil,
+    pace: some Clock<Duration> = .continuous
   ) async throws(PlaybackError) {
     Self.isObservable
     let item = AVPlayerItem(asset: recording.sequence)
@@ -157,6 +214,8 @@ import OverlayFoundation
       specification: AVVideoOutputSpecification(tagCollections: [.monoscopicForVideoOutput()]))
     pictures = PlayerPictures(of: recording, from: receiver)
     times = recording.times
+    self.recording = recording.recording
+    self.pace = pace
     self.receiver = receiver
     Task { [weak self, missed = receiver.missed] in
       for await moment in missed { self?.repeatJump(to: moment) }
@@ -169,20 +228,21 @@ import OverlayFoundation
     if let speed, player.status == .readyToPlay {
       player.preroll(atRate: Float(speed), completionHandler: nil)
     }
+    watch()
   }
 
   /// `play(at:)` starts to play from the picture that is seen.
   ///
   /// If it stands still at the last one, the recording starts again from its beginning. If a jump
-  /// is not finished yet, this waits for it.
+  /// is not finished yet, or if the disk does not answer, this waits for it.
   ///
   /// - Parameter speed: `Double`. How fast, but not 0. Negative numbers go backwards.
   public func play(at speed: Double) {
-    endSpeed = nil
+    (endSpeed, problem) = (nil, nil)
     if direction != nil, direction != speed.sign { stop() }
     let isOver = self.speed == 0 && target == times.starts.count - 1
     if isOver, speed > 0 { jump(to: 0) }
-    guard !isJumping else {
+    guard !isJumping, !isWaiting else {
       nextSpeed = speed
       return
     }
@@ -191,16 +251,17 @@ import OverlayFoundation
     detours = Array(times.detours.suffix(1))
     display = display ?? AwakeDisplay(for: "playback")
     player.rate = Float(speed)
+    watch()
   }
 
   /// `stop()` stands still at the picture that is seen.
   ///
   /// A picture is chosen for the moment when it will be on the screen, so it can be a little ahead
   /// of the player's clock. The player goes to exactly this picture. If nobody looks at the
-  /// pictures, it stays where its clock is.
+  /// pictures, it stays where its clock is, but not behind the last picture that has come.
   public func stop() {
     (nextSpeed, endSpeed) = (nil, nil)
-    if direction != nil { jump(to: hold()) }
+    if direction != nil { jump(to: hold()) } else if !isJumping { display = nil }
   }
 
   /// `go(to:)` jumps to a picture.
@@ -229,14 +290,24 @@ import OverlayFoundation
     go(to: target + count)
   }
 
-  /// `arriveAtTheEnd()` stops at the last picture when the recording has ended.
+  /// `lastNumber` is the picture with which the recording ends.
   ///
-  /// If it was played backwards, this is the first one. macOS sometimes leaves it out. Nothing
-  /// happens if the player has been sent somewhere else meanwhile.
+  /// `Int`. Its place in the list of all pictures. It is the first one if it is played backwards.
+  private var lastNumber: Int { direction == .minus ? 0 : times.starts.count - 1 }
+
+  /// `arriveAtTheEnd()` is called when the clock of the player has come to the end.
+  ///
+  /// The last picture has come long before that, unless something is wrong. So this looks at once.
+  /// Nothing happens if the player has been sent somewhere else meanwhile.
   private func arriveAtTheEnd() {
-    let end = direction == .minus ? 0 : times.starts.count - 1
-    guard direction != nil, times.index(at: clock) == end else { return }
-    let speed = speed
+    guard direction != nil, times.index(at: clock) == lastNumber else { return }
+    isOver = true
+    _ = look()
+  }
+
+  /// `finish()` stops at the last picture, because the recording has ended.
+  private func finish() {
+    let (end, speed) = (lastNumber, speed)
     _ = hold()
     jump(to: end)
     endSpeed = speed
@@ -256,7 +327,9 @@ import OverlayFoundation
   private func jump(to number: Int) {
     pictures.expect(number)
     (target, endSpeed, repetitions) = (number, nil, 0)
+    (inquiry, isOver, isWaiting, problem) = (nil, false, false, nil)
     jump()
+    watch()
   }
 
   /// `repeatJump(to:)` repeats a jump after which macOS has not handed over the right picture.
@@ -311,7 +384,114 @@ import OverlayFoundation
         await player.seek(to: moment, toleranceBefore: .zero, toleranceAfter: .zero)
       }
       isJumping = false
-      if let nextSpeed { play(at: nextSpeed) } else { display = nil }
+      goOn()
+    }
+  }
+
+  /// `goOn()` does what had to wait for a jump, or for the disk.
+  private func goOn() {
+    guard !isJumping else { return }
+    if let nextSpeed { play(at: nextSpeed) } else { display = nil }
+  }
+
+  /// `watch()` looks from time to time if the pictures come, until none is expected any more.
+  private func watch() {
+    latest = nil
+    guard !isWatching else { return }
+    isWatching = true
+    Task { [weak self, pace] in
+      repeat { try? await pace.sleep(for: Self.rhythm) } while self?.look() == true
+      self?.isWatching = false
+    }
+  }
+
+  /// `look()` notices if a picture is due that has not come, and asks the disk for it.
+  ///
+  /// The disk is only asked if nothing at all has come since the last look. If it has not answered
+  /// when this looks once more, the recording waits for it. If it delivers everything, the picture
+  /// stays away for another reason, and the player is left alone.
+  ///
+  /// The recording ends in the same way. If its last picture is missing, this waits for the answer
+  /// first.
+  ///
+  /// - Returns: `Bool`. `false` if no other picture is expected.
+  private func look() -> Bool {
+    guard problem == nil else { return false }
+    guard !isWaiting || nextSpeed == nil else { return true }
+    let newest = receiver.newest
+    let isSilent = latest == .some(newest)
+    latest = .some(newest)
+    let due = direction == nil ? target : times.index(at: clock)
+    let isLate = isLate(newest, for: due)
+    guard isLate, isSilent else {
+      inquiry = nil
+      if isWaiting {
+        isWaiting = false
+        goOn()
+      } else if isOver, !isLate {
+        finish()
+      }
+      return isLate || direction != nil
+    }
+    let moment = times.starts[due]
+    if let inquiry, inquiry.period.contains(moment) {
+      if !inquiry.isAnswered { wait() } else if isOver { finish() }
+      return isWaiting || direction != nil
+    }
+    inquiry = DiskInquiry(for: period(around: moment), of: recording) { [weak self] problem in
+      self?.use(problem)
+    }
+    return true
+  }
+
+  /// `isLate(_:for:)` tells whether a picture is missing.
+  ///
+  /// - Parameters:
+  ///   - newest: `Int?`. The picture that has come last, as a place in the list of all pictures.
+  ///   - due: `Int`. The one that should be seen now.
+  /// - Returns: `Bool`. `true` if this one has not come yet.
+  private func isLate(_ newest: Int?, for due: Int) -> Bool {
+    guard let newest else { return true }
+    return switch direction {
+    case .plus?: newest < due
+    case .minus?: newest > due
+    case nil: newest != due
+    }
+  }
+
+  /// `period(around:)` chooses the pictures for which the disk is asked.
+  ///
+  /// These are the next ones that the player needs. Before it can show a single picture, it needs
+  /// some of those before it. It is the same if it plays backwards.
+  ///
+  /// - Parameter moment: `VideoTime`. When the picture appears that has not come.
+  /// - Returns: `Range<VideoTime>`. Longer if the recording is played faster.
+  private func period(around moment: VideoTime) -> Range<VideoTime> {
+    let second = Duration.seconds(1) * max(1, abs(speed))
+    let (before, after) = direction == .plus ? (second / 2, second) : (second * 2, second / 2)
+    return moment.advanced(by: .zero - before)..<moment.advanced(by: after)
+  }
+
+  /// `wait()` keeps the picture that is seen until the disk answers.
+  private func wait() {
+    if direction != nil {
+      let (speed, inquiry) = (speed, inquiry)
+      jump(to: hold())
+      (nextSpeed, self.inquiry) = (speed, inquiry)
+    }
+    isWaiting = true
+  }
+
+  /// `use(_:)` does what the answer of the disk allows.
+  ///
+  /// - Parameter problem: `FileError?`. Why a picture cannot be read. `nil` if all is well.
+  private func use(_ problem: FileError?) {
+    if let problem {
+      stop()
+      (inquiry, isWaiting, self.problem) = (nil, false, problem)
+    } else if isWaiting {
+      isWaiting = false
+      goOn()
     }
   }
 }

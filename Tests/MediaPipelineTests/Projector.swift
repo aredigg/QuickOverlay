@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Synchronization
+import Testing
 
 /// `Projector` is the permission to play films.
 ///
@@ -40,6 +41,12 @@ struct Projector: ~Copyable {
       return served
     }
   }
+
+  /// `patience` is how long a test with films may take.
+  ///
+  /// `TimeLimitTrait.Duration`. Nearly all of them need only some seconds. But on a busy Mac, a
+  /// whole minute can go by until a test gets its projector.
+  static let patience = TimeLimitTrait.Duration.minutes(3)
 
   /// `totalCount` is how many projectors there are.
   ///

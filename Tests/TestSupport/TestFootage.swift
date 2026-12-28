@@ -123,6 +123,23 @@ public struct TestFootage: Sendable {
   /// `init()` describes a picture of an ordinary HD video.
   public init() {}
 
+  /// `noise(x:y:number:)` is a brightness that cannot be guessed from those around it.
+  ///
+  /// A film with noise cannot be compressed. So its file is as large as that of a real camera, and
+  /// macOS does not read all of it at once.
+  ///
+  /// - Parameters:
+  ///   - x: `Int`. The column.
+  ///   - y: `Int`. The row.
+  ///   - number: `Int`. The number of the picture.
+  /// - Returns: `Double`. From 0 to 1. Always the same for the same place in the same picture.
+  public static func noise(x: Int, y: Int, number: Int) -> Double {
+    var bits = UInt32(truncatingIfNeeded: x &* 374_761_393 &+ y &* 668_265_263)
+    bits ^= UInt32(truncatingIfNeeded: number &* 1_274_126_177)
+    bits = (bits ^ bits >> 13) &* 2_654_435_761
+    return Double((bits ^ bits >> 16) & 255) / 255
+  }
+
   /// `picture(width:height:brightness:tints:)` stores a picture.
   ///
   /// - Parameters:

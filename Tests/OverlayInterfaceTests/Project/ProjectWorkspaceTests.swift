@@ -74,6 +74,8 @@ import Testing
 
   /// `aVideoIsOpenedAgainWhenItsFilesChange()` fails if a missing video is found and still not
   /// seen, or if the video stops for a moment without need.
+  ///
+  /// If the same file is opened once more, the old one cannot be read any more. So this counts too.
   @Test func aVideoIsOpenedAgainWhenItsFilesChange() async throws {
     let folder = try TemporaryFolder()
     let places = ["a.mp4", "b.mp4"].map { folder.place.appending(path: $0) }
@@ -111,7 +113,8 @@ import Testing
     }
     reopened.media.open()
     await finish(reopened)
-    #expect(reopened.request == workspace.request)
+    #expect(reopened.request.isPossible && reopened.request.clip == workspace.request.clip)
+    #expect(reopened.request != workspace.request)
   }
 
   /// `finish(_:)` waits until nothing is being opened any more.

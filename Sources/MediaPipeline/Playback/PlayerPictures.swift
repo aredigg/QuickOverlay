@@ -109,15 +109,20 @@ public final class PlayerPictures: Sendable {
   ///   - distance: `Duration`. How far away the picture that is seen can be. If it is further away,
   ///     nobody has looked for a while.
   /// - Returns: `Int`. The place of the picture that is seen in the list of all pictures. If nobody
-  ///   has looked since the last jump, it is the one that belongs to the moment.
+  ///   has looked, it is the one that belongs to the moment. But the clock also goes on if the disk
+  ///   does not answer. So it is never further away from the target than the picture that has come
+  ///   last, and it is the target itself if none has come.
   func hold(at moment: VideoTime, within distance: Duration) -> Int {
     seen.withLock { seen in
-      receiver.hold()
-      guard let number = seen.place,
-        times[number].lowerBound <= moment.advanced(by: distance),
+      let newest = receiver.hold()
+      if let number = seen.place, times[number].lowerBound <= moment.advanced(by: distance),
         moment <= times[number].upperBound.advanced(by: distance)
-      else { return times.index(at: moment) }
-      return number
+      {
+        return number
+      }
+      let number = times.index(at: moment)
+      let way = min(number, seen.target)...max(number, seen.target)
+      return min(max(newest ?? seen.target, way.lowerBound), way.upperBound)
     }
   }
 

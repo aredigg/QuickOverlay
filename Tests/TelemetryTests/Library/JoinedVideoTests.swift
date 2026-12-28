@@ -4,6 +4,8 @@
 
 import MovieContainer
 import OverlayFoundation
+import Synchronization
+import System
 import Telemetry
 import TestSupport
 import Testing
@@ -293,6 +295,74 @@ import Testing
     let found = times.starts + [times.end]
     #expect(found.map { ($0.nanoseconds + 500_000) / 1_000_000 } == expected)
     #expect(try await join([files[1]]).pictureTimes() == nil)
+  }
+
+  /// `onlyThePicturesOfAPeriodAreRead(_:expected:)` fails if a disk is asked for other pictures
+  /// than those that a player needs in a period.
+  ///
+  /// The first file has five pictures. The first one is cut off, and also a part of the second one.
+  /// A player needs them nevertheless, to decode the others. But it never needs the last one, which
+  /// is cut off too. The second file has no pictures, and the third one has four. All of them last
+  /// for half a second.
+  ///
+  /// - Parameters:
+  ///   - period: `Range<Int64>`. In thousandths of a second from the start of the recording.
+  ///   - expected: `[[Int]]`. The pictures that must be read of the first and the third file.
+  /// - Throws: `any Error`. If an invented video is damaged.
+  @Test(
+    arguments: [
+      (400..<900, [[2], []]), (-2000..<100, [[0, 1], []]), (0..<4300, [[2, 3], [0, 1, 2, 3]]),
+      (1300..<2300, [[], []]), (850..<2850, [[3], [0, 1]]), (4300..<9000, [[], []]),
+    ] as [(Range<Int64>, [[Int]])])
+  func onlyThePicturesOfAPeriodAreRead(_ period: Range<Int64>, expected: [[Int]]) async throws {
+    var cut = TestTrack.pictures(width: 1920, height: 1080)
+    cut.edits = .table("elst", [1, 1300, 18_000, 0x1_0000])
+    let files = [(count: 5, track: cut), (0, cut), (4, .pictures(width: 1920, height: 1080))].map {
+      count, track in
+      var video = TestVideo()
+      video.add([[0]], lasting: 1000, as: TestTrack())
+      if count > 0 { video.add((0..<count).map { [0, UInt8($0)] }, lasting: 15_000, as: track) }
+      return MemoryFile(video.bytes)
+    }
+    var videos: [RecordedVideo] = []
+    for file in files { videos.append(try await RecordedVideo(file)) }
+    let video = JoinedVideo(videos)
+    #expect(video.parts.map(\.start.nanoseconds) == [0, 1_300_000_000, 2_300_000_000])
+    let before = files.map(\.reads.count)
+    let (start, end) = (period.lowerBound * 1_000_000, period.upperBound * 1_000_000)
+    try await video.checkPictures(
+      during: VideoTime(nanoseconds: start)..<VideoTime(nanoseconds: end))
+    let reads = zip(files, before).map { Array($0.reads.dropFirst($1)) }
+    #expect(reads[1].isEmpty)
+    for (file, expected) in zip([0, 2], expected) {
+      var problems: [FileError] = []
+      let places = videos[file].pictures?.samples(noting: &problems).map(\.range) ?? []
+      #expect(reads[file] == expected.map { places[$0] })
+    }
+  }
+
+  /// `anUnreadablePictureIsReported()` fails if nobody learns why a picture cannot be read, or if
+  /// the app goes on asking a disk that does not deliver.
+  @Test func anUnreadablePictureIsReported() async throws {
+    let isGone = Mutex(false)
+    var video = TestVideo()
+    video.add(
+      (0..<4).map { [UInt8($0)] }, lasting: 15_000, as: .pictures(width: 1920, height: 1080))
+    let content = video.bytes
+    let file = MemoryFile(size: content.count) { (part) throws(FileError) in
+      if content[part] == [2], isGone.withLock({ $0 }) { throw .unreadable(.ioError) }
+      return Array(content[part])
+    }
+    let joined = JoinedVideo([try await RecordedVideo(file)])
+    let start = VideoTime(nanoseconds: 0)
+    let whole = start..<start.advanced(by: joined.length)
+    try await joined.checkPictures(during: whole)
+    isGone.withLock { $0 = true }
+    let before = file.reads.count
+    await #expect(throws: FileError.unreadable(.ioError)) {
+      try await joined.checkPictures(during: whole)
+    }
+    #expect(file.reads.count == before + 3)
   }
 
   /// `nothingIsInventedForOtherFiles()` fails if a value is shown during a file that has none, or
