@@ -104,17 +104,22 @@ import Testing
     while !isHere() { try await Task.sleep(for: .milliseconds(1)) }
   }
 
-  /// `refresh()` asks the painter for the next picture, and waits until it is drawn.
+  /// `refresh(at:)` asks the painter for the next picture, and waits until it is drawn.
   ///
   /// On a real screen, a picture is also seen about three refreshes later.
   ///
+  /// - Parameter moment: `TimeInterval?`. When the picture is seen, on the clock of the screen.
+  ///   `nil` for a little later than now.
   /// - Returns: `(isGoingOn: Bool, picture: DrawnPicture?)`. Whether the painter wants to be called
   ///   again, and what it has drawn. `nil` for nothing.
   /// - Throws: `any Error`. If something could not be drawn.
-  func refresh() async throws -> (isGoingOn: Bool, picture: DrawnPicture?) {
+  func refresh(at moment: TimeInterval? = nil) async throws -> (
+    isGoingOn: Bool, picture: DrawnPicture?
+  ) {
     let now = CMClock.hostTimeClock.time.seconds
     let drawable = try #require(layer.nextDrawable())
-    let isGoingOn = painter.refresh(at: now + 0.04, before: now + 0.014, on: drawable)
+    let isGoingOn = painter.refresh(
+      at: moment ?? now + 0.04, before: now + 0.014, on: drawable)
     guard painter.renderer.isBusy else {
       try await Task.sleep(for: .milliseconds(1))
       return (isGoingOn, nil)

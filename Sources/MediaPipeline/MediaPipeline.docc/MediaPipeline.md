@@ -13,7 +13,7 @@ This module moves video frames from the file, through the drawing, to the screen
 | Drawing onto the screen | ``PreviewScreen`` |
 | Errors | ``PlaybackError`` |
 
-Inside the module, `PictureReceiver` gets every picture that macOS has decoded. AVFoundation creates it, and `NumberedPictures` tells it what it must know. `PictureRecognition` finds out which picture of the recording it is, and notices if it is a wrong or an old one. Then it waits in a `PictureQueue` until it is due. So every value that is shown can be taken from the exact time of the picture.
+Inside the module, `PictureReceiver` gets every picture that macOS has decoded. AVFoundation creates it, and `NumberedPictures` tells it what it must know. `PictureRecognition` finds out which picture of the recording it is, and notices if it is a wrong or an old one. Then it waits in a `PictureQueue` until it is due. `PicturePace` decides if a picture that is a little late is still seen, and `ScreenRhythm` tells it how fast the screen is. So every value that is shown can be taken from the exact time of the picture.
 
 If pictures stay away, a `DiskInquiry` finds out if the disk is to blame, because Apple's player does not tell.
 

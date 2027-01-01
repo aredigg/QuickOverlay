@@ -167,14 +167,19 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
     }
   }
 
-  /// `take(at:)` takes the picture that shall be seen at a moment.
+  /// `take(at:every:)` takes the picture that shall be seen at a moment.
   ///
-  /// - Parameter moment: `CMTime`. On the clock of the screen.
+  /// - Parameters:
+  ///   - moment: `CMTime`. On the clock of the screen.
+  ///   - interval: `Double?`. How many seconds there are between two pictures of the screen. `nil`
+  ///     if nobody knows. Then pictures that are late are lost.
   /// - Returns: `NumberedPicture?`. `nil` if there is no other one than before.
-  func take(at moment: CMTime) -> NumberedPicture? {
+  func take(at moment: CMTime, every interval: Double? = nil) -> NumberedPicture? {
     state.withLock { state in
       guard let clock = state.item?.timebase else { return nil }
-      return state.queue.take(at: CMClock.hostTimeClock.convertTime(moment, to: clock))
+      return state.queue.take(
+        at: CMClock.hostTimeClock.convertTime(moment, to: clock),
+        pace: interval.map { PicturePace(speed: clock.rate, interval: $0) })
     }
   }
 

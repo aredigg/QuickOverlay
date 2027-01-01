@@ -48,6 +48,46 @@ import Testing
     }
   }
 
+  /// `aForgottenRefreshLosesNothing(speed:moments:step:)` fails if the painter loses a picture
+  /// because macOS has not asked for a while, or if it shows one that is much too late.
+  ///
+  /// The Mac can be so busy that macOS itself drops some pictures. So it is enough if this works
+  /// once. With a mistake in the app, it never does.
+  ///
+  /// - Parameters:
+  ///   - speed: `Double`. How fast the film is played.
+  ///   - moments: `[Double]`. When the screen asks, in parts of a second.
+  ///   - step: `Int`. How far the numbers of two pictures in a row must be apart at most.
+  /// - Throws: `any Error`. If the film cannot be played or drawn.
+  @Test(
+    arguments: [(1, [0, 1, 2, 6, 7, 8], 1), (0.5, [0, 1, 2, 10, 11, 12], 2)]
+      as [(Double, [Double], Int)])
+  func aForgottenRefreshLosesNothing(
+    speed: Double, moments: [Double], step: Int
+  ) async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let screen = try await HiddenScreen(of: viewer.player.pictures)
+    var (isDone, end) = (false, 0.0)
+    for _ in 0..<8 where !isDone {
+      try await viewer.stand(at: 0)
+      _ = try await screen.untilRest()
+      viewer.player.play(at: speed)
+      while viewer.player.speed != 0, !isDone {
+        let start = max(CMClock.hostTimeClock.time.seconds + 0.02, end + 1 / 60)
+        var numbers: [Int] = []
+        for moment in moments {
+          end = start + moment / 120
+          guard let picture = try await screen.refresh(at: end).picture else { continue }
+          numbers.append(NumberedFilm.number(in: picture))
+        }
+        let steps = zip(numbers, numbers.dropFirst()).map { $1 - $0 }
+        isDone = steps.max() == step && steps.reduce(0, +) >= 3
+      }
+    }
+    #expect(isDone)
+  }
+
   /// `onlyNewThingsAreDrawn()` fails if the same picture is drawn again and again while a film
   /// stands still, if something new is not drawn, or if the interface is not told when another
   /// picture of the video is seen, and only then.

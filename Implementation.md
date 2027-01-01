@@ -245,6 +245,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `PictureReceiver` | Class, created by AVFoundation | Receives every picture that macOS has decoded, and keeps it until it is due |
 | `PictureRecognition` | Value | Finds out which picture macOS has handed over, and refuses old ones, above all after a stop |
 | `PictureQueue` | Value | The pictures that wait, each with the moment at which it is due |
+| `PicturePace`, `ScreenRhythm` | Values | Tell how late a picture may still be seen, and how often the screen shows another one |
 | `PlayerPictures`, `ShownPicture` | Class for any thread, value | Hand out the picture for a moment to the drawing, with its number and its exact time |
 | `PlaybackError` | Value | Why macOS cannot play a recording |
 | `PreviewScreen` | Observable class on the main actor, one for each opened recording | Shows a recording and its overlay. The interface only says what is drawn, and how large. |
@@ -873,6 +874,8 @@ The way over the first picture costs about 15 ms. The player takes it by itself 
 
 The interface can also ask at any time which picture this is, for the time below the video. After a jump, the old picture is still seen for a moment, but it does not count any more. Otherwise its time would flash up. While a video is played, the thread only tells ten times in a second that there is another picture, because every change is work for the interface ([16.14](#1614-playing)). The drawing never waits for this, so the values on the video follow every picture.
 
+**A call that macOS forgets loses no picture.** About once in 1,500 pictures of the screen, macOS does not call, and a second link of our own trial is not called either. At first, a picture of the video was lost then in every second trial of ten seconds. Now a picture that is at most 40 ms late is still seen, and the next ones catch up, because the screen shows more pictures than the video has. If it does not, for example at twice the speed, only the newest picture counts. On a screen that is exactly as fast as the video, there is no time to catch up. Then the picture can stay up to 40 ms behind the sound, which nobody notices. Older pictures are skipped, so the video never falls further behind. What waits since before a jump never counts.
+
 **It rests when nothing changes.** Then macOS does not call either. A bell wakes the thread when there is a new note, or when the player has got a new picture. It draws 3.5 ms later. Before the thread looks at anything, it remembers how often the bell has rung. So nothing that comes in between is overlooked.
 
 - If the graphics processor has too much to do, a picture is left out, and the next one is on time again. An export waits instead, because it may not leave out anything.
@@ -902,6 +905,7 @@ Reading what a picture states about its colours was slow as well. Apple's newest
 | Drawing before the video is in a window | The picture is there as soon as the window shows it |
 | A video that is hidden | macOS goes on calling, about 48 times in a second. So the interface must say that there is no place for it |
 | A window that is covered by others, or put away | Two calls in a second, or none |
+| Other apps open and close windows all the time | Now and then, macOS gives no app a place to draw for 0.71 to 0.74 s. The picture stands still, and about 44 pictures are skipped. It happened to two processes at the same moments. Pausing the link, a new link, and asking for the place ourselves did not help: 3 of 3 times, the question itself took as long. So nothing can be done in the app. An export does not need the screen |
 | Work that waits behind a finished picture | Nobody is told that the picture is finished until the waiting is over. macOS ends it after four seconds |
 
 Measured in the finished form of the app, with a video in 3840×2160 at 60 pictures in a second and 40 shapes on top, in a real window on a screen with 72 pictures in a second:
@@ -909,6 +913,7 @@ Measured in the finished form of the app, with a video in 3840×2160 at 60 pictu
 | What | Result |
 |---|---|
 | Pictures that were left out, or drawn twice | None of 260, with 2560×1440 and with 3840×2160 pixels on the screen |
+| The same with a number in each of 600 pictures, and the same number in the overlay, in 3840×2160 at 59.94 pictures in a second | Video and overlay always belonged together. All 599 pictures after the first one were drawn in each of 8 rounds in a row, with all cores busy |
 | Work for the processor | 16 % of one core: 4.5 % for drawing, and the rest for the player |
 | The same at twice the speed | 21 % of one core |
 | The same while nothing changes | 0.1 % |
@@ -927,7 +932,7 @@ An open recording does not start at once either. The player only begins to decod
 | Opened in advance | 50 to 135 ms | 133 to 149 ms, once 416 ms |
 | The next pictures are decoded in advance too | 49 to 87 ms | 50 to 88 ms, once 133 ms |
 
-So the video stands still for about 0.07 s. It takes 11 ms until macOS says that the recording has ended, and about 10 ms until the next one is played. Then its first 35 ms are left out, as after each start, because the drawing works that much ahead. **This is only so in the preview.** An export reads all pictures one after the other, and leaves out none.
+So the video stands still for about 0.07 s. It takes 11 ms until macOS says that the recording has ended, and about 10 ms until the next one is played. The drawing works about 35 ms ahead, so two or three pictures are due at once then. They are still seen, a little late. An export reads all pictures one after the other, and never leaves out any.
 
 ### 14.6 When a disk does not deliver
 

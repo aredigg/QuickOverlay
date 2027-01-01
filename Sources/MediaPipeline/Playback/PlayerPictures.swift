@@ -138,19 +138,27 @@ public final class PlayerPictures: Sendable {
     }
   }
 
-  /// `picture(at:)` returns the picture that shall be seen at a moment.
+  /// `picture(at:every:)` returns the picture that shall be seen at a moment.
   ///
   /// After a stop or a jump, the old picture is returned until the new one is ready.
   ///
-  /// - Parameter moment: `TimeInterval`. When the picture will be on the screen, in seconds on the
-  ///   clock of the screen. A little ahead of now.
+  /// While a film is played, each picture is seen if the screen is fast enough, even if macOS has
+  /// not asked for one in time. Then the next ones are late for a moment.
+  ///
+  /// - Parameters:
+  ///   - moment: `TimeInterval`. When the picture will be on the screen, in seconds on the clock of
+  ///     the screen. A little ahead of now.
+  ///   - interval: `TimeInterval?`. How many seconds there are between two pictures of the screen.
+  ///     `nil` if nobody knows. Then pictures that are late are lost.
   /// - Returns: `ShownPicture?`. `nil` if the first picture is not ready yet.
   /// - Throws: `RenderingError`. If the picture cannot be drawn. This stays so until another one is
   ///   due.
-  public func picture(at moment: TimeInterval) throws(RenderingError) -> ShownPicture? {
+  public func picture(
+    at moment: TimeInterval, every interval: TimeInterval? = nil
+  ) throws(RenderingError) -> ShownPicture? {
     try seen.withLock { seen throws(RenderingError) in
       let time = CMTime(seconds: moment, preferredTimescale: CMTime.precision)
-      if let (number, isPlayed, picture) = receiver.take(at: time) {
+      if let (number, isPlayed, picture) = receiver.take(at: time, every: interval) {
         let framing = framings.first { number < $0.end }?.framing ?? .whole
         seen.picture = Result { () throws(RenderingError) in
           ShownPicture(

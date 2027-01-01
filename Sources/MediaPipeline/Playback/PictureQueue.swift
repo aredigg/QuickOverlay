@@ -88,13 +88,38 @@ struct PictureQueue<Picture> {
     if let now, let newest = newest(at: now) { entries.removeFirst(newest) }
   }
 
-  /// `take(at:)` takes the picture that shall be seen, and forgets all before it.
+  /// `next(before:at:pace:)` finds the picture that shall be seen, if none shall be lost.
   ///
-  /// - Parameter moment: `CMTime`. Where the clock of the player is.
+  /// What waits since before a jump does not count any more.
+  ///
+  /// - Parameters:
+  ///   - newest: `Int`. The place of the newest picture that is due.
+  ///   - moment: `CMTime`. Where the clock of the player is.
+  ///   - pace: `PicturePace`. How quickly pictures are needed.
+  /// - Returns: `Int`. The place of the oldest one that is not too late. The newest one if the
+  ///   screen is too slow to show all of them.
+  private func next(before newest: Int, at moment: CMTime, pace: PicturePace) -> Int {
+    let jump = entries[...newest].lastIndex { $0.direction == nil } ?? 0
+    guard
+      let first = entries[jump...newest].firstIndex(where: {
+        CMTimeAbsoluteValue($0.time - moment) <= pace.delay
+      }), first < newest,
+      CMTimeAbsoluteValue(entries[first + 1].time - entries[first].time) >= pace.step
+    else { return newest }
+    return first
+  }
+
+  /// `take(at:pace:)` takes the picture that shall be seen, and forgets all before it.
+  ///
+  /// - Parameters:
+  ///   - moment: `CMTime`. Where the clock of the player is.
+  ///   - pace: `PicturePace?`. How quickly pictures are needed. `nil` if only the newest one
+  ///     counts.
   /// - Returns: `Picture?`. `nil` if there is no other one than before.
-  mutating func take(at moment: CMTime) -> Picture? {
+  mutating func take(at moment: CMTime, pace: PicturePace? = nil) -> Picture? {
     guard let newest = newest(at: moment) else { return nil }
-    defer { entries.removeFirst(newest + 1) }
-    return entries[newest].picture
+    let number = pace.map { next(before: newest, at: moment, pace: $0) } ?? newest
+    defer { entries.removeFirst(number + 1) }
+    return entries[number].picture
   }
 }

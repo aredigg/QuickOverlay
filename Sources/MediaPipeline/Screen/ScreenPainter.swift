@@ -81,6 +81,11 @@ final class ScreenPainter: NSObject, CAMetalDisplayLinkDelegate {
   /// `View?`. `nil` before the first picture.
   private var drawn: View?
 
+  /// `rhythm` tells how often the screen shows another picture.
+  ///
+  /// `ScreenRhythm`. So it is known if there is time to show all pictures of the video.
+  private var rhythm = ScreenRhythm()
+
   /// `patience` tells how much longer this waits for the first picture of the video.
   ///
   /// `Int`. As often as the screen asks, so it is about a second. The first picture can be damaged.
@@ -198,7 +203,8 @@ final class ScreenPainter: NSObject, CAMetalDisplayLinkDelegate {
     at moment: TimeInterval, on drawable: any CAMetalDrawable
   ) throws(RenderingError) {
     let letter = mailbox.letter
-    let shown = try pictures.picture(at: moment)
+    rhythm.add(moment)
+    let shown = try pictures.picture(at: moment, every: rhythm.interval)
     if shown == nil, drawn == nil, patience > 0 { return }
     let view = View(
       version: letter.version, number: shown?.number, width: drawable.texture.width,

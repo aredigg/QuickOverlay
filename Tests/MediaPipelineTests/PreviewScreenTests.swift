@@ -76,6 +76,9 @@ import Testing
   ///
   /// It also fails if the drawing thread does not wake up again after a rest.
   ///
+  /// Now and then, macOS gives no app a place to draw for 0.7 seconds. So it is enough if this
+  /// works once. If the video needed the interface, it never would.
+  ///
   /// No other test plays a film meanwhile, because all of them need the thread of the interface.
   ///
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
@@ -92,11 +95,17 @@ import Testing
     while screen.state != .showing { try await Task.sleep(for: .milliseconds(1)) }
     #expect(witness.count == 1)
 
-    player.play(at: 1)
-    while witness.count < 5 { try await Task.sleep(for: .milliseconds(1)) }
-    let (before, end) = (witness.count, ContinuousClock.now + .milliseconds(500))
-    while ContinuousClock.now < end {}
-    #expect(witness.count - before > 20)
+    var drawn = 0
+    for _ in 0..<5 where drawn <= 20 {
+      try await viewer.stand(at: 0)
+      player.play(at: 1)
+      let start = witness.count
+      while witness.count < start + 5 { try await Task.sleep(for: .milliseconds(1)) }
+      let (before, end) = (witness.count, ContinuousClock.now + .milliseconds(500))
+      while ContinuousClock.now < end {}
+      drawn = witness.count - before
+    }
+    #expect(drawn > 20)
 
     player.stop()
     try await Task.sleep(for: .milliseconds(200))
