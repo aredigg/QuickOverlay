@@ -133,6 +133,42 @@
         }
       }
     },
+    "ejectedAdvice" : {
+      "comment" : "What to do about “The video was closed.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect the disk again. The video will then open by itself."
+          }
+        }
+      }
+    },
+    "ejectedProblem" : {
+      "comment" : "Problem with a video in the list. The user is ejecting its disk in the Finder, or has done it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video was closed."
+          }
+        }
+      }
+    },
+    "ejectedReason" : {
+      "comment" : "Reason for “The video was closed.”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay closed it so that its disk can be ejected."
+          }
+        }
+      }
+    },
     "newerProjectAdvice" : {
       "comment" : "What to do about “This version cannot open the project.”",
       "extractionState" : "manual",

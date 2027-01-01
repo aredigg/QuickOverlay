@@ -506,6 +506,35 @@ import Testing
     #expect(opened.withLock { $0.count { $0 == "b.mp4" } } == 3)
   }
 
+  /// `anEjectedDiskIsLetGo()` fails if a disk cannot be ejected because the app still has a file
+  /// there, if videos on other disks are closed too, or if one of them does not come back.
+  ///
+  /// The user has removed one of the videos from the project. It is still open, because this can be
+  /// undone.
+  @Test func anEjectedDiskIsLetGo() async throws {
+    let card = try #require(Disk(of: URL(filePath: "/dev/null")))
+    let loader = VideoLoader { (place) async throws(FileError) in
+      let name = place.lastPathComponent
+      return MemoryFile(Self.video(name), on: name == "b.mp4" ? nil : card)
+    }
+    let media = ProjectMedia(of: project, loader: loader)
+    media.add(["a.mp4", "b.mp4", "c.mp4"].map { URL(filePath: "/videos/\($0)") })
+    await finish(media)
+    let files = project.snapshot.clips.flatMap(\.files)
+    let other = media.opening(of: files[1])
+    weak let removed = media.video(for: files[2])?.movie.file as? MemoryFile
+    #expect(removed != nil)
+    project.change("Remove") { $0.clips.removeLast() }
+    media.letGo(of: card)
+    #expect(files.map { media.video(for: $0) != nil } == [false, true, false] && removed == nil)
+    #expect(media.missingFiles == [files[0]] && media.progress == nil)
+    #expect(media.problem(with: files[0]) as? MediaError == .ejected)
+    project.undoManager.undo()
+    media.retry()
+    await finish(media)
+    #expect(media.closedFiles.isEmpty && media.opening(of: files[1]) == other)
+  }
+
   /// `aCancelledVideoCanBeOpenedLater()` fails if the user cannot see that a video is closed after
   /// cancelling, if the app opens it anyway, or if it stays closed forever.
   ///

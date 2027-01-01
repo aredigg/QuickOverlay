@@ -147,6 +147,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.26** Draw video with less power, by not preparing the same memory again for each picture.
 - ☑ ☑ ☑ **4.27** Go on with the next recording when one has ended, because the list tells the order.
 - ☑ ☑ ☑ **4.28** Explain it if a video can no longer be read while it is played, for example because its disk was removed.
+- ☑ ☑ ☑ **4.29** Let go of the videos when the user ejects their disk, because macOS cannot eject it otherwise.
 
 ## Phase 5: Fields, library and picture
 
@@ -206,6 +207,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **6.24** Add `SECURITY.md`, so that security faults can be reported privately.
 - ☐ ☐ ☐ **6.25** Look for borders around soft edges in compressed files with straight transparency, and continue the colours past the edges if there are any.
 - ☐ ☐ ☐ **6.26** Compare ways to enlarge a video in an export, so that it stays as sharp as possible.
+- ☐ ☐ ☐ **6.27** Refuse to eject a disk while an export writes to it or reads from it, and say why.
 
 ## Phase 7: More data files
 

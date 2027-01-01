@@ -4,10 +4,11 @@
 
 import AppKit
 import MovieContainer
-import OverlayInterface
+import OverlayFoundation
 import OverlayModel
 import Testing
 
+@testable import OverlayInterface
 @testable import QuickOverlay
 
 /// `MissingVideoTests` guards that a project finds its videos again, and that the user can help if
@@ -118,6 +119,25 @@ import Testing
     while media.missingFiles.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
     #expect(media.missingFiles == [files[1]])
     #expect(opening != nil && media.opening(of: files[0]) == opening)
+  }
+
+  /// `ejectingLetsGoOfAllVideos()` fails if a project in the background holds on to a disk that the
+  /// user ejects, or if the videos stay closed although the disk is still there.
+  ///
+  /// The disk of the user stays where it is: only the app is told that it will be ejected.
+  @Test func ejectingLetsGoOfAllVideos() async throws {
+    let application = NSApplication.shared
+    let delegate = try #require(application.delegate as? AppDelegate)
+    let open = [
+      try await projects.make(with: ["a.mp4"]), try await projects.make(with: ["b.mp4", "c.mp4"]),
+    ]
+    delegate.letGo(of: try #require(Disk(of: projects.folder)))
+    #expect(open.map(\.workspace.media.missingFiles.count) == [1, 2])
+    #expect(open.allSatisfy { $0.workspace.preview.visible == nil })
+    delegate.applicationDidBecomeActive(
+      Notification(name: NSApplication.didBecomeActiveNotification))
+    for project in open { await projects.finish(project) }
+    #expect(open.map(\.workspace.media.missingFiles.count) == [0, 0])
   }
 
   /// `missing(in:)` describes a recording whose video does not exist.

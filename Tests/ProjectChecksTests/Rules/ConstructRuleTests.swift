@@ -34,6 +34,16 @@ import Testing
     #expect(ConstructRule().lines(in: "\n" + code) == [2])
   }
 
+  /// `onlyTheTestDiskStartsOtherPrograms()` fails if any other file can start a program, also if it
+  /// only has a similar name, or if the disk for tests can use other shortcuts as well.
+  @Test func onlyTheTestDiskStartsOtherPrograms() {
+    let (rule, code) = (ConstructRule(), "let tool = Process()\nlet data = try! load()")
+    #expect(rule.lines(in: code, at: "Tests/TestSupport/TestDisk.swift") == [2])
+    for path in ["App/TestDisk.swift", "Tests/TestSupport/TestDisk2.swift", "Sources/A/A.swift"] {
+      #expect(rule.lines(in: code, at: path) == [1, 2], "\(path)")
+    }
+  }
+
   /// `warningsInMetalCannotBeSilenced(_:)` fails if Metal code can hide a warning.
   ///
   /// - Parameter code: `String`. One line that silences the compiler.

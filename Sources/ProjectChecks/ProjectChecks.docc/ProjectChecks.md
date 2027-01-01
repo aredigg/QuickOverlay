@@ -17,7 +17,7 @@ All rules for code apply to Swift and to Metal. The program writes one line for 
 | ``LicenseRule`` | Source files without the license notice at the top |
 | ``CommentRule`` | Comments that do not document a declaration |
 | ``DocumentationRule`` | Declarations without complete documentation, also private ones and tests |
-| ``ConstructRule`` | Code for older systems, silenced warnings, forced unwraps, and other programs being started |
+| ``ConstructRule`` | Code for older systems, silenced warnings, forced unwraps, and other programs being started. Only the real disk for tests may use macOS's own tool |
 | ``DependencyRule`` | Packages, scripts and libraries from others, and frameworks in the wrong module |
 | ``SystemAccessRule`` | Code that reaches files, the internet or the time without the protocols that tests can replace |
 | ``ErrorRule`` | Errors without a message for the user, and public functions that do not say which errors they have |

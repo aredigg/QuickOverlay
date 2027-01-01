@@ -67,6 +67,11 @@ public import AppKit
     self.init(with: view, left: left)
   }
 
+  /// `hide()` lets nobody see the window any more, although it is still open.
+  public func hide() {
+    window.orderOut(nil)
+  }
+
   /// `close()` takes the window from the display.
   public func close() {
     window.close()

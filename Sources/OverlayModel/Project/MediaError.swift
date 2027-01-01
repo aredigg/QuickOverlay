@@ -30,6 +30,9 @@ public enum MediaError: ExplainedError, Equatable {
   /// `notOpened` means that the user has cancelled the opening of a video in the project.
   case notOpened
 
+  /// `ejected` means that a video was closed so that its disk can be ejected.
+  case ejected
+
   /// `noMissingVideos` means that a folder has none of the videos that the project misses.
   case noMissingVideos
 
@@ -56,6 +59,9 @@ public enum MediaError: ExplainedError, Equatable {
     case .notOpened:
       ErrorExplanation(
         problem: .notOpenedProblem, reason: .notOpenedReason, advice: .notOpenedAdvice)
+    case .ejected:
+      ErrorExplanation(
+        problem: .ejectedProblem, reason: .ejectedReason, advice: .ejectedAdvice)
     case .noMissingVideos:
       ErrorExplanation(
         problem: .noMissingVideosProblem, reason: .noMissingVideosReason,

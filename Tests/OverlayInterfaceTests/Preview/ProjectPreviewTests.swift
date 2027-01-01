@@ -6,6 +6,7 @@ import Foundation
 import MediaPipeline
 import MovieContainer
 import Observation
+import OverlayFoundation
 import OverlayModel
 import QuartzCore
 import SwiftUI
@@ -181,6 +182,32 @@ import Testing
     await preview.show(clips[1])
     preview.prepare(clips[1])
     #expect(preview.next == nil && !preview.isOpening && !preview.isPrepared)
+  }
+
+  /// `anEjectedRecordingIsGivenUp(isPrepared:)` fails if a disk cannot be ejected because a
+  /// recording is still being opened, or if this recording is seen afterwards nevertheless.
+  ///
+  /// Nobody can see the window here. Then its views may not notice that the files are closed. If
+  /// another disk is ejected, the recording must go on being opened.
+  ///
+  /// - Parameter isPrepared: `Bool`. If `true`, the recording is only waiting for its first
+  ///   picture. If `false`, its files are being opened.
+  /// - Throws: `any Error`. If this Mac cannot write the films.
+  @Test(arguments: [false, true]) func anEjectedRecordingIsGivenUp(isPrepared: Bool) async throws {
+    let folder = try await films()
+    let workspace = await workspace(with: ["high", "wide"], from: folder.place)
+    let (preview, clips) = (workspace.preview, workspace.project.snapshot.clips)
+    async let early: Void = preview.show(clips[0])
+    while isPrepared ? preview.next == nil : !preview.isOpening {
+      try await Task.sleep(for: .microseconds(100))
+    }
+    weak let player = preview.next?.player
+    workspace.letGo(of: try #require(Disk(of: URL(filePath: "/dev/null"))))
+    #expect(isPrepared == (player != nil) && preview.isOpening)
+    workspace.letGo(of: try #require(Disk(of: folder.place)))
+    await early
+    #expect(preview.next == nil && preview.visible == nil && !preview.isOpening)
+    while player != nil { try await Task.sleep(for: .milliseconds(1)) }
   }
 
   /// `aChoiceIsNeverGivenUp()` fails if a recording that the user has just chosen is given up,

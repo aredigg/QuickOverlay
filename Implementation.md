@@ -199,6 +199,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `FileAccess` | Class | Keeps the right to read what the user has chosen, as long as it is needed |
 | `FileBookmark` | Value | Finds a file again after the app was closed, even if it was moved or renamed |
 | `OpenFileLimit` | Functions | Lets the app have thousands of files open |
+| `Disk` | Value | Tells on which disk a file is, and if the app still has a file open there |
+| `EjectionWatcher` | Class on the main actor | Lets the app close its files before macOS ejects a disk |
 | `AwakeDisplay` | Class | Keeps the display from going dark while a video is played |
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
@@ -942,6 +944,14 @@ A recording is only over when its last picture has come. If this picture is miss
 
 macOS also tells when a disk is gone. Then the app reads the last byte of each open file. If this fails, the file is closed, and the list shows the warning ([16.11](#1611-missing-videos)). Each file is asked on its own, so nobody waits for a disk that does not answer.
 
+**Ejecting a disk** is different, because macOS refuses it as long as any app has a file open there. Apple's player keeps even the smallest film open, also while it stands still. But macOS asks every app before it ejects a disk, and waits up to ten seconds for the answer. In this time, the app closes the videos on this disk in all projects, and gives up their players. Apple's player needs up to a tenth of a second to close its files. So the app only agrees when none of its files is open there any more. With a disk image, the whole took 0.2 seconds, and it worked at the first attempt.
+
+- The question comes on a queue of its own, so the window goes on working.
+- If nothing is open on the disk, the app agrees at once.
+- If videos are just being added or opened, the disk is busy until that is done. After five seconds, the app agrees anyway. Then macOS tells the user that the disk is in use.
+- If the disk stays because of another app, the videos open again when the user returns to this app.
+- An export that writes to the disk must not be cut off. Then the app will refuse, and give the reason (item 6.27).
+
 Tried with videos on a disk image, in 3840×2160 at 60 pictures in a second:
 
 | What we did | What happened |
@@ -1103,6 +1113,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - Missing videos that are dropped on the window come back to their old place in the list. They are not added again.
 - **Everything is tried again when a disk is connected, and when the user returns to the app.** With a real disk image, the video was open 9 ms after the disk was there.
 - **A video can also get lost while the project is open**, because its disk was pulled out. The list shows this at once, and the same reason stands in the place of the video. When the disk is back, the recording is seen again at the same place. It stands still there.
+- **The user can eject a disk while its videos are open.** The app closes them first, and says so in the list and in place of the video ([14.6](#146-when-a-disk-does-not-deliver)). They come back like after any other disk was removed.
 - If the user cancels while a project is being opened, the remaining videos say that they are not open, and have the button "Open".
 
 ### 16.12 Changing the list

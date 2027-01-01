@@ -54,7 +54,7 @@ import TestSupport
   /// `[URL]`. In the order of the project.
   let places: [URL]
 
-  /// `folder` holds the films.
+  /// `folder` holds the films, unless the test has chosen another place.
   ///
   /// `TemporaryFolder`. It is deleted together with this.
   private let folder: TemporaryFolder
@@ -69,7 +69,7 @@ import TestSupport
   /// `[ProjectClip]`. In the order of the project.
   var clips: [ProjectClip] { workspace.project.snapshot.clips }
 
-  /// `init(_:left:isFollowing:isNoisy:loader:)` writes some films, and opens them.
+  /// `init(_:left:isFollowing:isNoisy:in:loader:)` writes some films, and opens them.
   ///
   /// - Parameters:
   ///   - lengths: `[Int]`. How many pictures each film has. There are 60 of them in a second. If
@@ -80,11 +80,12 @@ import TestSupport
   ///     `false`, the test chooses what is seen.
   ///   - isNoisy: `Bool`. `true` if the files must be as large as those of a real camera, because
   ///     macOS does not read all of such a file at once.
+  ///   - place: `URL?`. The folder for the films. One that is deleted afterwards if it is left out.
   ///   - loader: `VideoLoader`. Opens the files for the app. From the disk if it is left out.
   /// - Throws: `any Error`. If this Mac cannot write them.
   init(
     _ lengths: [Int], left: Double, isFollowing: Bool = false, isNoisy: Bool = false,
-    loader: VideoLoader = VideoLoader()
+    in place: URL? = nil, loader: VideoLoader = VideoLoader()
   ) async throws {
     let folder = try TemporaryFolder()
     workspace = ProjectWorkspace(OverlayProject(), loader: loader)
@@ -99,9 +100,9 @@ import TestSupport
       film.starts = (0..<length).map { Int64($0) * 1500 }
       film.shown = 0..<Int64(length) * 1500
       if isNoisy { film.groupLength = 30 }
-      let place = folder.place.appending(path: "\(number).mov")
-      try await film.write((0..<length).map { pictures[$0 % pictures.count] }, to: place)
-      places.append(place)
+      let file = (place ?? folder.place).appending(path: "\(number).mov")
+      try await film.write((0..<length).map { pictures[$0 % pictures.count] }, to: file)
+      places.append(file)
     }
     self.places = places
     self.folder = folder
@@ -113,6 +114,9 @@ import TestSupport
     let states = Observations { [media = workspace.media] in media.progress == nil }
     for await isReady in states where isReady { break }
   }
+
+  /// `hide()` lets nobody see the window any more, although it is still open.
+  func hide() { window.hide() }
 
   /// `deinit` closes the window.
   isolated deinit { window.close() }

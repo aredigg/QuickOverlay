@@ -23,6 +23,11 @@ import OverlayModel
   /// `NotificationCenter.ObservationToken?`. macOS tells it only as long as this exists.
   private var disconnecting: NotificationCenter.ObservationToken?
 
+  /// `ejecting` tells when the user wants to eject a disk.
+  ///
+  /// `EjectionWatcher?`. macOS asks this app only as long as this exists.
+  private var ejecting: EjectionWatcher?
+
   /// `projects` are all open projects.
   ///
   /// `[ProjectDocument]`. The oldest one first.
@@ -46,6 +51,7 @@ import OverlayModel
     disconnecting = center.addObserver(of: workspace, for: .didUnmountVolume) { [weak self] _ in
       self?.checkVideos()
     }
+    ejecting = EjectionWatcher { [weak self] disk in self?.letGo(of: disk) }
   }
 
   /// `applicationDidBecomeActive(_:)` looks for missing videos again, because the user may have
@@ -64,6 +70,16 @@ import OverlayModel
   /// `checkVideos()` finds out which videos are gone together with a disk, in all projects.
   private func checkVideos() {
     for project in projects { project.workspace.media.check() }
+  }
+
+  /// `letGo(of:)` closes the videos on a disk in all projects, so that macOS can eject it.
+  ///
+  /// If the disk stays, because another app still uses it, the videos are opened again as soon as
+  /// the user returns to this app.
+  ///
+  /// - Parameter disk: `Disk`. The disk.
+  func letGo(of disk: Disk) {
+    for project in projects { project.workspace.letGo(of: disk) }
   }
 
   /// `application(_:open:)` adds the videos that were dropped on the symbol of the app, or that

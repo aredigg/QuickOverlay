@@ -4,6 +4,7 @@
 
 public import Foundation
 public import Observation
+public import OverlayFoundation
 public import OverlayModel
 public import Telemetry
 
@@ -152,6 +153,16 @@ public import Telemetry
   public func add(_ places: [URL]) {
     isExpectingFiles = false
     media.add(places)
+  }
+
+  /// `letGo(of:)` closes all files on a disk, so that it can be ejected.
+  ///
+  /// The recording that is seen stops. It comes back to the same place together with the disk.
+  ///
+  /// - Parameter disk: `Disk`. The user wants to eject it.
+  public func letGo(of disk: Disk) {
+    media.letGo(of: disk)
+    preview.letGo()
   }
 
   /// `moveClips(at:to:)` changes the order in which the recordings are played.

@@ -18,6 +18,11 @@ public final class MemoryFile: ReadableFile {
   /// `Int`. In bytes.
   public let size: Int
 
+  /// `disk` is where the file pretends to be.
+  ///
+  /// `Disk?`. `nil` for no disk.
+  public let disk: Disk?
+
   /// `content` makes one part of the file.
   ///
   /// `(Range<Int>) throws(FileError) -> [UInt8]`. The part is always inside the file.
@@ -28,24 +33,29 @@ public final class MemoryFile: ReadableFile {
   /// `Mutex<[Range<Int>]>`. In the order of reading.
   private let log = Mutex<[Range<Int>]>([])
 
-  /// `init(size:content:)` creates a file with content that is made when it is read.
+  /// `init(size:on:content:)` creates a file with content that is made when it is read.
   ///
   /// - Parameters:
   ///   - size: `Int`. The length in bytes.
+  ///   - disk: `Disk?`. Where the file pretends to be. On no disk if it is left out.
   ///   - content: `(Range<Int>) throws(FileError) -> [UInt8]`. Makes one part of the file, or fails
   ///     like a broken disk.
   public init(
-    size: Int, content: @escaping @Sendable (Range<Int>) throws(FileError) -> [UInt8]
+    size: Int, on disk: Disk? = nil,
+    content: @escaping @Sendable (Range<Int>) throws(FileError) -> [UInt8]
   ) {
     self.size = size
+    self.disk = disk
     self.content = content
   }
 
-  /// `init(_:)` creates a file with some content.
+  /// `init(_:on:)` creates a file with some content.
   ///
-  /// - Parameter bytes: `[UInt8]`. All of the content.
-  public convenience init(_ bytes: [UInt8]) {
-    self.init(size: bytes.count) { Array(bytes[$0]) }
+  /// - Parameters:
+  ///   - bytes: `[UInt8]`. All of the content.
+  ///   - disk: `Disk?`. Where the file pretends to be. On no disk if it is left out.
+  public convenience init(_ bytes: [UInt8], on disk: Disk? = nil) {
+    self.init(size: bytes.count, on: disk) { Array(bytes[$0]) }
   }
 
   /// `init(size:parts:)` creates a file that is mostly empty.

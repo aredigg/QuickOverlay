@@ -18,6 +18,7 @@ This module answers questions such as how far it is between two places, or what 
 | Values that are used again and again | ``RecentValues`` |
 | Files that the user has chosen | ``FileSearch``, ``FileAccess``, ``FileBookmark`` |
 | Many open files | ``OpenFileLimit`` |
+| Disks that the user ejects | ``Disk``, ``EjectionWatcher`` |
 | A display that stays awake | ``AwakeDisplay`` |
 | Files, internet and time of day | ``ReadableFile``, ``DiskFile``, ``WebClient``, ``HTTPSClient``, ``WallClock``, ``SystemClock`` |
 

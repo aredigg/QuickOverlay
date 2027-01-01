@@ -170,6 +170,16 @@ public import UniformTypeIdentifiers
     openFile(for: file)?.id
   }
 
+  /// `isOpen(_:)` tells if a file was not closed since it was opened.
+  ///
+  /// - Parameter opening: `UUID`. What `opening(of:)` has given for it.
+  /// - Returns: `Bool`. `true` also if its video is not a part of the project any more.
+  public func isOpen(_ opening: UUID) -> Bool {
+    files.values.contains { state in
+      if case .open(let opened) = state { opened.id == opening } else { false }
+    }
+  }
+
   /// `openFile(for:)` finds a file that can be used.
   ///
   /// - Parameter file: `MediaReference`. A file of the project.
@@ -218,6 +228,20 @@ public import UniformTypeIdentifiers
         self?.files[file.id] = nil
         self?.open([file])
       }
+    }
+  }
+
+  /// `letGo(of:)` closes all videos on a disk, so that it can be ejected.
+  ///
+  /// Also those that are not a part of the project any more. A video that is just being opened is
+  /// not closed, so call this again until the disk is free. When the disk is back, `retry()` opens
+  /// them again.
+  ///
+  /// - Parameter disk: `Disk`. The user wants to eject it.
+  public func letGo(of disk: Disk) {
+    for (id, state) in files {
+      guard case .open(let opened) = state, opened.video.movie.file.disk == disk else { continue }
+      files[id] = .closed(MediaError.ejected)
     }
   }
 

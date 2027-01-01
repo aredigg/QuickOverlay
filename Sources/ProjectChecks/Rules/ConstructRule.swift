@@ -22,6 +22,14 @@ struct ConstructRule: ProjectRule {
     ]
   }()
 
+  /// `exceptions` are the files that need a forbidden word.
+  ///
+  /// `[String: Set<String>]`. The words for each path. Only macOS's own tool can make a real disk
+  /// for tests, and the app does not contain this file.
+  private static let exceptions: [String: Set<String>] = [
+    "Tests/TestSupport/TestDisk.swift": ["Process"]
+  ]
+
   /// `findings(in:)` looks for forbidden words and for forced code.
   ///
   /// - Parameter project: `Project`. Everything that is checked.
@@ -29,7 +37,8 @@ struct ConstructRule: ProjectRule {
   func findings(in project: Project) -> [Finding] {
     project.files.flatMap { file in
       let code = file.source?.code ?? []
-      return code.indices.compactMap { index in
+      let exceptions = Self.exceptions[file.path] ?? []
+      return code.indices.filter { !exceptions.contains(code[$0].text) }.compactMap { index in
         message(at: index, in: code).map {
           Finding(path: file.path, position: code[index].position, message: $0)
         }

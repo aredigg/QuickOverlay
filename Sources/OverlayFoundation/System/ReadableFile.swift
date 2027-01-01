@@ -14,6 +14,11 @@ public protocol ReadableFile: Sendable {
   /// `Int`. In bytes.
   var size: Int { get }
 
+  /// `disk` tells where the file is.
+  ///
+  /// `Disk?`. `nil` if it exists only in memory.
+  var disk: Disk? { get }
+
   /// `bytes(in:)` reads one part of the file.
   ///
   /// Several parts can be read at the same time. Read a few at once, not all of them, because each
@@ -29,6 +34,11 @@ public protocol ReadableFile: Sendable {
 }
 
 extension ReadableFile {
+  /// `disk` tells where the file is.
+  ///
+  /// `Disk?`. `nil` here, so that a file that is on no disk does not have to say anything.
+  public var disk: Disk? { nil }
+
   /// `isComplete()` finds out if the file can still be read, although it was opened long ago.
   ///
   /// Only its last byte is read. It is missing if the file has become shorter. If the disk is gone,

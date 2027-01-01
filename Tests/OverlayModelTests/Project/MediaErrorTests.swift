@@ -12,7 +12,7 @@ import Testing
   @Test func everyMessageHelps() {
     ErrorMessages.check([
       MediaError.noVideos, MediaError.closedFolder, MediaError.noPictures, MediaError.alreadyAdded,
-      MediaError.otherVideo, MediaError.notOpened, MediaError.noMissingVideos,
+      MediaError.otherVideo, MediaError.notOpened, MediaError.ejected, MediaError.noMissingVideos,
     ])
   }
 }

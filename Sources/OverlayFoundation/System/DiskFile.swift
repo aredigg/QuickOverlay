@@ -26,6 +26,11 @@ public final class DiskFile: ReadableFile {
   /// `Int`. In bytes.
   public let size: Int
 
+  /// `disk` tells where the file is.
+  ///
+  /// `Disk?`. Never `nil`. The disk cannot be ejected as long as the file is open.
+  public let disk: Disk?
+
   /// `descriptor` is the open file.
   ///
   /// `FileDescriptor`. Every part is read from its own place, so parts cannot be mixed up.
@@ -41,7 +46,9 @@ public final class DiskFile: ReadableFile {
   /// - Parameter place: `URL`. Where the file is.
   /// - Throws: `FileError`. `notAFile` also for addresses on the internet.
   public init(_ place: URL) async throws(FileError) {
-    (descriptor, size) = try await threads.run { () throws(FileError) in try Self.open(place) }
+    (descriptor, size, disk) = try await threads.run { () throws(FileError) in
+      try Self.open(place)
+    }
   }
 
   /// `deinit` closes the file, so that its disk can be ejected.
@@ -68,17 +75,18 @@ public final class DiskFile: ReadableFile {
   /// The kind is looked at first, because opening a pipe waits until somebody writes to it.
   ///
   /// - Parameter place: `URL`. Where the file is.
-  /// - Returns: `(descriptor: FileDescriptor, size: Int)`. The open file and its length in bytes.
+  /// - Returns: `(descriptor: FileDescriptor, size: Int, disk: Disk)`. The open file, its length in
+  ///   bytes, and where it is.
   /// - Throws: `FileError`. If there is no file that can be read.
   private static func open(
     _ place: URL
-  ) throws(FileError) -> (descriptor: FileDescriptor, size: Int) {
+  ) throws(FileError) -> (descriptor: FileDescriptor, size: Int, disk: Disk) {
     guard let path = FilePath(place) else { throw .notAFile }
     do {
       let details = try path.stat()
       guard details.type == .regular else { throw FileError.notAFile }
       let descriptor = try FileDescriptor.open(path, .readOnly, options: .closeOnExec)
-      return (descriptor, Int(details.size))
+      return (descriptor, Int(details.size), Disk(details.deviceID))
     } catch let error as FileError {
       throw error
     } catch {

@@ -269,6 +269,23 @@ import Telemetry
     speedAfterOpening = speed
   }
 
+  /// `letGo()` gives up all recordings of which a file was closed.
+  ///
+  /// Otherwise, the view does this a moment later. But macOS does not wait for it when it ejects a
+  /// disk, and nothing happens in a window that nobody can see.
+  func letGo() {
+    let isGone = { [media] (request: Request) in
+      !request.files.allSatisfy { $0.map(media.isOpen) == true }
+    }
+    if let visible, isGone(visible.request) {
+      leave(visible, for: visible.request)
+      self.visible = nil
+    }
+    if let opening, isGone(opening.request) {
+      (next, self.opening, wish, isOpening) = (nil, nil, nil, false)
+    }
+  }
+
   /// `close()` stops the recording and lets go of it, because its window is closed.
   ///
   /// macOS can hold on to the window for a while, and the views in it still work until then. So
@@ -344,11 +361,13 @@ import Telemetry
 
   /// `appear(_:)` shows a recording as soon as its first picture is drawn.
   ///
+  /// Nothing happens if it is given up before.
+  ///
   /// - Parameter clip: `OpenClip`. The recording. It is behind the one before until then.
   private func appear(_ clip: OpenClip) async {
-    let states = Observations { self.isClosed || clip.screen.state != .preparing }
+    let states = Observations { self.next?.id != clip.id || clip.screen.state != .preparing }
     for await isDecided in states where isDecided { break }
-    guard !Task.isCancelled, !isClosed else { return }
+    guard !Task.isCancelled, next?.id == clip.id else { return }
     if let speedAfterOpening { clip.player.play(at: speedAfterOpening) }
     (visible, next, opening, wish, lost, isOpening) = (clip, nil, nil, nil, nil, false)
   }
