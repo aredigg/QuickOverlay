@@ -971,6 +971,24 @@ Tried with videos on a disk image, in 3840×2160 at 60 pictures in a second:
 
 Real disks can behave differently. This still has to be tried.
 
+### 14.7 With large real recordings
+
+On 1 January 2027, the app's own classes for reading and playing were tried with 71 recordings of a HERO9, 5.5 TB in total. They are joined from their chapters, up to 277 GB and six hours long, and lie on an external hard disk. Nearly all have 3840×2160 pixels, 50 pictures in a second, and about 100 Mbit/s.
+
+| What we tried | Result |
+|---|---|
+| Opening | All 71, without a single damaged piece of telemetry |
+| 426 jumps to any place, 355 to one close by | All of them ended at the right picture |
+| Playing for 4 s in each recording, and for a minute in three of them | No picture was left out, and there was never more than 33 ms between two |
+| The last three seconds of five recordings | Every picture is seen, also the last one |
+| Backwards at normal speed | About every third picture is seen. These recordings have a key picture only once in a second, and macOS keeps 16 pictures of each such group |
+| Four times as fast, or backwards | Often pauses of 1 to 2.8 s. The disk is fast enough, but the player asks too late. From the internal disk, there are no pauses |
+| The same, while the app reads ahead | No pause in 10 of 10 tries. Without it, there was one in 10 of 10 |
+| The highest speed | In 20 of 69 recordings, it is a mistake of the GPS: up to 1,802 km/h, while 99 of 100 readings are below 40 km/h |
+| Recordings without any speed | Two. One lasts for 3 s, and in the other one the camera never found its satellites. They have no dial |
+
+So four things are still done before the interface is discussed: 4.30 to 4.33 in [Todo.md](Todo.md).
+
 ---
 
 ## 15. Export
