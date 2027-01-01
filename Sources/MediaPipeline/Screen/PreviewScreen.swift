@@ -56,6 +56,11 @@ public import QuartzCore
     return pictures.place
   }
 
+  /// `overlay` tells what is drawn onto the video.
+  ///
+  /// `(any Overlay)?`. `nil` for nothing.
+  public private(set) var overlay: (any Overlay)?
+
   /// `pictures` knows which picture was drawn last.
   ///
   /// `PlayerPictures`. The drawing thread takes them from there.
@@ -106,6 +111,7 @@ public import QuartzCore
   ///
   /// - Parameter overlay: `(any Overlay)?`. `nil` for nothing.
   public func show(_ overlay: (any Overlay)?) {
+    self.overlay = overlay
     mailbox.show(overlay)
   }
 

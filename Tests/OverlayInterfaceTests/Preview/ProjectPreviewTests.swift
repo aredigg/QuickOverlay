@@ -10,6 +10,7 @@ import OverlayFoundation
 import OverlayModel
 import QuartzCore
 import SwiftUI
+import Telemetry
 import TestSupport
 import Testing
 
@@ -96,6 +97,35 @@ import Testing
     #expect(preview.visible != nil && preview.problem == nil)
     await preview.show(nil)
     #expect(preview.visible == nil && preview.problem == nil)
+  }
+
+  /// `aSpeedDialIsOnTheVideo(isMeasured:)` fails if the speed is not on a video of a GoPro from its
+  /// first picture on, if the dial does not fit the shape of the video, or if a dial is on a video
+  /// without speed.
+  ///
+  /// - Parameter isMeasured: `Bool`. If `true`, the camera knew how fast it was.
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test(arguments: [true, false]) func aSpeedDialIsOnTheVideo(isMeasured: Bool) async throws {
+    let folder = try TemporaryFolder()
+    let file = folder.place.appending(path: "ride.mov")
+    let picture = try TestFootage().picture(width: 180, height: 320) { _, _ in 1 }
+    try await TestFilm().write([picture], to: file)
+    var film = TestVideo(continuing: [UInt8](try Data(contentsOf: file)))
+    var recording = TestRecording()
+    recording.sensors = isMeasured ? [.speed] : []
+    recording.addTelemetry(of: 0..<1, to: &film)
+    try Data(film.bytes).write(to: file)
+    let workspace = await workspace(with: ["ride"], from: folder.place)
+    let (preview, clip) = (workspace.preview, workspace.project.snapshot.clips[0])
+    let work = Task.immediate { await preview.show(clip) }
+    while preview.next == nil { try await Task.sleep(for: .milliseconds(1)) }
+    let (start, typesetter) = (VideoTime(nanoseconds: 0), Typesetter())
+    let list = preview.next?.screen.overlay?.list(at: start, with: typesetter)
+    work.cancel()
+    let video = JoinedVideo(clip.files.compactMap(workspace.media.video))
+    let measured = try await video.measurements(of: [.groundSpeed]).values
+    let dial = GaugeOverlay(speedIn: measured, space: [1080, 1920], locale: .current)
+    #expect(list == dial?.list(at: start, with: typesetter) && (list != nil) == isMeasured)
   }
 
   /// `videos(in:)` finds all videos in a window.

@@ -54,6 +54,19 @@ public struct TestStream {
     self.write = write
   }
 
+  /// `speed` is the satellite receiver of a GoPro that moves with 10 meters per second.
+  ///
+  /// `TestStream`. It knows its place all the time, which is in the sea, one degree north
+  /// of the equator.
+  public static var speed: TestStream {
+    TestStream(rate: 18) { times in
+      .gpmf("GPSF", "L", [UInt32(3)]) + .gpmf("GPSP", "S", [UInt16(150)])
+        + .gpmf("SCAL", "l", [Int32(10_000_000), 10_000_000, 1000, 1000, 100])
+        + .gpmf(
+          "GPS5", "l", axes: 5, times.flatMap { _ in [Int32(10_000_000), 0, 0, 10_000, 1000] })
+    }
+  }
+
   /// `time(of:)` tells when a reading was made.
   ///
   /// - Parameter reading: `Int`. The number of the reading, counted from zero.

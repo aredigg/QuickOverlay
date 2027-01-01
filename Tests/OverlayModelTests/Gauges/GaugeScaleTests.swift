@@ -56,6 +56,37 @@ import Testing
     #expect(scale.position(of: .nan) == nil)
   }
 
+  /// `roundScalesSuitTheHighestValue(_:to:step:)` fails if the fastest moment is beyond the end of
+  /// the dial, if most of the dial is never used, or if its numbers are not round.
+  ///
+  /// - Parameters:
+  ///   - value: `Double`. The highest value that is shown.
+  ///   - end: `Double`. The upper end that the scale must have.
+  ///   - step: `Double`. The distance between two of its numbers.
+  @Test(
+    arguments: [
+      (0, 10, 2), (6.4, 10, 2), (10, 10, 2), (11.2, 12, 2), (17, 20, 5), (40, 40, 5),
+      (40.1, 50, 10),
+      (81, 100, 20), (160, 160, 20), (161, 200, 50), (950, 1000, 200),
+    ] as [(Double, Double, Double)])
+  func roundScalesSuitTheHighestValue(_ value: Double, to end: Double, step: Double) {
+    let scale = GaugeScale(upTo: value)
+    #expect(scale.lowest == 0 && scale.highest == end)
+    let numbers = scale.marks.filter { $0.step != nil }.map(\.value)
+    #expect(numbers == Array(stride(from: 0, through: end, by: step)))
+    #expect(scale.marks.count > numbers.count && scale.decimals == 0)
+  }
+
+  /// `damagedValuesGiveAScale(_:)` fails if the app crashes because of a damaged value, or if there
+  /// is no dial then.
+  ///
+  /// - Parameter value: `Double`. Something that no sensor can measure.
+  @Test(arguments: [.nan, .infinity, -5, 1e300, .greatestFiniteMagnitude])
+  func damagedValuesGiveAScale(_ value: Double) {
+    let scale = GaugeScale(upTo: value)
+    #expect(scale.lowest == 0 && scale.highest >= 10 && (4...60).contains(scale.marks.count))
+  }
+
   /// `impossibleScalesAreRefused(from:to:step:parts:)` fails if numbers from a damaged project
   /// lead to endless marks or a division by zero.
   ///

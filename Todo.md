@@ -131,7 +131,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.10** Take all values from the exact time of the shown frame. (V2)
 - ☑ ☑ ☑ **4.11** Play, pause, step, and change speed and direction. (V3)
 - ☑ ☑ ☑ **4.12** Run drawing on its own thread, apart from the interface.
-- ☐ ☐ ☐ **4.13** Show a moving speed dial on a GoPro video.
+- ☑ ☑ ☑ **4.13** Show a moving speed dial on a GoPro video.
 - ☐ ☐ ☐ **4.14** Confirm with numbered frames that none is wrong or missing in 4K at 60 frames/s with the overlay on.
 - ☐ ☐ ☐ **4.15** Measure start-up time, opening time and memory.
 - ☐ ☐ ☐ **4.16** Try large real recordings.

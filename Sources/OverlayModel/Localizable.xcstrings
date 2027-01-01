@@ -397,6 +397,18 @@
         }
       }
     },
+    "speed" : {
+      "comment" : "The name of a gauge that shows how fast the camera moves. It stands on the video, above the number, so it should be short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed"
+          }
+        }
+      }
+    },
     "unsavableProjectAdvice" : {
       "comment" : "What to do about “The project cannot be saved.”",
       "extractionState" : "manual",

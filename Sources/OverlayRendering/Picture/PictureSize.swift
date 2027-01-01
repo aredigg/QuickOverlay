@@ -59,4 +59,9 @@ public struct PictureSize: Sendable, Hashable {
   /// `Double`. The shorter side has 1080 units, so an overlay takes up the same part of the picture
   /// in every size, also when the video is upright.
   var scale: Double { Double(min(width, height)) / 1080 }
+
+  /// `space` is how much room an overlay has on the picture.
+  ///
+  /// `SIMD2<Double>`. The width and height in units of a display list. The shorter one is 1080.
+  public var space: SIMD2<Double> { SIMD2(Double(width), Double(height)) / scale }
 }

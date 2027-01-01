@@ -324,22 +324,40 @@ import Telemetry
     let videos = clip.files.compactMap(media.video)
     let format = videos.lazy.compactMap(\.pictures?.picture).first
     let size = format.flatMap { PictureSize(width: $0.width, height: $0.height) }
+    let recording = JoinedVideo(videos)
     async let processor = Result(catching: GraphicsProcessor.init)
+    async let dial = speedDial(for: recording, on: size)
     let player = await player(
-      for: JoinedVideo(videos), from: clip.files.map(\.place),
+      for: recording, from: clip.files.map(\.place),
       readyFor: isPrepared ? visible?.player.speed : nil)
-    let screen = await processor
+    let (screen, overlay) = await (processor, dial)
     guard opening?.request == request else { return nil }
     switch (player, screen, size) {
     case (.success(let player?), .success(let processor), let size?):
       if let lost, lost.clip == clip.id { player.go(to: player.times.index(at: lost.moment)) }
       let screen = PreviewScreen(of: player.pictures, on: processor)
+      screen.show(overlay)
       return .ready(
         OpenClip(request: request, name: clip.name, size: size, player: player, screen: screen))
     case (.failure(let error), _, _): return .failed(error)
     case (_, .failure(let error), _): return .failed(error)
     default: return .failed(MediaError.noPictures)
     }
+  }
+
+  /// `speedDial(for:on:)` prepares the dial that is seen on a recording.
+  ///
+  /// This happens while the player opens the files, so the dial is there from the first picture on.
+  ///
+  /// - Parameters:
+  ///   - recording: `JoinedVideo`. The recording.
+  ///   - size: `PictureSize?`. How large its pictures are. `nil` if it has none.
+  /// - Returns: `GaugeOverlay?`. `nil` if the camera has not measured how fast it was.
+  private func speedDial(for recording: JoinedVideo, on size: PictureSize?) async -> GaugeOverlay? {
+    guard let size,
+      let measured = try? await recording.measurements(of: [.groundSpeed, .spaceSpeed])
+    else { return nil }
+    return GaugeOverlay(speedIn: measured.values, space: size.space, locale: .current)
   }
 
   /// `player(for:from:readyFor:)` prepares playing a recording.

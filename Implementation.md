@@ -213,6 +213,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
 | `ItemCatalog` | Value | All item classes and items; fills the library |
 | `Gauge` | Protocol | One style. It fills the space that it gets, and can show any measurement. |
+| `GaugeOverlay` | Value | A gauge on a video, with its place and everything that was measured |
 | `DigitGauge`, `DialGauge`, `BarGauge` | Values | The first three styles |
 | `GaugeSubject`, `GaugeScale`, `GaugeLook` | Values | What a gauge shows, the range of its scale, and its colours |
 | `GaugeReading` | Value | What a gauge shows at one moment: a number as text, and a place on the scale |
@@ -1133,6 +1134,11 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - When a recording is removed, the next one is seen. So the user can go through a list, and take out what is not needed.
 - The video is as large as possible, never distorted, and in the middle of a black area. It is drawn in exactly the pixels of the display, because an enlarged picture would blur the letters on it.
 - If a recording cannot be seen, the reason stands in its place, with the same button as in the list.
+- **If the camera has measured its speed, a dial shows it at the bottom left.** It is there from the first picture on. This is the first item on a video, and it cannot be changed yet. Phase 5 brings the library, from which the user chooses the items.
+  - The speed along the ground is shown, as in a car. If the camera only knows the speed in all three directions, it is this one.
+  - Miles per hour are used where the region of the Mac uses miles, and kilometres per hour everywhere else.
+  - The scale reaches to the fastest moment of the recording, rounded up, and never changes while the video is played. It does not end below 10. Otherwise, the needle would dance while the camera stands still, because no receiver is quite exact.
+  - The needle and the number follow every picture. A dash stands where nothing was measured, for example before the camera has found its satellites.
 - **The list can be hidden**, so that the video has the whole window. The command is in the View menu, with the keys ⌃⌘S that other apps use too.
 - If a window is put away, or lies behind another one as a tab, its recording stays open. When it is closed, the app lets go of the video at once, although macOS itself can hold on to the window for a while.
 

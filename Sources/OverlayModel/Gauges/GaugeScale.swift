@@ -81,6 +81,24 @@ public struct GaugeScale: Sendable, Hashable {
     self.parts = parts
   }
 
+  /// `init(upTo:)` creates a scale from zero, whose end and numbers are round.
+  ///
+  /// There are four to eight steps, so the numbers have enough room on a dial. The scale never ends
+  /// below 10. Otherwise, the needle would dance across the whole dial while nothing moves, because
+  /// no sensor is quite exact.
+  ///
+  /// - Parameter value: `Double`. The highest value that is shown, in the unit to show. Above a
+  ///   million, or if it is not a number, the scale does not depend on it.
+  public init(upTo value: Double) {
+    let value = value.isNaN ? 10 : min(max(value, 10), 1_000_000)
+    let power = pow(10, log10(value / 8).rounded(.down))
+    let (size, parts) = [(1, 5), (2, 4), (5, 5)].first { value <= 8 * $0.0 * power } ?? (10, 5)
+    step = size * power
+    lowest = 0
+    highest = (value / step).rounded(.up) * step
+    self.parts = parts
+  }
+
   /// `marks` lists all lines on the scale.
   ///
   /// `[Mark]`. From the lower to the upper end. Main marks stand on multiples of the step, so there
