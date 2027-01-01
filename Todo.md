@@ -133,7 +133,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.12** Run drawing on its own thread, apart from the interface.
 - ☑ ☑ ☑ **4.13** Show a moving speed dial on a GoPro video.
 - ☑ ☑ ☑ **4.14** Confirm with numbered frames that none is wrong or missing in 4K at 60 frames/s with the overlay on.
-- ☐ ☐ ☐ **4.15** Measure start-up time, opening time and memory.
+- ☑ ☑ ☑ **4.15** Measure start-up time, opening time and memory.
 - ☐ ☐ ☐ **4.16** Try large real recordings.
 - ☑ ☑ ☑ **4.17** Allow thousands of open files, because a Mac app may normally keep only 256 open.
 - ☐ ☐ ☐ **4.18** Get your wishes for the interface, now that there is an app to try. (D13)
@@ -148,6 +148,8 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.27** Go on with the next recording when one has ended, because the list tells the order.
 - ☑ ☑ ☑ **4.28** Explain it if a video can no longer be read while it is played, for example because its disk was removed.
 - ☑ ☑ ☑ **4.29** Let go of the videos when the user ejects their disk, because macOS cannot eject it otherwise.
+- ☐ ☐ ☐ **4.30** Show a video as soon as its structure is known, and read its telemetry while it can be watched already. From a slow disk, everything together takes eight seconds for an hour.
+- ☐ ☐ ☐ **4.31** Let the player prepare the next pictures while a video stands still, so that it plays at once. From a slow disk, it takes a second now, and up to 2.8.
 
 ## Phase 5: Fields, library and picture
 

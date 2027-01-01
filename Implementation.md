@@ -1245,6 +1245,29 @@ These are measured in the phase where the function is built. Until then, only th
 | Burned-in HEVC, 3840×2160 | At least 35 frames/s, or 55 with speed first (encoder alone: 41 and 66) |
 | Memory while editing one 3840×2160 video | Under 1.5 GB |
 
+**Starting, opening and memory** were measured on 1 January 2027 with optimised builds, on a Mac with an M4 and 16 GB. The recordings are 69 real ones from a HERO9, from 13 minutes to 6 hours, on an external hard disk with a turning plate. This is the slowest place that many people use.
+
+| What | Internal disk, clips of up to 34 s | External hard disk |
+|---|---|---|
+| From opening the app until its window is there | 0.23 to 0.30 s | |
+| Reading a video with all its telemetry | 1 to 5 ms | 2.9 s for each 1,000 s of video: typically 16 s, at most 73 s |
+| After that, until the first picture is there | 33 to 43 ms, once 199 ms | Typically 0.09 s, at most 0.8 s |
+| Jumping to any picture | 1 to 16 ms | Typically 0.35 s, 95 of 100 within 0.8 s, at most 1.4 s |
+| From "play" until the picture moves | 56 to 84 ms | Typically 1.1 s, at most 2.5 s |
+
+| Memory of the app | |
+|---|---|
+| Without a video | 27 MB |
+| With a recording of 50 minutes that stands still, in a window that is not seen | 87 MB |
+| While a video in 3840×2160 is played with as many pixels on the screen | 370 MB ([14.4](#144-how-the-pictures-reach-the-screen)) |
+
+So all goals are reached, but a slow disk shows two weak points:
+
+- **The telemetry is scattered over the whole file,** one small piece for each second. The disk has to go to each of them, which takes about 3 ms, although eight are asked for at once. The user should not have to wait for this (4.30 in [Todo.md](Todo.md)).
+- **The player only begins to read the next pictures when it is played.** Neither our own checks nor its settings make a difference. If it is asked to prepare while the video stands still, the picture moves after 0.05 s instead of 0.85 s (4.31).
+
+The places on the screen keep 16 bits for each colour. With 10 bits, they would need 100 MB less at 3840×2160, but they could not show HDR, and every drawing program would be needed twice.
+
 **The longest stop in the interface** is 0.1 s so far, which is over the goal. It happens after each save, comes from macOS, and has not been avoidable. [Section 17](#17-project-files) describes when it can be noticed. Saving takes 0.11 to 0.12 s in total, both with 2 and with 1,000 videos.
 
 **Drawing** was measured on 25 December 2026, with twelve gauges in 3840×2160 that all change in every frame. The time includes everything from the list to the finished picture.
