@@ -37,6 +37,11 @@ public import Telemetry
   /// `Playback`. What the keys and buttons do.
   public let playback: Playback
 
+  /// `timeline` shows the whole recording below the video.
+  ///
+  /// `Timeline`. What the user sees of it.
+  public let timeline: Timeline
+
   /// `editor` lets the user work with the items on the video.
   ///
   /// `ItemEditor`. Knows which of them are selected.
@@ -123,6 +128,7 @@ public import Telemetry
     media = ProjectMedia(of: project, loader: loader)
     preview = ProjectPreview(of: media, in: project)
     playback = Playback(of: preview)
+    timeline = Timeline(of: playback)
   }
 
   /// `shown` is the recording that shall be seen.

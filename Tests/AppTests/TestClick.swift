@@ -5,6 +5,9 @@
 import AppKit
 import Testing
 
+@testable import OverlayInterface
+@testable import QuickOverlay
+
 /// `TestClick` uses the list in a window like somebody with a mouse and a keyboard.
 ///
 /// ## Purpose
@@ -219,8 +222,11 @@ extension NSWindow {
   /// `[NSButton]`. From left to right. The last one opens the menu with speeds.
   var playbackButtons: [NSButton] {
     let side = list.map { $0.convert($0.bounds, to: nil).maxX } ?? 0
+    let project = unsafe windowController?.document as? ProjectDocument
+    let isTimelineShown = project?.workspace.timeline.isShown == true
+    let foot = isTimelineShown ? TimelinePicture.height + 8 : 0
     return (contentView.map(buttons) ?? [])
-      .filter { $0.convert($0.bounds, to: nil).maxY < 34 }
+      .filter { (foot..<foot + 34).contains($0.convert($0.bounds, to: nil).maxY) }
       .filter { $0.convert($0.bounds, to: nil).minX > side }
       .sorted { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
   }

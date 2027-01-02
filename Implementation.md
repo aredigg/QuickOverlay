@@ -1225,9 +1225,15 @@ The settings are at the top of the panel at the right, above the information abo
 
 ### 16.6 Timeline
 
-Clips and each source have their own row with a curve. Drag a source to match it by eye. Mark the part to export. Zoom from the whole recording to single frames.
+The timeline is below the bar for playing, and belongs to the recording that is seen. It has times, a row with the files of the recording, and a row with a curve for each data source. So far the only source is the camera. The part to export follows in 5.38, and dragging a source to match it by eye in phase 8.
 
-While a video is played, the app should not move the playhead by itself, because each step is work ([16.14](#1614-playing)). The window server of macOS can move it alone, as in other animations. That would be smooth, and cost the app nothing. Whether the playhead then still fits the video has to be tried.
+- **The curve helps to find a moment.** It shows the speed if it was measured. The user can choose anything else that the camera has measured. Each point of the curve shows the lowest and the highest value of its time, so a short peak is never lost. Where nothing was measured, there is a gap. The height is that of the scale of a gauge, so a mistake of the receiver does not make everything else flat.
+- **Zoom** goes from the whole recording to single pictures, with two fingers, with the buttons, or with ⌘+, ⌘− and ⌘0. The buttons and keys zoom around the present picture, and two fingers around the mouse.
+- A click goes to a picture, and holding the mouse button down lets the video follow.
+- **The present picture stays in sight** while the video is played. If the user scrolls away meanwhile, the timeline stays there.
+- It can be hidden with ⇧⌘T. It is as wide as the video, because the columns at the sides reach from top to bottom, as in Apple's own apps.
+- **Only what can be seen is drawn.** An hour at the largest zoom would be four million points wide. macOS scrolls an empty space of this width, and the app draws the visible part above it.
+- While a video is played, only the line for the present picture moves, and only when it gets at least one point further. In our trial, this could not be told apart from playing without the timeline (6.5 to 8.8 % of one processor core in both cases).
 
 ### 16.7 Menus and keys
 

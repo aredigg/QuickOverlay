@@ -187,8 +187,18 @@ import OverlayFoundation
   /// - Returns: `VideoTime`. Not more than one point before `time`. The same as `time` if the
   ///   recording stands still.
   func place(on width: Double) -> VideoTime {
-    let point = isPlaying ? max(1, lastTime.nanoseconds / Int64(max(1, width))) : 1
-    return VideoTime(nanoseconds: time.nanoseconds / point * point)
+    place(inStepsOf: Double(lastTime.nanoseconds) / max(1, width))
+  }
+
+  /// `place(inStepsOf:)` is where something belongs that moves with the recording.
+  ///
+  /// - Parameter step: `Double`. How much time the smallest step is that can be seen, in
+  ///   nanoseconds.
+  /// - Returns: `VideoTime`. Not more than one step before `time`. The same as `time` if the
+  ///   recording stands still.
+  func place(inStepsOf step: Double) -> VideoTime {
+    let step = isPlaying ? max(1, Int64(step)) : 1
+    return VideoTime(nanoseconds: time.nanoseconds / step * step)
   }
 
   /// `lastTime` is when the last picture appears.

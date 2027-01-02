@@ -175,7 +175,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.18** Undo and redo every change, with clear names. (P11)
 - ☑ ☑ ☑ **5.19** Build the settings panel, which shows only relevant settings, and the number of cells of the grid. (H5)
 - ☑ ☑ ☑ **5.20** Choose fonts from a list that shows each in its own look. (L4)
-- ☐ ☐ ☐ **5.21** Build the timeline with clips, sources, zoom and export range. (V7)
+- ☑ ☑ ☑ **5.21** Build the timeline with the parts of the video, sources and zoom.
 - ☐ ☐ ☐ **5.22** Play in full screen and in a second window. (V4, V5)
 - ☐ ☐ ☐ **5.23** Show the overlay alone on a checked background. (V6)
 - ☐ ☐ ☐ **5.24** Make everything on the picture work with VoiceOver and keyboard.
@@ -192,6 +192,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **5.35** Add an item by clicking its value in the field "Now".
 - ☐ ☐ ☐ **5.36** Resize and rotate items with the mouse. (P7)
 - ☐ ☐ ☐ **5.37** Group, align and distribute items. (P7)
+- ☐ ☐ ☐ **5.38** Mark the part to export on the timeline and with the keys I and O, and play it again and again. (V7)
 
 ## Phase 6: Export
 

@@ -112,7 +112,13 @@ import OverlayModel
     view.add(
       .hideInformation, #selector(ProjectDocument.showInformation(_:)), "i",
       [.command, .option])
+    view.add(
+      .hideTimeline, #selector(ProjectDocument.showTimeline(_:)), "t", [.command, .shift])
     view.add(.showGuides, #selector(ProjectDocument.showGuides(_:)), ";")
+    view.addItem(.separator())
+    view.add(.zoomIn, #selector(ProjectDocument.zoomIn(_:)), "+")
+    view.add(.zoomOut, #selector(ProjectDocument.zoomOut(_:)), "-")
+    view.add(.wholeRecording, #selector(ProjectDocument.showWholeRecording(_:)), "0")
     view.addItem(.separator())
     view.add(
       .enterFullScreen, #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])

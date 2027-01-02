@@ -323,6 +323,9 @@ final class ProjectDocument: NSDocument {
     case #selector(changePlacement(_:)): canChangePlacement(with: item as? NSMenuItem)
     case #selector(changeItems(_:)): canChangeItems(with: item as? NSMenuItem)
     case #selector(showGuides(_:)): canShowGuides(with: item as? NSMenuItem)
+    case #selector(showTimeline(_:)): canShowTimeline(with: item as? NSMenuItem)
+    case #selector(zoomIn(_:)): workspace.timeline.canZoomIn
+    case #selector(zoomOut(_:)), #selector(showWholeRecording(_:)): workspace.timeline.canZoomOut
     case #selector(playOrPause(_:)), #selector(playForwards(_:)), #selector(playBackwards(_:)),
       #selector(stopPlaying(_:)), #selector(showPreviousFrame(_:)), #selector(showNextFrame(_:)),
       #selector(goToBeginning(_:)), #selector(goToEnd(_:)), #selector(changeSpeed(_:)):

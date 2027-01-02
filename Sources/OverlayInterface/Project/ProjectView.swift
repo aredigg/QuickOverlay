@@ -81,6 +81,7 @@ public struct ProjectView: View {
         VStack(spacing: 0) {
           PreviewArea(workspace)
           PlaybackBar(workspace.playback)
+          if workspace.timeline.isShown { RecordingTimelineView(workspace) }
         }
         .frame(minWidth: 320)
         .inspector(isPresented: $workspace.isInformationShown) {

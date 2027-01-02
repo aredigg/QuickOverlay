@@ -6,22 +6,26 @@ import Foundation
 import OverlayFoundation
 
 extension VideoTime {
-  /// `clockText(withHours:in:)` writes a moment as a clock shows it.
+  /// `clockText(withHours:isExact:in:)` writes a moment as a clock shows it.
   ///
   /// The hundredths are rounded down. So the time never gets ahead of the picture.
   ///
   /// - Parameters:
   ///   - withHours: `Bool`. Whether hours are written, even if there are none. Then a time looks
   ///     like the length of a long video beside it.
+  ///   - isExact: `Bool`. Whether hundredths are written.
   ///   - locale: `Locale`. Knows the decimal separator. That of the user if it is left out.
   /// - Returns: `String`. Such as "0:12.34" or "0:00:12.34".
-  func clockText(withHours: Bool, in locale: Locale = .autoupdatingCurrent) -> String {
+  func clockText(
+    withHours: Bool, isExact: Bool = true, in locale: Locale = .autoupdatingCurrent
+  ) -> String {
+    let digits = isExact ? 2 : 0
     let pattern: Duration.TimeFormatStyle.Pattern =
       withHours
       ? .hourMinuteSecond(
-        padHourToLength: 1, fractionalSecondsLength: 2, roundFractionalSeconds: .down)
+        padHourToLength: 1, fractionalSecondsLength: digits, roundFractionalSeconds: .down)
       : .minuteSecond(
-        padMinuteToLength: 1, fractionalSecondsLength: 2, roundFractionalSeconds: .down)
+        padMinuteToLength: 1, fractionalSecondsLength: digits, roundFractionalSeconds: .down)
     return Duration.nanoseconds(nanoseconds)
       .formatted(Duration.TimeFormatStyle(pattern: pattern, locale: locale))
   }

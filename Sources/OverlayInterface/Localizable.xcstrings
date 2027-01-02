@@ -409,6 +409,18 @@
         }
       }
     },
+    "curve" : {
+      "comment" : "Menu beside the timeline, read by VoiceOver: what the curve shows, such as the speed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curve"
+          }
+        }
+      }
+    },
     "date" : {
       "comment" : "Name of a line about a video. The value is when it was recorded.",
       "extractionState" : "manual",
@@ -2409,6 +2421,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yes"
+          }
+        }
+      }
+    },
+    "zoomIn" : {
+      "comment" : "Button beside the timeline: shows less time, but more closely.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom In"
+          }
+        }
+      }
+    },
+    "zoomOut" : {
+      "comment" : "Button beside the timeline: shows more time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom Out"
           }
         }
       }
