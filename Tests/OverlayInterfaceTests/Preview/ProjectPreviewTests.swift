@@ -150,8 +150,8 @@ import Testing
   }
 
   /// `aVideoDoesNotWaitForItsTelemetry(error:)` fails if nothing is seen before all telemetry was
-  /// read, if the dial is not there until then, if it does not show the speed afterwards, or if
-  /// nobody learns that it cannot be read.
+  /// read, if the dial is not there until then, if it does not show the speed afterwards, if
+  /// the sensors are not listed then, or if nobody learns that it cannot be read.
   ///
   /// - Parameter error: `FileError?`. What the disk says in the end. `nil` if it delivers.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
@@ -177,6 +177,7 @@ import Testing
     while telemetry?.isFinished != true { try await Task.sleep(for: .milliseconds(1)) }
     let late = screen.overlay?.list(at: start, with: typesetter)
     #expect((late == early) == (error != nil) && telemetry?.problem == error)
+    #expect(telemetry?.sensors?.count == (error == nil ? 2 : nil))
     work.cancel()
   }
 

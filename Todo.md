@@ -156,7 +156,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 ## Phase 5: Fields, library and picture
 
 - ☑ ☑ ☑ **5.1** Build the window layout with parts that can be hidden and resized.
-- ☐ ☐ ☐ **5.2** Build the metadata field.
+- ☑ ☑ ☑ **5.2** Build the metadata field.
 - ☐ ☐ ☐ **5.3** Build the GPS summary field.
 - ☐ ☐ ☐ **5.4** Add the small map in the GPS summary, following D2, only after permission.
 - ☐ ☐ ☐ **5.5** Build the current values field, which follows the shown frame.

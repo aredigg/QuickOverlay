@@ -117,6 +117,13 @@ public import Telemetry
     return videos.count == shown.files.count ? JoinedVideo(videos) : nil
   }
 
+  /// `shownTelemetry` is what is read from this recording.
+  ///
+  /// `TelemetryReading?`. `nil` while another recording is still seen, and if it cannot be opened.
+  var shownTelemetry: TelemetryReading? {
+    preview.visible.flatMap { $0.request.clip == shown?.id ? $0.telemetry : nil }
+  }
+
   /// `request` tells when this recording must be opened again.
   ///
   /// `ProjectPreview.Request`. Changes when another recording shall be seen, and when one of its

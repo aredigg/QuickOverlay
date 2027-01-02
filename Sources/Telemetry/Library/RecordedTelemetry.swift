@@ -24,6 +24,16 @@ public actor RecordedTelemetry {
   /// `String?`. Such as "HERO9 Black". `nil` if the camera did not write it.
   public nonisolated let camera: String?
 
+  /// `settings` is how the camera was set.
+  ///
+  /// `[SettingKind: SettingValue]`. Empty if the camera did not write it.
+  public nonisolated let settings: [SettingKind: SettingValue]
+
+  /// `highlights` are the moments that were marked while recording.
+  ///
+  /// `[Highlight]`. In the order of time.
+  public nonisolated let highlights: [Highlight]
+
   /// `exposures` tells which part of a long recording this is.
   ///
   /// `Range<Int>?`. As in ``GoProRecording/exposures(in:)``.
@@ -61,7 +71,8 @@ public actor RecordedTelemetry {
   ///   no reason to stop.
   @concurrent init(of movie: MovieFile) async throws(FileError) {
     self.movie = movie
-    camera = GoProHeader(movie.userData).camera
+    let header = GoProHeader(movie.userData)
+    (camera, settings, highlights) = (header.camera, header.settings, header.highlights)
     exposures = try await GoProRecording.exposures(in: movie)
   }
 

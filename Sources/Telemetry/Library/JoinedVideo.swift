@@ -149,6 +149,26 @@ public struct JoinedVideo: Sendable {
     }
   }
 
+  /// `sensors(courtesy:)` tells what the camera has measured in any of the files.
+  ///
+  /// - Parameter courtesy: `DiskCourtesy`. Lets a player use the disk first.
+  /// - Returns: `[FoundSensor]`. Each sensor once, in the order of the camera. Those without any
+  ///   readings are left out.
+  /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled.
+  @concurrent public func sensors(
+    courtesy: DiskCourtesy = DiskCourtesy()
+  ) async throws(FileError) -> [FoundSensor] {
+    var found: [FoundSensor] = []
+    for part in parts {
+      let streams = try await part.video.telemetry.recording(courtesy: courtesy).streams
+      for sensor in streams.compactMap(FoundSensor.init)
+      where !found.contains(where: { ($0.name, $0.kinds) == (sensor.name, sensor.kinds) }) {
+        found.append(sensor)
+      }
+    }
+    return found
+  }
+
   /// `measurements(of:progress:courtesy:)` reads what was measured in the whole recording, on
   /// another thread than that of the interface.
   ///

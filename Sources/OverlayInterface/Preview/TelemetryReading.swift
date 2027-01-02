@@ -27,6 +27,11 @@ import Telemetry
   /// `Bool`. Also `true` if it did not work.
   private(set) var isFinished = false
 
+  /// `sensors` is what the camera has measured, and how often.
+  ///
+  /// `[FoundSensor]?`. `nil` until it is read, and if this did not work.
+  private(set) var sensors: [FoundSensor]?
+
   /// `problem` tells why the gauges stay at 0.
   ///
   /// `FileError?`. `nil` if all is well, also if the camera has measured nothing.
@@ -56,17 +61,16 @@ import Telemetry
   init(of recording: JoinedVideo, on size: PictureSize?, courtesy: DiskCourtesy) {
     overlay = Self.overlay(with: [:], on: size)
     work = Task { [weak self, progress] in
-      let measured = await Result { () async throws(FileError) in
-        try await recording.measurements(
+      let result = await Result { () async throws(FileError) in
+        let values = try await recording.measurements(
           of: [.groundSpeed, .spaceSpeed, .dilution],
           progress: progress.subprogress(assigningCount: 1),
           courtesy: courtesy
         ).values
+        let sensors = try await recording.sensors(courtesy: courtesy)
+        return (await Self.prepared(with: values, on: size), sensors)
       }
-      let overlay = await Result { () async throws(FileError) in
-        await Self.prepared(with: try measured.get(), on: size)
-      }
-      self?.finish(overlay)
+      self?.finish(result)
     }
   }
 
@@ -111,11 +115,12 @@ import Telemetry
 
   /// `finish(_:)` shows what was measured, or remembers why this is not possible.
   ///
-  /// - Parameter result: `Result<GaugeOverlay?, FileError>`. What is shown, or what went wrong.
-  private func finish(_ result: Result<GaugeOverlay?, FileError>) {
+  /// - Parameter result: `Result<(GaugeOverlay?, [FoundSensor]), FileError>`. What is shown and
+  ///   what was found, or what went wrong.
+  private func finish(_ result: Result<(GaugeOverlay?, [FoundSensor]), FileError>) {
     switch result {
-    case .success(let overlay):
-      self.overlay = overlay
+    case .success((let overlay, let sensors)):
+      (self.overlay, self.sensors) = (overlay, sensors)
       screen?.show(overlay)
     case .failure(let error): problem = error
     }

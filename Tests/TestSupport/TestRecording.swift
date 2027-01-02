@@ -43,6 +43,16 @@ public struct TestRecording {
   /// camera without telemetry, which has no exposure meter either.
   public var sensors: [TestStream]? = []
 
+  /// `settings` is what the camera writes once about itself and the whole recording.
+  ///
+  /// `[UInt8]`. Entries of GPMF, as `gpmf(_:_:)` makes them.
+  public var settings: [UInt8] = []
+
+  /// `marks` are the moments when somebody pressed the button for highlights.
+  ///
+  /// `[UInt32]`. In milliseconds. Each file gets all of them, as a HERO5 writes them.
+  public var marks: [UInt32] = []
+
   /// `pictureRate` is how many pictures there are in a second.
   ///
   /// `Int`. The exposure time of each picture is measured.
@@ -70,10 +80,13 @@ public struct TestRecording {
       lasting: pictures.timescale / UInt32(Self.pictureRate), as: pictures)
     let mark = camera.map { [UInt8](repeating: $0, count: 16) }
     var details: [UInt8] = mark.map { .box("CAME", $0) } ?? []
+    if !marks.isEmpty {
+      details += .box("HMMT", ([UInt32(marks.count)] + marks).flatMap { [UInt8].number($0) })
+    }
     if sensors != nil {
       details += .box(
         "GPMF",
-        .gpmf("DEVC", holding: .gpmf("DVNM", "Global Settings"), .gpmf("MINF", model)))
+        .gpmf("DEVC", holding: .gpmf("DVNM", "Global Settings"), .gpmf("MINF", model), settings))
       addTelemetry(of: seconds, showing: parts, to: &video)
     }
     video.details = .box("udta", details)

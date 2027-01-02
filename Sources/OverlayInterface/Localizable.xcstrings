@@ -25,6 +25,30 @@
         }
       }
     },
+    "camera" : {
+      "comment" : "Name of a line about a video. The value is the model of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
+    "cameraSettings" : {
+      "comment" : "Title of a part of the field about a video. It lists how the camera was set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
     "cancel" : {
       "comment" : "Button that stops opening videos.",
       "extractionState" : "manual",
@@ -49,6 +73,30 @@
         }
       }
     },
+    "date" : {
+      "comment" : "Name of a line about a video. The value is when it was recorded.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
+    },
+    "fileCount" : {
+      "comment" : "Name of a line about a video. The value is the number of files.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
     "files" : {
       "comment" : "Part of the details of a recording that the camera has divided, such as “1:57:20 · 22 files · 3840 × 2160”.",
       "extractionState" : "manual",
@@ -69,6 +117,126 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "formatAV1" : {
+      "comment" : "A way to encode video. Keep the name as it is, unless your language writes it in other letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AV1"
+          }
+        }
+      }
+    },
+    "formatDolbyVision" : {
+      "comment" : "A way to encode video. Keep the name as it is, unless your language writes it in other letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dolby Vision"
+          }
+        }
+      }
+    },
+    "formatH264" : {
+      "comment" : "A way to encode video. Keep the name as it is, unless your language writes it in other letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "H.264"
+          }
+        }
+      }
+    },
+    "formatHEVC" : {
+      "comment" : "A way to encode video. Keep the name as it is, unless your language writes it in other letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEVC"
+          }
+        }
+      }
+    },
+    "formatMotionJPEG" : {
+      "comment" : "A way to encode video. Keep the name as it is, unless your language writes it in other letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motion JPEG"
+          }
+        }
+      }
+    },
+    "formatMPEG4" : {
+      "comment" : "A way to encode video. Keep the name as it is, unless your language writes it in other letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MPEG-4"
+          }
+        }
+      }
+    },
+    "formatProRes" : {
+      "comment" : "A way to encode video. Keep the name as it is, unless your language writes it in other letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ProRes"
+          }
+        }
+      }
+    },
+    "frameRate" : {
+      "comment" : "Name of a line about a video. The value is the number of pictures in a second.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frame rate"
+          }
+        }
+      }
+    },
+    "framesPerSecond" : {
+      "comment" : "The number of pictures in a second. Use the usual short form.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$(rate)@ fps"
+          }
+        }
+      }
+    },
+    "highlights" : {
+      "comment" : "Name of a line about a video. The value is the number of moments that were marked with a button of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlights"
           }
         }
       }
@@ -121,6 +289,18 @@
         }
       }
     },
+    "length" : {
+      "comment" : "Name of a line about a video. The value is how long it takes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Length"
+          }
+        }
+      }
+    },
     "locate" : {
       "comment" : "Button next to a missing video. It lets the user show where the video is.",
       "extractionState" : "manual",
@@ -153,6 +333,342 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Looking for videos…"
+          }
+        }
+      }
+    },
+    "measuredAcceleration" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceleration"
+          }
+        }
+      }
+    },
+    "measuredBrightness" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brightness"
+          }
+        }
+      }
+    },
+    "measuredCameraOrientation" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera orientation"
+          }
+        }
+      }
+    },
+    "measuredColorGains" : {
+      "comment" : "Something that a camera measures. How much the camera strengthens red, green and blue.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color gains"
+          }
+        }
+      }
+    },
+    "measuredColorTemperature" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color temperature"
+          }
+        }
+      }
+    },
+    "measuredDilution" : {
+      "comment" : "Something that a camera measures. How badly the satellites are placed for a precise position.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dilution (DOP)"
+          }
+        }
+      }
+    },
+    "measuredEllipsoidHeight" : {
+      "comment" : "Something that a camera measures. The mathematical shape of the Earth, which older cameras use instead of the sea level.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height above the ellipsoid"
+          }
+        }
+      }
+    },
+    "measuredEvenness" : {
+      "comment" : "Something that a camera measures. How evenly bright the picture is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evenness"
+          }
+        }
+      }
+    },
+    "measuredExposureTime" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exposure time"
+          }
+        }
+      }
+    },
+    "measuredFaces" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faces"
+          }
+        }
+      }
+    },
+    "measuredGravity" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction of gravity"
+          }
+        }
+      }
+    },
+    "measuredGroundSpeed" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed"
+          }
+        }
+      }
+    },
+    "measuredHeight" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height above sea level"
+          }
+        }
+      }
+    },
+    "measuredHues" : {
+      "comment" : "Something that a camera measures. The most common colors in the picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colors"
+          }
+        }
+      }
+    },
+    "measuredPictureOrientation" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture orientation"
+          }
+        }
+      }
+    },
+    "measuredPlace" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place"
+          }
+        }
+      }
+    },
+    "measuredRotation" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotation"
+          }
+        }
+      }
+    },
+    "measuredSatelliteFix" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satellite fix"
+          }
+        }
+      }
+    },
+    "measuredSatelliteTime" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time from satellites"
+          }
+        }
+      }
+    },
+    "measuredScenes" : {
+      "comment" : "Something that a camera measures. What the camera thinks it sees, such as snow or water.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scenes"
+          }
+        }
+      }
+    },
+    "measuredSensitivity" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO"
+          }
+        }
+      }
+    },
+    "measuredSensorTemperature" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera temperature"
+          }
+        }
+      }
+    },
+    "measuredSoundLevel" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound level"
+          }
+        }
+      }
+    },
+    "measuredSoundPeak" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound peak"
+          }
+        }
+      }
+    },
+    "measuredSpaceSpeed" : {
+      "comment" : "Something that a camera measures. Also counts movement up and down.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed in 3D"
+          }
+        }
+      }
+    },
+    "measuredWetMicrophone" : {
+      "comment" : "Something that a camera measures. Whether water covers a microphone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wet microphone"
+          }
+        }
+      }
+    },
+    "measuredWindFilter" : {
+      "comment" : "Something that a camera measures. Whether the camera reduces the noise of wind.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wind filter"
+          }
+        }
+      }
+    },
+    "measuredWindNoise" : {
+      "comment" : "Something that a camera measures.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wind noise"
           }
         }
       }
@@ -193,6 +709,18 @@
         }
       }
     },
+    "noSensors" : {
+      "comment" : "Stands below the title \"Sensors\" if a video has no measurements.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None found"
+          }
+        }
+      }
+    },
     "noVideo" : {
       "comment" : "Shown in the middle of the window while no video is open.",
       "extractionState" : "manual",
@@ -217,6 +745,18 @@
         }
       }
     },
+    "off" : {
+      "comment" : "Value of a setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
     "ok" : {
       "comment" : "Button that closes a message.",
       "extractionState" : "manual",
@@ -225,6 +765,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "on" : {
+      "comment" : "Value of a setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
           }
         }
       }
@@ -261,6 +813,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause"
+          }
+        }
+      }
+    },
+    "pictureSize" : {
+      "comment" : "Name of a line about a video. The value is its width and height in pixels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture size"
           }
         }
       }
@@ -349,6 +913,222 @@
         }
       }
     },
+    "satellites" : {
+      "comment" : "Name of the sensor that receives GPS and other satellites.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPS"
+          }
+        }
+      }
+    },
+    "sensors" : {
+      "comment" : "Title of a part of the field about a video. It lists what the camera has measured, and how often.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensors"
+          }
+        }
+      }
+    },
+    "settingColorProfile" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color profile"
+          }
+        }
+      }
+    },
+    "settingDigitalZoom" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digital zoom"
+          }
+        }
+      }
+    },
+    "settingExposureCorrection" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exposure correction"
+          }
+        }
+      }
+    },
+    "settingExposureMode" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exposure time"
+          }
+        }
+      }
+    },
+    "settingFieldOfView" : {
+      "comment" : "A setting of the camera. The value is what the camera calls it, such as Linear.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Field of view"
+          }
+        }
+      }
+    },
+    "settingFirmware" : {
+      "comment" : "A setting of the camera. The version of the program inside the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware"
+          }
+        }
+      }
+    },
+    "settingHighestSensitivity" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest ISO"
+          }
+        }
+      }
+    },
+    "settingLowestSensitivity" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lowest ISO"
+          }
+        }
+      }
+    },
+    "settingManualControl" : {
+      "comment" : "A setting of the camera. GoPro calls it Protune.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual control"
+          }
+        }
+      }
+    },
+    "settingSharpness" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharpness"
+          }
+        }
+      }
+    },
+    "settingSound" : {
+      "comment" : "A setting of the camera. How the sound was recorded.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound"
+          }
+        }
+      }
+    },
+    "settingStabilization" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabilization"
+          }
+        }
+      }
+    },
+    "settingStabilizationMode" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabilization mode"
+          }
+        }
+      }
+    },
+    "settingTimeZone" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time zone"
+          }
+        }
+      }
+    },
+    "settingViewAngle" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angle of view"
+          }
+        }
+      }
+    },
+    "settingWhiteBalance" : {
+      "comment" : "A setting of the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White balance"
+          }
+        }
+      }
+    },
     "speed" : {
       "comment" : "Title of the choice between speeds such as “0.5×” and “2×”.",
       "extractionState" : "manual",
@@ -385,6 +1165,30 @@
         }
       }
     },
+    "timesPerSecond" : {
+      "comment" : "How often a sensor measures. The number can have decimals.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$(rate)@ per second"
+          }
+        }
+      }
+    },
+    "unknownTimeZone" : {
+      "comment" : "Small note below the date of a recording. The file does not tell whether it is local time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time zone unknown"
+          }
+        }
+      }
+    },
     "video" : {
       "comment" : "Title of a field beside the video. It tells about the files: length, picture size, camera.",
       "extractionState" : "manual",
@@ -393,6 +1197,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Video"
+          }
+        }
+      }
+    },
+    "videoFormat" : {
+      "comment" : "Name of a line about a video. The value is a way to encode video, such as HEVC.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
           }
         }
       }

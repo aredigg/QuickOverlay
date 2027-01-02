@@ -12,13 +12,29 @@ extension JoinedVideo {
   /// `String`. The length, the number of files if there are several, the size of the pictures and
   /// the camera, as far as the files tell them.
   var summary: String {
-    let pattern: Duration.TimeFormatStyle.Pattern =
-      length < .seconds(3600) ? .minuteSecond : .hourMinuteSecond
     let count = parts.count > 1 ? String(localized: .files(count: parts.count)) : nil
+    return [lengthText, count, sizeText, camera].compactMap(\.self).joined(separator: " · ")
+  }
+
+  /// `lengthText` is how long the recording takes.
+  ///
+  /// `String`. Minutes and seconds, and hours if there are any.
+  var lengthText: String {
+    length.formatted(.time(pattern: length < .seconds(3600) ? .minuteSecond : .hourMinuteSecond))
+  }
+
+  /// `sizeText` is the size of the pictures.
+  ///
+  /// `String?`. Width and height in pixels. `nil` if there are none.
+  var sizeText: String? {
+    parts.first?.video.pictures?.picture.map { "\($0.width) × \($0.height)" }
+  }
+
+  /// `camera` is the model of the camera.
+  ///
+  /// `String?`. `nil` if the files do not tell it.
+  var camera: String? {
     let first = parts.first?.video
-    let size = first?.pictures?.picture.map { "\($0.width) × \($0.height)" }
-    let camera = first?.telemetry.camera ?? first?.movie.details.camera
-    return [length.formatted(.time(pattern: pattern)), count, size, camera]
-      .compactMap(\.self).joined(separator: " · ")
+    return first?.telemetry.camera ?? first?.movie.details.camera
   }
 }

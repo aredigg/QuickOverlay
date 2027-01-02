@@ -1141,9 +1141,13 @@ Each field can be closed on its own.
 
 | Field | Content |
 |---|---|
-| **Video** | Camera, lens, resolution, frame rate, codec, length, date, timecode, settings, and every stream found with its rate |
+| **Video** | Camera, date, length, number of files, picture size, frame rate, format, highlights, the settings of the camera, and every sensor with its rate. Timecode follows in phase 8. |
 | **GPS** | Quality grade, share with fix, DOP, distance, time, highest and average speed, height gain, start and end, and a small map |
 | **Now** | All values for the shown frame, updated during playback. Click a value to add it as an item. |
+
+**What a file does not tell is left out.** In 71 real recordings whose chapters had been joined by another program, the date was missing in all of them. So the field about GPS shows the date that the satellites told. If a file has a date without a time zone, the field says so.
+
+**The facts are there at once, and the sensors a little later,** because all telemetry has to be read for them. The receiver for satellites is at the top, since most items need it. Sensors that the app does not know are at the end, with the names that the camera gave them. Settings that it does not know are not shown, because they only have codes.
 
 ### 16.3 Library and dragging
 

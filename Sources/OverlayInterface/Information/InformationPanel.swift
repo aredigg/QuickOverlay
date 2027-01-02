@@ -3,7 +3,6 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
-import Telemetry
 
 /// `InformationPanel` tells what is known about the recording that is seen.
 ///
@@ -17,11 +16,6 @@ struct InformationPanel: View {
   /// `ProjectWorkspace`. The panel follows it.
   private let workspace: ProjectWorkspace
 
-  /// `isVideoOpen` tells whether the field about the video is open.
-  ///
-  /// `Bool`. The app remembers it for all windows.
-  @AppStorage("isVideoFieldOpen") private var isVideoOpen = true
-
   /// `init(_:)` creates the panel.
   ///
   /// - Parameter workspace: `ProjectWorkspace`. Holds the project.
@@ -34,11 +28,7 @@ struct InformationPanel: View {
   /// `some View`. Can be scrolled.
   var body: some View {
     Form {
-      DisclosureGroup(.video, isExpanded: $isVideoOpen) {
-        if let video = workspace.shownVideo {
-          Text(verbatim: video.summary).foregroundStyle(.secondary)
-        }
-      }
+      VideoField(workspace)
     }
     .formStyle(.grouped)
   }
