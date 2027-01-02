@@ -2,7 +2,7 @@
 
 QuickOverlay is a Mac app that puts speed, maps, heart rate and other live data on top of your videos from GoPro and similar cameras.
 
-> **QuickOverlay is a pre-release and cannot be used yet.** This page describes how the finished app is meant to work. See the [plan](Implementation.md) and the [work list](Todo.md).
+> **QuickOverlay is a pre-release, and cannot make a video yet.** So far, it opens and joins videos, saves projects, plays the videos, and shows the speed from a GoPro on a dial. This page describes how the finished app is meant to work. See the [plan](Implementation.md) and the [work list](Todo.md).
 >
 > The app is built in phases. The branch `production`, which GitHub shows first, is updated each time a phase is finished and checked.
 
