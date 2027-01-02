@@ -34,10 +34,10 @@ import OverlayRendering
   /// `PreviewPlayer`. It stands still at first.
   let player: PreviewPlayer
 
-  /// `screen` shows the pictures.
+  /// `screens` show the pictures.
   ///
-  /// `PreviewScreen`. It belongs to this player.
-  let screen: PreviewScreen
+  /// `ClipScreens`. They belong to this player.
+  let screens: ClipScreens
 
   /// `telemetry` puts on the screen what the camera has measured.
   ///
@@ -49,11 +49,16 @@ import OverlayRendering
   /// `ShownItems`. Follows the project as long as the recording is open.
   let items: ShownItems
 
+  /// `screen` shows the pictures in the window of the project.
+  ///
+  /// `PreviewScreen`. Always there.
+  var screen: PreviewScreen { screens.main }
+
   /// `time` is when the picture appears that is seen.
   ///
   /// `VideoTime`. In the whole recording. If the player is on its way to another picture, this is
   /// the time of that one.
-  var time: VideoTime { player.times.starts[screen.number ?? player.target] }
+  var time: VideoTime { player.times.starts[screens.number ?? player.target] }
 
   /// `id` tells two of them apart, even if it is the same recording.
   ///

@@ -121,6 +121,12 @@ import OverlayModel
     view.add(.wholeRecording, #selector(ProjectDocument.showWholeRecording(_:)), "0")
     view.addItem(.separator())
     view.add(
+      .openVideoWindow, #selector(ProjectDocument.showVideoWindow(_:)), "v", [.command, .option],
+      symbol: "macwindow.on.rectangle")
+    view.add(
+      .videoFullScreen, #selector(ProjectDocument.showVideoInFullScreen(_:)), "f",
+      [.command, .option], symbol: "play.rectangle")
+    view.add(
       .enterFullScreen, #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])
 
     windows.add(.minimize, #selector(NSWindow.performMiniaturize(_:)), "m")

@@ -19,43 +19,64 @@ import Synchronization
 /// The picture that is seen stays until a newer one is due. So nothing flickers when the film is
 /// stopped, or while the player is on its way to another picture.
 public final class PlayerPictures: Sendable {
-  /// `Seen` is what was handed out last.
+  /// `Picture` is a picture that was handed out.
+  ///
+  /// `Result<ShownPicture, RenderingError>`. An error if the app cannot draw it.
+  private typealias Picture = Result<ShownPicture, RenderingError>
+
+  /// `Seen` is what all screens have seen so far.
   ///
   /// ## Purpose
   ///
   /// Knows if the picture tells where the player is. After a jump, the old picture is still seen
   /// for a while. It can also be one on the way, if the player was sent to several pictures at
   /// once.
-  private struct Seen {
-    /// `picture` is the picture.
+  private final class Seen: Sendable {
+    /// `State` is what changes.
     ///
-    /// `Result<ShownPicture, RenderingError>?`. An error if the app cannot draw it. `nil` before
-    /// the first one.
-    var picture: Result<ShownPicture, RenderingError>?
+    /// ## Purpose
+    ///
+    /// All of it must fit together at any time.
+    struct State {
+      /// `picture` is the newest picture that any screen has taken.
+      ///
+      /// `Picture?`. `nil` before the first one.
+      var picture: Picture?
 
-    /// `isPlayed` tells if the picture has come while the film was played, after the last jump.
-    ///
-    /// `Bool`. `false` for the picture of a jump.
-    var isPlayed = false
+      /// `order` is how many pictures have come before this one.
+      ///
+      /// `Int`. -1 before the first one. A screen that lags behind has an older picture.
+      var order = -1
 
-    /// `target` is the picture to which the player was sent last.
-    ///
-    /// `Int`. Its place in the list of all pictures.
-    var target = 0
+      /// `isPlayed` tells if the picture has come while the film was played, after the last jump.
+      ///
+      /// `Bool`. `false` for the picture of a jump.
+      var isPlayed = false
 
-    /// `place` is the picture where the player is, as far as this can be seen.
-    ///
-    /// `Int?`. Its place in the list of all pictures. `nil` if nothing was seen since the last
-    /// jump.
-    var place: Int? {
-      guard let number = try? picture?.get().number, isPlayed || number == target else {
-        return nil
+      /// `target` is the picture to which the player was sent last.
+      ///
+      /// `Int`. Its place in the list of all pictures.
+      var target = 0
+
+      /// `place` is the picture where the player is, as far as this can be seen.
+      ///
+      /// `Int?`. Its place in the list of all pictures. `nil` if nothing was seen since the last
+      /// jump.
+      var place: Int? {
+        guard let number = try? picture?.get().number, isPlayed || number == target else {
+          return nil
+        }
+        return number
       }
-      return number
     }
+
+    /// `state` is what was seen.
+    ///
+    /// `Mutex<State>`. It is never held for longer than some millionths of a second.
+    let state = Mutex(State())
   }
 
-  /// `receiver` has the pictures that nobody has seen yet.
+  /// `receiver` has the pictures that this screen has not seen yet.
   ///
   /// `PictureReceiver`. It gets the pictures of this recording, and no others.
   private let receiver: PictureReceiver
@@ -70,26 +91,36 @@ public final class PlayerPictures: Sendable {
   /// `[(end: Int, framing: PictureFraming)]`. As in ``PlayableRecording``.
   private let framings: [(end: Int, framing: PictureFraming)]
 
-  /// `seen` is what was handed out last.
+  /// `seen` is what was seen so far.
   ///
-  /// `Mutex<Seen>`. It is never held for longer than some millionths of a second.
-  private let seen = Mutex(Seen())
+  /// `Seen`. The same for all screens that show this recording.
+  private let seen: Seen
+
+  /// `viewer` stands for the screen.
+  ///
+  /// `Int`. The receiver keeps the pictures for it.
+  private let viewer: Int
+
+  /// `own` is what was handed out to this screen last.
+  ///
+  /// `Mutex<Picture?>`. `nil` before the first one. Only used while `seen` is held.
+  private let own = Mutex<Picture?>(nil)
 
   /// `place` is the picture that was handed out last, if it tells where the player is.
   ///
   /// `Int?`. Its place in the list of all pictures. `nil` as long as the picture from before the
   /// last jump is seen.
-  var place: Int? { seen.withLock { $0.place } }
+  var place: Int? { seen.state.withLock { $0.place } }
 
   /// `bell` rings whenever a picture has come.
   ///
-  /// `Bell`. Then it is worth asking for a picture.
-  var bell: Bell { receiver.bell }
+  /// `Bell`. Then it is worth asking for a picture. Only the thread of this screen waits for it.
+  let bell: Bell
 
   /// `isMoreComing` tells if a picture waits until it is due.
   ///
   /// `Bool`. If not, nothing changes until the bell rings.
-  var isMoreComing: Bool { receiver.isMoreComing }
+  var isMoreComing: Bool { receiver.isMoreComing(for: viewer) }
 
   /// `init(of:from:)` connects a recording with the player.
   ///
@@ -100,7 +131,30 @@ public final class PlayerPictures: Sendable {
     self.receiver = receiver
     times = recording.times
     framings = recording.framings
+    seen = Seen()
+    (viewer, bell) = receiver.enter()
   }
+
+  /// `init(beside:)` connects another screen with the same player.
+  ///
+  /// - Parameter other: `PlayerPictures`. Those of the first screen.
+  private init(beside other: PlayerPictures) {
+    (receiver, times, framings) = (other.receiver, other.times, other.framings)
+    seen = other.seen
+    (viewer, bell) = receiver.enter()
+  }
+
+  /// `deinit` forgets the screen.
+  deinit { receiver.leave(viewer) }
+
+  /// `forAnotherScreen()` lets a second screen show the same recording.
+  ///
+  /// Each screen gets every picture at its own time, although two displays are never in step. No
+  /// picture is decoded or copied twice. At first, the new screen has the picture that is seen on
+  /// the other one.
+  ///
+  /// - Returns: `PlayerPictures`. Only for this screen. When it is gone, nothing is kept for it.
+  public func forAnotherScreen() -> PlayerPictures { PlayerPictures(beside: self) }
 
   /// `hold(at:within:)` lets nothing else be seen than now, until the player goes to its target.
   ///
@@ -113,7 +167,7 @@ public final class PlayerPictures: Sendable {
   ///   does not answer. So it is never further away from the target than the picture that has come
   ///   last, and it is the target itself if none has come.
   func hold(at moment: VideoTime, within distance: Duration) -> Int {
-    seen.withLock { seen in
+    seen.state.withLock { seen in
       let newest = receiver.hold()
       if let number = seen.place, times[number].lowerBound <= moment.advanced(by: distance),
         moment <= times[number].upperBound.advanced(by: distance)
@@ -132,7 +186,7 @@ public final class PlayerPictures: Sendable {
   ///
   /// - Parameter number: `Int`. The picture, as a place in the list of all pictures.
   func expect(_ number: Int) {
-    seen.withLock {
+    seen.state.withLock {
       $0.target = number
       $0.isPlayed = false
     }
@@ -156,18 +210,23 @@ public final class PlayerPictures: Sendable {
   public func picture(
     at moment: TimeInterval, every interval: TimeInterval? = nil
   ) throws(RenderingError) -> ShownPicture? {
-    try seen.withLock { seen throws(RenderingError) in
+    try seen.state.withLock { seen throws(RenderingError) in
       let time = CMTime(seconds: moment, preferredTimescale: CMTime.precision)
-      if let (number, isPlayed, picture) = receiver.take(at: time, every: interval) {
+      if let (number, order, isPlayed, picture) = receiver.take(
+        for: viewer, at: time, every: interval)
+      {
         let framing = framings.first { number < $0.end }?.framing ?? .whole
-        seen.picture = Result { () throws(RenderingError) in
+        let shown = Result { () throws(RenderingError) in
           ShownPicture(
             number: number, time: times.starts[number],
             picture: try VideoPicture(picture, framing: framing))
         }
-        seen.isPlayed = isPlayed
+        own.withLock { $0 = shown }
+        if order > seen.order {
+          (seen.picture, seen.order, seen.isPlayed) = (shown, order, isPlayed)
+        }
       }
-      return try seen.picture?.get()
+      return try (own.withLock { $0 } ?? seen.picture)?.get()
     }
   }
 }

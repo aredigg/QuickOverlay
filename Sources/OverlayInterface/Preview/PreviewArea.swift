@@ -19,11 +19,18 @@ struct PreviewArea: View {
   /// `ProjectWorkspace`. The view follows it.
   private let workspace: ProjectWorkspace
 
-  /// `init(_:)` creates the view.
+  /// `isSecond` tells if this is the window that only shows the video.
   ///
-  /// - Parameter workspace: `ProjectWorkspace`. Holds the project.
-  init(_ workspace: ProjectWorkspace) {
-    self.workspace = workspace
+  /// `Bool`. Nothing can be changed there.
+  private let isSecond: Bool
+
+  /// `init(_:isSecond:)` creates the view.
+  ///
+  /// - Parameters:
+  ///   - workspace: `ProjectWorkspace`. Holds the project.
+  ///   - isSecond: `Bool`. Whether this is the window that only shows the video.
+  init(_ workspace: ProjectWorkspace, isSecond: Bool = false) {
+    (self.workspace, self.isSecond) = (workspace, isSecond)
   }
 
   /// `body` is the video on black, or a message.
@@ -35,8 +42,10 @@ struct PreviewArea: View {
     let preview = workspace.preview
     ZStack {
       Color.black
-      ForEach([preview.next, preview.visible].compactMap(\.self)) {
-        ScreenView($0, in: workspace)
+      ForEach([preview.next, preview.visible].compactMap(\.self)) { clip in
+        if let screen = isSecond ? clip.screens.second : clip.screen {
+          ScreenView(clip, on: screen, in: workspace)
+        }
       }
     }
     .overlay {

@@ -91,6 +91,10 @@ struct UnusedDeclarationRule: ProjectRule {
       "resetSpringLoading", "slideDraggedImage", "springLoadingHighlight",
     ],
     "NSViewRepresentable": ["makeNSView", "updateNSView"],
+    "NSWindowDelegate": [
+      "windowDidExitFullScreen", "windowDidFailToEnterFullScreen", "windowWillClose",
+      "windowWillEnterFullScreen",
+    ],
     "SuiteTrait": ["isRecursive"],
     "TestScoping": ["provideScope", "scopeProvider"],
     "Transferable": ["transferRepresentation"],

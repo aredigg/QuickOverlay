@@ -828,7 +828,7 @@ A map request shows the map server roughly where the video was recorded. It hold
 Video and overlay can therefore never be out of step, and the "current values" field shows the values of the frame that is visible.
 
 - Play, pause, one frame at a time, faster and slower, in both directions, and a loop between two points.
-- Full screen, and a second window for another display.
+- Full screen, and a second window for another display ([16.15](#1615-a-window-only-for-the-video)).
 - The overlay alone on a checked background.
 - When paused, a new picture is drawn only when something changes.
 - Drawing runs on its own thread, so a busy interface does not disturb playback (14.4).
@@ -1336,6 +1336,19 @@ The bar below the video has buttons, the time, a slider, the length and the spee
 **The bar costs little.** While a normal recording is played, it needs 2.4 % of one processor core. In its first form, it needed 4.4 %, because the whole row was arranged again for each new time. Now the text changes on its own, and the knob of the slider only moves when it gets at least one point further.
 
 ---
+
+### 16.15 A window only for the video
+
+"Open Video Window" (⌥⌘V) shows the video once more, with its items and nothing else. "Show Video in Full Screen" (⌥⌘F) does the same and fills the display. So the user sees the result without making a file.
+
+- **Both windows are alive.** An item that is moved in the project moves in the other window too. Everything can be done in the project while the video is large on another display.
+- If there is another display, the window opens in the middle of it. Otherwise, it is in the upper right corner.
+- Esc leaves the full screen. If the window was only opened for it, it closes then.
+- All keys for playing work here too. The arrow keys always go through the pictures here, because no item can be selected.
+- A bar for playing comes when the mouse moves, and goes with the mouse pointer after two seconds. It stays while the mouse is on it.
+- The window is closed with its project, and it is not remembered. macOS never asks a question there.
+- **Each window has a queue of its own for pictures** ([14.1](#141-how-a-value-finds-its-picture)), because two displays are never in step. Nothing is decoded or copied twice. Of two pictures that are seen at the same time, the newer one decides the time beside the video, so the time never goes back.
+- With a real recording, a second window of 3840×2160 pixels raised the work from about 15 to 22 % of one processor core.
 
 ## 17. Project files
 

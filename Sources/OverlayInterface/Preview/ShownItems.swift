@@ -8,7 +8,7 @@ import Observation
 import OverlayModel
 import Telemetry
 
-/// `ShownItems` keeps the items on the screen as they are in the project.
+/// `ShownItems` keeps the items on the screens as they are in the project.
 ///
 /// ## Purpose
 ///
@@ -57,28 +57,28 @@ import Telemetry
   /// - Parameters:
   ///   - project: `OverlayProject`. Has the items.
   ///   - telemetry: `TelemetryReading`. Has the values.
-  ///   - screen: `PreviewScreen`. Shows the recording.
+  ///   - screens: `ClipScreens`. Show the recording.
   ///   - space: `SIMD2<Double>`. The width and height of the pictures, in units of the overlay.
   init(
-    of project: OverlayProject, with telemetry: TelemetryReading, on screen: PreviewScreen,
+    of project: OverlayProject, with telemetry: TelemetryReading, on screens: ClipScreens,
     space: SIMD2<Double>
   ) {
     let first = ItemOverlay(
       project.items, in: [:], layout: project.layout(in: space), locale: .current)
-    screen.show(first)
+    screens.show(first)
     let states = Observations {
       State(
         items: project.items, layout: project.layout(in: space), measured: telemetry.measured,
         isFinished: telemetry.isFinished)
     }
-    work = Task { [weak screen] in
+    work = Task { [weak screens] in
       var (shown, wasFinished) = (first, false)
       for await state in states {
         let isSame = state.isFinished == wasFinished
         shown = await Self.overlay(state, reusing: isSame ? shown : nil)
         wasFinished = state.isFinished
         guard !Task.isCancelled else { return }
-        screen?.show(shown)
+        screens?.show(shown)
       }
     }
   }

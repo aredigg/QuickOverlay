@@ -87,7 +87,9 @@ final class PlaybackMenu: NSMenu {
       return false
     }
     if event.specialKey == .leftArrow || event.specialKey == .rightArrow,
-      MainActor.assumeIsolated({ project.workspace.areArrowsForItems })
+      MainActor.assumeIsolated({
+        project.workspace.areArrowsForItems && window == project.windowForSheet
+      })
     {
       return false
     }

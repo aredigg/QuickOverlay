@@ -140,7 +140,15 @@ final class ProjectDocument: NSDocument {
         window.cascadeTopLeft(from: neighbor.cascadeTopLeft(from: .zero))
       }
     }
+    controller.shouldCloseDocument = true
     addWindowController(controller)
+  }
+
+  /// `windowForSheet` is the window in which macOS asks something about the project.
+  ///
+  /// `NSWindow?`. Never the one that only shows the video. `nil` before there is a window.
+  override var windowForSheet: NSWindow? {
+    windowControllers.first { !($0 is VideoWindow) }?.window
   }
 
   /// `close()` ends the work with the project.
@@ -323,6 +331,8 @@ final class ProjectDocument: NSDocument {
     case #selector(changePlacement(_:)): canChangePlacement(with: item as? NSMenuItem)
     case #selector(changeItems(_:)): canChangeItems(with: item as? NSMenuItem)
     case #selector(showGuides(_:)): canShowGuides(with: item as? NSMenuItem)
+    case #selector(showVideoWindow(_:)), #selector(showVideoInFullScreen(_:)):
+      canShowVideo(with: item as? NSMenuItem)
     case #selector(showTimeline(_:)): canShowTimeline(with: item as? NSMenuItem)
     case #selector(zoomIn(_:)): workspace.timeline.canZoomIn
     case #selector(zoomOut(_:)), #selector(showWholeRecording(_:)): workspace.timeline.canZoomOut

@@ -73,6 +73,18 @@
         }
       }
     },
+    "closeVideoWindow" : {
+      "comment" : "Menu “View”: closes the window that only shows the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Video Window"
+          }
+        }
+      }
+    },
     "copy" : {
       "comment" : "Command in the Edit menu, as in every Mac app.",
       "extractionState" : "manual",
@@ -277,6 +289,18 @@
         }
       }
     },
+    "leaveVideoFullScreen" : {
+      "comment" : "Menu “View”: the video does not fill the display any more.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave Full Screen Video"
+          }
+        }
+      }
+    },
     "locateVideos" : {
       "comment" : "Command in the File menu. The user shows where missing videos are.",
       "extractionState" : "manual",
@@ -405,6 +429,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open…"
+          }
+        }
+      }
+    },
+    "openVideoWindow" : {
+      "comment" : "Menu “View”: shows the video once more in a window of its own, for example on another display.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Video Window"
           }
         }
       }
@@ -705,6 +741,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Undo"
+          }
+        }
+      }
+    },
+    "videoFullScreen" : {
+      "comment" : "Menu “View”: shows only the video, as large as the display.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Video in Full Screen"
+          }
+        }
+      }
+    },
+    "videoWindowTitle" : {
+      "comment" : "Title of the window that only shows the video. %@ is the name of the project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%(project)@ – Video"
           }
         }
       }

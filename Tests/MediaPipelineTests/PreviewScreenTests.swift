@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import MediaPipeline
+import MovieContainer
 import Observation
 import OverlayFoundation
 import OverlayModel
@@ -145,6 +146,49 @@ import Testing
         if number == target { break }
       }
     }
+  }
+
+  /// `twoScreensMissNothing()` fails if a picture that is seen on one screen is missing on the
+  /// other, or if a screen that is opened later stays black while the video stands still.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test(.enabled(if: TestWindow.isAwake)) func twoScreensMissNothing() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let player = try await FilmViewer(films.places).player
+    let processor = try await GraphicsProcessor()
+    let screens = [player.pictures, player.pictures.forAnotherScreen()].map {
+      PreviewScreen(of: $0, on: processor)
+    }
+    let windows = zip(screens, [200.0, 220]).map { TestWindow(with: $0.layer, left: $1) }
+    defer { for window in windows { window.close() } }
+    let witnesses = [Witness(), Witness()]
+    for (screen, witness) in zip(screens, witnesses) {
+      screen.show(witness)
+      screen.resize(to: PictureSize(width: 32, height: 18))
+      while screen.state != .showing { try await Task.sleep(for: .milliseconds(1)) }
+    }
+    player.play(at: 0.5)
+    while player.speed != 0 || screens.contains(where: { $0.number != 59 }) {
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    for witness in witnesses {
+      let moments = witness.moments.withLock { $0 }
+      #expect(moments == moments.sorted() && Set(moments).count >= 58)
+      #expect(moments.last == player.times.starts[59])
+    }
+    player.go(to: 30)
+    while screens.contains(where: { $0.number != 30 }) {
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    try await Task.sleep(for: .milliseconds(300))
+    let late = PreviewScreen(of: player.pictures.forAnotherScreen(), on: processor)
+    let window = TestWindow(with: late.layer, left: 240)
+    defer { window.close() }
+    let witness = Witness()
+    late.show(witness)
+    late.resize(to: PictureSize(width: 32, height: 18))
+    while late.state != .showing { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(witness.moments.withLock { $0 } == [player.times.starts[30]])
   }
 
   /// `aForgottenScreenLetsGoOfEverything(isPlaying:)` fails if the thread of a recording goes on

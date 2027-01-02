@@ -138,6 +138,13 @@ import Telemetry
     set { wish = newValue.map { Wish(clip: clip, speed: $0) } }
   }
 
+  /// `isSeenTwice` tells if the video also has a window of its own.
+  ///
+  /// `Bool`. `false` at first. Every recording is then drawn for both windows.
+  public var isSeenTwice = false {
+    didSet { for clip in [visible, next] { clip?.screens.beSeenTwice(isSeenTwice) } }
+  }
+
   /// `error` tells why the recording cannot be opened.
   ///
   /// `(any ExplainedError)?`. `nil` if nothing is wrong. Missing files are not mentioned here.
@@ -203,7 +210,7 @@ import Telemetry
   /// `(any ExplainedError)?`. Also if the recording is open, but its pictures cannot be read or
   /// drawn.
   var problem: (any ExplainedError)? {
-    if case .failed(let error) = visible?.screen.state { return error }
+    if let error = visible?.screens.error { return error }
     return error ?? visible?.player.problem
   }
 
@@ -355,11 +362,12 @@ import Telemetry
     case (.success(let player?), .success(let processor), let size?):
       let place = project.snapshot.clips.first { $0.id == clip.id }?.place
       if let place { player.go(to: player.times.index(at: place)) }
-      let screen = PreviewScreen(of: player.pictures, on: processor)
-      let items = ShownItems(of: project, with: telemetry, on: screen, space: size.space)
+      let screens = ClipScreens(of: player.pictures, on: processor)
+      screens.beSeenTwice(isSeenTwice)
+      let items = ShownItems(of: project, with: telemetry, on: screens, space: size.space)
       return .ready(
         OpenClip(
-          request: request, name: clip.name, size: size, player: player, screen: screen,
+          request: request, name: clip.name, size: size, player: player, screens: screens,
           telemetry: telemetry, items: items))
     case (.failure(let error), _, _): return .failed(error)
     case (_, .failure(let error), _): return .failed(error)

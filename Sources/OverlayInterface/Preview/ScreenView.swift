@@ -16,12 +16,17 @@ import SwiftUI
 struct ScreenView: View {
   /// `clip` is the recording.
   ///
-  /// `OpenClip`. It is told how large its pictures are.
+  /// `OpenClip`. Knows the shape of its pictures.
   private let clip: OpenClip
+
+  /// `screen` shows it here.
+  ///
+  /// `PreviewScreen`. One of the recording. It is told how large the pictures are.
+  private let screen: PreviewScreen
 
   /// `workspace` holds the project.
   ///
-  /// `ProjectWorkspace`. Its items can be changed here.
+  /// `ProjectWorkspace`. Its items can only be changed on the first screen.
   private let workspace: ProjectWorkspace
 
   /// `scale` is how many pixels of the display are next to each other in a point.
@@ -29,13 +34,14 @@ struct ScreenView: View {
   /// `CGFloat`. 2 on most Macs. Changes when the window is moved to another display.
   @Environment(\.displayScale) private var scale
 
-  /// `init(_:in:)` creates the view.
+  /// `init(_:on:in:)` creates the view.
   ///
   /// - Parameters:
   ///   - clip: `OpenClip`. The recording.
+  ///   - screen: `PreviewScreen`. Shows it here. No other view may have it.
   ///   - workspace: `ProjectWorkspace`. Holds the project.
-  init(_ clip: OpenClip, in workspace: ProjectWorkspace) {
-    (self.clip, self.workspace) = (clip, workspace)
+  init(_ clip: OpenClip, on screen: PreviewScreen, in workspace: ProjectWorkspace) {
+    (self.clip, self.screen, self.workspace) = (clip, screen, workspace)
   }
 
   /// `body` is the video in the middle of a black area.
@@ -45,14 +51,17 @@ struct ScreenView: View {
     GeometryReader { space in
       let (width, height) = (Int(space.size.width * scale), Int(space.size.height * scale))
       let size = PictureSize(width: width, height: height).map(clip.size.fitted)
-      LayerView(layer: clip.screen.layer)
+      let isMain = screen === clip.screen
+      LayerView(layer: screen.layer)
         .frame(width: points(size?.width), height: points(size?.height))
         .overlay {
-          ItemCanvas(
-            in: workspace, space: clip.size.space,
-            unit: points(size?.width) / clip.size.space.x)
+          if isMain {
+            ItemCanvas(
+              in: workspace, space: clip.size.space,
+              unit: points(size?.width) / clip.size.space.x)
+          }
         }
-        .dropDestination(for: ItemTemplate.self) { templates, session in
+        .dropDestination(for: ItemTemplate.self, isEnabled: isMain) { templates, session in
           let unit = points(size?.width) / clip.size.space.x
           let place = SIMD2(session.location.x, session.location.y) / unit
           for template in templates { workspace.add(template, at: place, in: clip.size.space) }
@@ -61,7 +70,7 @@ struct ScreenView: View {
           x: points(size.map { (width - $0.width) / 2 }),
           y: points(size.map { (height - $0.height) / 2 })
         )
-        .onChange(of: size, initial: true) { clip.screen.resize(to: size) }
+        .onChange(of: size, initial: true) { screen.resize(to: size) }
     }
     .background(.black, ignoresSafeAreaEdges: [])
     .accessibilityElement()

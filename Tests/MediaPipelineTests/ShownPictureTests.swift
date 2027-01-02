@@ -4,12 +4,13 @@
 
 import CoreGraphics
 import Foundation
-import MediaPipeline
 import MovieContainer
 import OverlayFoundation
 import Telemetry
 import TestSupport
 import Testing
+
+@testable import MediaPipeline
 
 /// `ShownPictureTests` guards that everything which is shown belongs to the picture that is seen.
 ///
@@ -171,5 +172,25 @@ import Testing
       }
       viewer.player.stop()
     }
+  }
+
+  /// `aSlowScreenNeverTurnsBackTheTime()` fails if the time beside the video goes back because one
+  /// of two screens is later than the other.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func aSlowScreenNeverTurnsBackTheTime() async throws {
+    let films = try await WrittenFilms([NumberedFilm.examples[0]])
+    let viewer = try await FilmViewer(films.places)
+    let (player, second) = (viewer.player, viewer.player.pictures.forAnotherScreen())
+    try await viewer.stand(at: 0)
+    player.play(at: 1)
+    var gaps = Set<Int>()
+    while let look = try await viewer.look(ahead: 0.05), look.number < 50 {
+      let late = try second.picture(at: look.moment - 0.1, every: 0.008)
+      gaps.insert(look.number - (late?.number ?? 0))
+      #expect(player.pictures.place == look.number)
+    }
+    #expect(gaps.min() ?? -1 >= 0 && gaps.max() ?? 0 > 2)
+    player.stop()
   }
 }

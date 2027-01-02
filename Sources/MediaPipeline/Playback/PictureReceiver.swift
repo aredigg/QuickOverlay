@@ -17,17 +17,37 @@ import Synchronization
 ///
 /// AVFoundation creates this object, because an app can put its own effects between the decoder and
 /// the screen. There are no effects here. The pictures only wait in a ``PictureQueue``, together
-/// with their numbers, and the drawing takes them from there.
+/// with their numbers, and the drawing takes them from there. If several screens show the
+/// recording, each has a queue of its own, because they do not look at the same moments.
 ///
 /// Now and then, macOS hands over an old picture after a jump, or none at all.
 /// ``PictureRecognition`` notices this, and ``PreviewPlayer`` jumps again.
 final class PictureReceiver: NSObject, AVVideoCompositing {
   /// `NumberedPicture` is a picture that is known.
   ///
-  /// `(number: Int, isPlayed: Bool, picture: CVReadOnlyPixelBuffer)`. Its place in the
-  /// ``MovieContainer/PictureTimes`` of the recording, whether it has come while the film was
-  /// played, not after a jump, and what is seen.
-  typealias NumberedPicture = (number: Int, isPlayed: Bool, picture: CVReadOnlyPixelBuffer)
+  /// `(number: Int, order: Int, isPlayed: Bool, picture: CVReadOnlyPixelBuffer)`. Its place in the
+  /// ``MovieContainer/PictureTimes`` of the recording, how many pictures have come before it,
+  /// whether it has come while the film was played, not after a jump, and what is seen.
+  typealias NumberedPicture = (
+    number: Int, order: Int, isPlayed: Bool, picture: CVReadOnlyPixelBuffer
+  )
+
+  /// `Viewer` is a screen that shows the recording.
+  ///
+  /// ## Purpose
+  ///
+  /// A picture that one screen has taken still waits for the others.
+  private struct Viewer {
+    /// `queue` holds the pictures that this screen has not taken yet.
+    ///
+    /// `PictureQueue<NumberedPicture>`. Empty after every stop.
+    var queue = PictureQueue<NumberedPicture>()
+
+    /// `bell` rings whenever a picture has come.
+    ///
+    /// `Bell`. Only one thread can wait for it.
+    let bell = Bell()
+  }
 
   /// `State` is what must be remembered from one picture to the next.
   ///
@@ -46,10 +66,20 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
     /// `PictureRecognition`. It remembers what the player does.
     var recognition = PictureRecognition()
 
-    /// `queue` holds the pictures that nobody has taken yet.
+    /// `viewers` are the screens.
     ///
-    /// `PictureQueue<NumberedPicture>`. Empty after every stop.
-    var queue = PictureQueue<NumberedPicture>()
+    /// `[Int: Viewer]`. Each has a number. Usually, there is only one.
+    var viewers: [Int: Viewer] = [:]
+
+    /// `viewerCount` is how many screens there have been so far.
+    ///
+    /// `Int`. The number of the next one.
+    var viewerCount = 0
+
+    /// `pictureCount` is how many pictures have come so far.
+    ///
+    /// `Int`. Tells which of two pictures is the newer one.
+    var pictureCount = 0
 
     /// `newest` is the picture that has come last.
     ///
@@ -106,20 +136,10 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
   /// `AsyncStream<CMTime>.Continuation`. Only the newest one is kept, because no other jump counts.
   private let report: AsyncStream<CMTime>.Continuation
 
-  /// `bell` rings whenever a picture has come.
-  ///
-  /// `Bell`. It can be due much later.
-  let bell = Bell()
-
   /// `state` holds what must be remembered.
   ///
   /// `Mutex<State>`. Only one thread can use it at a time.
   private let state = Mutex(State())
-
-  /// `isMoreComing` tells if a picture waits until it is due.
-  ///
-  /// `Bool`. Also `true` if it is due, but nobody has taken it yet.
-  var isMoreComing: Bool { state.withLock { !$0.queue.isEmpty } }
 
   /// `newest` is the picture that has come last.
   ///
@@ -143,6 +163,34 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
     state.withLock { $0.item = item }
   }
 
+  /// `enter()` lets another screen show the recording.
+  ///
+  /// - Returns: `(viewer: Int, bell: Bell)`. The number of the screen, and what rings whenever a
+  ///   picture has come for it. The picture can be due much later.
+  func enter() -> (viewer: Int, bell: Bell) {
+    state.withLock { state in
+      let (number, viewer) = (state.viewerCount, Viewer())
+      state.viewers[number] = viewer
+      state.viewerCount += 1
+      return (number, viewer.bell)
+    }
+  }
+
+  /// `leave(_:)` forgets a screen.
+  ///
+  /// - Parameter viewer: `Int`. The number of the screen.
+  func leave(_ viewer: Int) {
+    _ = state.withLock { $0.viewers.removeValue(forKey: viewer) }
+  }
+
+  /// `isMoreComing(for:)` tells if a picture waits until it is due.
+  ///
+  /// - Parameter viewer: `Int`. The number of the screen.
+  /// - Returns: `Bool`. Also `true` if it is due, but this screen has not taken it yet.
+  func isMoreComing(for viewer: Int) -> Bool {
+    state.withLock { $0.viewers[viewer]?.queue.isEmpty == false }
+  }
+
   /// `hold()` forgets all pictures, and accepts no others until `release()` is called.
   ///
   /// The player calls this when it stops.
@@ -151,7 +199,7 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
   func hold() -> Int? {
     state.withLock { state in
       state.recognition.hold()
-      state.queue = PictureQueue()
+      for viewer in state.viewers.keys { state.viewers[viewer]?.queue = PictureQueue() }
       return state.newest
     }
   }
@@ -167,17 +215,20 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
     }
   }
 
-  /// `take(at:every:)` takes the picture that shall be seen at a moment.
+  /// `take(for:at:every:)` takes the picture that shall be seen at a moment.
   ///
   /// - Parameters:
+  ///   - viewer: `Int`. The number of the screen.
   ///   - moment: `CMTime`. On the clock of the screen.
   ///   - interval: `Double?`. How many seconds there are between two pictures of the screen. `nil`
   ///     if nobody knows. Then pictures that are late are lost.
   /// - Returns: `NumberedPicture?`. `nil` if there is no other one than before.
-  func take(at moment: CMTime, every interval: Double? = nil) -> NumberedPicture? {
+  func take(
+    for viewer: Int, at moment: CMTime, every interval: Double? = nil
+  ) -> NumberedPicture? {
     state.withLock { state in
       guard let clock = state.item?.timebase else { return nil }
-      return state.queue.take(
+      return state.viewers[viewer]?.queue.take(
         at: CMClock.hostTimeClock.convertTime(moment, to: clock),
         pace: interval.map { PicturePace(speed: clock.rate, interval: $0) })
     }
@@ -218,18 +269,22 @@ final class PictureReceiver: NSObject, AVVideoCompositing {
     let time = request.compositionTime
     let picture = request.sourceReadOnlyPixelBuffer(byTrackID: recording.track)
     let own = picture.map { $0.movieTime ?? time }
-    let isMissed = state.withLock { state in
+    let bells = state.withLock { state -> [Bell]? in
       guard let number = state.recognition.number(at: time, for: own, in: recording), let picture
-      else { return true }
+      else { return nil }
       let direction = state.recognition.direction
-      state.queue.add(
-        (number, direction != nil, picture),
-        for: recording.start(of: number, isBackwards: direction == .minus), direction: direction,
-        now: state.item?.timebase?.time)
+      let start = recording.start(of: number, isBackwards: direction == .minus)
+      let now = state.item?.timebase?.time
+      for viewer in state.viewers.keys {
+        state.viewers[viewer]?.queue.add(
+          (number, state.pictureCount, direction != nil, picture), for: start,
+          direction: direction, now: now)
+      }
+      state.pictureCount += 1
       state.newest = number
-      return false
+      return state.viewers.values.map(\.bell)
     }
-    if isMissed { report.yield(time) } else { bell.ring() }
+    if let bells { for bell in bells { bell.ring() } } else { report.yield(time) }
     do {
       request.finish(withComposedPixelBuffer: try answer(picture, in: request.renderContext))
     } catch {
