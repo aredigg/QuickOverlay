@@ -15,10 +15,10 @@ struct Frame {
   /// `DrawingPlan`. Made for the size of the picture.
   let plan: DrawingPlan
 
-  /// `video` is what is behind the overlay.
+  /// `backdrop` is what is behind the overlay.
   ///
-  /// `VideoPicture?`. Fills the picture. `nil` if the picture is transparent there.
-  let video: VideoPicture?
+  /// `Backdrop`. Fills the picture.
+  let backdrop: Backdrop
 
   /// `size` is how large the picture is.
   ///
@@ -39,4 +39,9 @@ struct Frame {
   ///
   /// `PictureEncoding`. As it was asked for.
   let encoding: PictureEncoding
+
+  /// `video` is the picture of the video that is needed.
+  ///
+  /// `VideoPicture?`. `nil` if something else is behind the overlay.
+  var video: VideoPicture? { if case .video(let video) = backdrop { video } else { nil } }
 }

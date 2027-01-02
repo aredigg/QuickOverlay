@@ -829,7 +829,7 @@ Video and overlay can therefore never be out of step, and the "current values" f
 
 - Play, pause, one frame at a time, faster and slower, in both directions, and a loop between two points.
 - Full screen, and a second window for another display ([16.15](#1615-a-window-only-for-the-video)).
-- The overlay alone on a checked background.
+- The overlay alone on a checked background ("Show Only the Items", ⇧⌘O). The squares are drawn instead of the video, in the same step. So half-transparent parts look here as they are, and it costs less than the video.
 - When paused, a new picture is drawn only when something changes.
 - Drawing runs on its own thread, so a busy interface does not disturb playback (14.4).
 

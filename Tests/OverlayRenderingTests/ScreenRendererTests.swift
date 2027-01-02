@@ -73,7 +73,7 @@ import Testing
       guard let renderer = try? ScreenRenderer(on: processor), let drawable = layer.nextDrawable()
       else { return }
       renderer.queue.waitForEvent(gate, value: 1)
-      let isDrawn = try? renderer.draw(DisplayList(), over: nil, on: drawable)
+      let isDrawn = try? renderer.draw(DisplayList(), over: .nothing, on: drawable)
       self.isDrawn.store(isDrawn == true, ordering: .relaxed)
     }
   }
@@ -146,13 +146,40 @@ import Testing
     let renderer = try ScreenRenderer(on: processor)
     for turn in 0..<5 {
       let drawable = try #require(layer.nextDrawable())
-      #expect(try renderer.draw(list, over: video, on: drawable))
+      #expect(try renderer.draw(list, over: .video(video), on: drawable))
       try await finish(renderer)
       let found = DrawnPicture(of: drawable.texture, size: size, encoding: .light)
       #expect(found == expected, "\(turn)")
     }
     #expect(layer.colorspace?.name == CGColorSpace.extendedLinearSRGB)
     #expect(layer.isOpaque)
+  }
+
+  /// `theSquaresShowWhatIsTransparent()` fails if there are no gray squares behind the overlay, or
+  /// if they shine through where the overlay hides the video.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot draw.
+  @Test func theSquaresShowWhatIsTransparent() async throws {
+    let processor = try await GraphicsProcessor()
+    let layer = processor.makeLayer()
+    layer.framebufferOnly = false
+    layer.drawableSize = CGSize(width: 48, height: 48)
+    let renderer = try ScreenRenderer(on: processor)
+    let size = try #require(PictureSize(width: 48, height: 48))
+    let half = DisplayList([
+      .shape(
+        .rectangle(center: [180, 540], size: [360, 1080], cornerRadius: 0),
+        DisplayColor(red: 0, green: 0, blue: 0, opacity: 0.5))
+    ])
+    let drawable = try #require(layer.nextDrawable())
+    #expect(try renderer.draw(half, over: .checks, on: drawable))
+    try await finish(renderer)
+    let picture = DrawnPicture(of: drawable.texture, size: size, encoding: .light)
+    let (bright, dark) = (picture.pixel(x: 24, y: 24), picture.pixel(x: 40, y: 24))
+    #expect(bright.w == 1 && dark.w == 1 && bright.x > 1.3 * dark.x)
+    #expect(picture.pixel(x: 24, y: 8) == dark && picture.pixel(x: 40, y: 8) == bright)
+    #expect(picture.pixel(x: 31, y: 31) == bright && picture.pixel(x: 32, y: 31) == dark)
+    #expect(abs(picture.pixel(x: 8, y: 8).x - bright.x / 2) < 0.01)
   }
 
   /// `aBusyProcessorLeavesOutPictures()` fails if drawing waits for the graphics processor, or if
@@ -167,13 +194,13 @@ import Testing
     renderer.queue.waitForEvent(gate, value: 1)
     for turn in 0..<4 {
       let drawable = try #require(layers[turn / 3].nextDrawable())
-      #expect(try renderer.draw(list, over: nil, on: drawable) == (turn < 3), "\(turn)")
+      #expect(try renderer.draw(list, over: .nothing, on: drawable) == (turn < 3), "\(turn)")
     }
     #expect(renderer.settle() == nil)
     #expect(renderer.isBusy)
     gate.signaledValue = 1
     try await finish(renderer)
-    #expect(try renderer.draw(list, over: nil, on: try #require(layers[1].nextDrawable())))
+    #expect(try renderer.draw(list, over: .nothing, on: try #require(layers[1].nextDrawable())))
     try await finish(renderer)
   }
 
@@ -197,7 +224,7 @@ import Testing
       picture.withUnsafeBackingIOSurfaceIfPresent { surface = $0 }
       let video = try VideoPicture(picture, framing: .whole)
       let drawable = try #require(layer.nextDrawable())
-      #expect(try renderer.draw(list, over: video, on: drawable))
+      #expect(try renderer.draw(list, over: .video(video), on: drawable))
     }
     #expect(memory != nil)
     try await finish(renderer)
@@ -233,7 +260,7 @@ import Testing
     let renderer = try ScreenRenderer(on: processor)
     let gate = try #require(processor.device.makeSharedEvent())
     renderer.queue.waitForEvent(gate, value: 1)
-    #expect(try renderer.draw(list, over: nil, on: try #require(layer.nextDrawable())))
+    #expect(try renderer.draw(list, over: .nothing, on: try #require(layer.nextDrawable())))
     renderer.record.finish(FrameSlots.count - 1, with: CocoaError(.featureUnsupported))
     #expect(renderer.settle() == .interrupted)
     #expect(!renderer.isBusy)

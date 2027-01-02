@@ -99,13 +99,13 @@ public final class ScreenRenderer {
   ///
   /// - Parameters:
   ///   - list: `DisplayList`. What to draw.
-  ///   - video: `VideoPicture?`. What is behind it. It fills the whole picture. `nil` for black.
+  ///   - backdrop: `Backdrop`. What is behind it.
   ///   - drawable: `any CAMetalDrawable`. Where the screen expects the picture. Its layer comes
   ///     from ``GraphicsProcessor/makeLayer()``.
   /// - Returns: `Bool`. `false` if the graphics processor has too much to do. Nothing changes then.
   /// - Throws: `RenderingError`. If there is not enough memory.
   public func draw(
-    _ list: DisplayList, over video: VideoPicture?, on drawable: any CAMetalDrawable
+    _ list: DisplayList, over backdrop: Backdrop, on drawable: any CAMetalDrawable
   ) throws(RenderingError) -> Bool {
     let target = drawable.texture
     guard let slot = free.last,
@@ -113,7 +113,7 @@ public final class ScreenRenderer {
     else { return false }
     let commands = try slots.prepare(
       Frame(
-        plan: DrawingPlan(list, size: size), video: video, size: size, target: target,
+        plan: DrawingPlan(list, size: size), backdrop: backdrop, size: size, target: target,
         residency: drawable.layer.residencySet, encoding: .light),
       in: slot)
     free.removeLast()

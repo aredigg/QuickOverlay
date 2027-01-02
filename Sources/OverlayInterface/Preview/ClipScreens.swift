@@ -54,6 +54,14 @@ import OverlayRendering
     return main.number ?? others
   }
 
+  /// `isVideoHidden` tells if the overlay is seen alone.
+  ///
+  /// `Bool`. The same for both screens.
+  var isVideoHidden: Bool {
+    get { main.isVideoHidden }
+    set { for screen in [main, second] { screen?.isVideoHidden = newValue } }
+  }
+
   /// `error` tells why a picture could not be drawn.
   ///
   /// `RenderingError?`. `nil` if all is well on both screens.
@@ -78,5 +86,6 @@ import OverlayRendering
     guard isWanted != (second != nil) else { return }
     second = isWanted ? PreviewScreen(of: pictures.forAnotherScreen(), on: processor) : nil
     second?.show(main.overlay)
+    second?.isVideoHidden = isVideoHidden
   }
 }

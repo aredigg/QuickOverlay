@@ -105,6 +105,12 @@ import Testing
       #expect(drawn.map { NumberedFilm.number(in: $0, row: 3) } == [difference])
       #expect(try await screen.untilRest().isEmpty)
     }
+    for isHidden in [true, false] {
+      screen.mailbox.hideVideo(isHidden)
+      let drawn = try await screen.untilRest()
+      #expect(drawn.map { NumberedFilm.number(in: $0, row: 3) } == [2])
+      #expect(drawn.map { abs($0.pixel(x: 0, y: 0).x - 0.35) < 0.01 } == [isHidden])
+    }
     let large = try #require(PictureSize(width: 64, height: 16))
     screen.mailbox.resize(to: large)
     #expect(try await screen.untilRest().map(\.size) == [large])
@@ -294,7 +300,7 @@ import Testing
       picture.withUnsafeBackingIOSurfaceIfPresent { surface = $0 }
       let video = try VideoPicture(picture, framing: .whole)
       let drawable = try #require(layer.nextDrawable())
-      #expect(try painter.renderer.draw(DisplayList(), over: video, on: drawable))
+      #expect(try painter.renderer.draw(DisplayList(), over: .video(video), on: drawable))
     }
     while painter.renderer.isBusy {
       try await Task.sleep(for: .milliseconds(1))

@@ -27,7 +27,7 @@ final class ScreenPainter: NSObject, CAMetalDisplayLinkDelegate {
   private struct View: Equatable {
     /// `version` tells which overlay is seen.
     ///
-    /// `Int`. As in ``ScreenMailbox/Letter``.
+    /// `Int`. As in ``ScreenMailbox/Letter``. It also changes if the video is hidden.
     let version: Int
 
     /// `number` tells which picture of the video is seen.
@@ -213,7 +213,9 @@ final class ScreenPainter: NSObject, CAMetalDisplayLinkDelegate {
     let list = shown.flatMap { letter.overlay?.list(at: $0.time, with: typesetter) }
     let isAnother = view.number != drawn?.number
     drawn = view
-    guard try renderer.draw(list ?? DisplayList(), over: shown?.picture, on: drawable) else {
+    let video = shown.map { Backdrop.video($0.picture) } ?? .nothing
+    let backdrop = letter.isVideoHidden ? .checks : video
+    guard try renderer.draw(list ?? DisplayList(), over: backdrop, on: drawable) else {
       drawn = nil
       return
     }

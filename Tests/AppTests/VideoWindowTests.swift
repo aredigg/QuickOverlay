@@ -105,6 +105,21 @@ import Testing
     }
   }
 
+  /// `theItemsCanBeSeenAlone()` fails if the command does not hide and show the video, or if it
+  /// says the wrong thing.
+  ///
+  /// - Throws: `any Error`. If there is no video.
+  @Test func theItemsCanBeSeenAlone() async throws {
+    let action = #selector(ProjectDocument.hideVideo(_:))
+    #expect(title(of: action, in: try projects.openNew()) == nil)
+    let project = try await projects.make(with: ["a.mp4"])
+    for (name, isHidden) in [("Show Only the Items", true), ("Show the Video Again", false)] {
+      #expect(title(of: action, in: project) == name)
+      project.hideVideo(nil)
+      #expect(project.workspace.preview.isVideoHidden == isHidden)
+    }
+  }
+
   /// `aSecondDisplayIsUsed()` fails if the window of the video covers the project although there is
   /// another display, or if it does not fit on its display.
   @Test func aSecondDisplayIsUsed() {

@@ -54,6 +54,11 @@ public struct GraphicsProcessor: Sendable {
   /// `any MTLRenderPipelineState`. Ready to run.
   private let video: any MTLRenderPipelineState
 
+  /// `checks` is the program for ``DrawingProgram/checks``.
+  ///
+  /// `any MTLRenderPipelineState`. Ready to run.
+  private let checks: any MTLRenderPipelineState
+
   /// `init()` finds the graphics processor and prepares all programs at the same time.
   ///
   /// - Throws: `RenderingError`. If the app cannot draw on this device.
@@ -72,9 +77,11 @@ public struct GraphicsProcessor: Sendable {
       async let layers = Self.prepare(.layers, from: library, with: compiler)
       async let encoding = Self.prepare(.encoding, from: library, with: compiler)
       async let video = Self.prepare(.video, from: library, with: compiler)
+      async let checks = Self.prepare(.checks, from: library, with: compiler)
       (self.shapes, self.outlines) = (try await shapes, try await outlines)
       (self.images, self.layers) = (try await images, try await layers)
       (self.encoding, self.video) = (try await encoding, try await video)
+      self.checks = try await checks
     } catch {
       throw .missingPrograms
     }
@@ -106,6 +113,7 @@ public struct GraphicsProcessor: Sendable {
     case .layers: layers
     case .encoding: encoding
     case .video: video
+    case .checks: checks
     }
   }
 

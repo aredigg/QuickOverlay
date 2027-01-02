@@ -177,7 +177,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.20** Choose fonts from a list that shows each in its own look. (L4)
 - ☑ ☑ ☑ **5.21** Build the timeline with the parts of the video, sources and zoom.
 - ☑ ☑ ☑ **5.22** Play in full screen and in a second window. (V4, V5)
-- ☐ ☐ ☐ **5.23** Show the overlay alone on a checked background. (V6)
+- ☑ ☑ ☑ **5.23** Show the overlay alone on a checked background. (V6)
 - ☐ ☐ ☐ **5.24** Make everything on the picture work with VoiceOver and keyboard.
 - ☐ ☐ ☐ **5.25** Test the main tasks from start to finish.
 - ☐ ☐ ☐ **5.26** Compare every screen with Apple's guidelines.

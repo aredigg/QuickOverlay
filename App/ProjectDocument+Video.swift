@@ -6,7 +6,7 @@ import AppKit
 import OverlayInterface
 import OverlayModel
 
-/// The video can also have a window of its own.
+/// The video can have a window of its own, or be hidden.
 extension ProjectDocument {
   /// `videoWindow` is the window that only shows the video.
   ///
@@ -33,6 +33,11 @@ extension ProjectDocument {
     }
   }
 
+  /// `hideVideo(_:)` shows the items alone, or on the video again.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func hideVideo(_ sender: Any?) { workspace.preview.isVideoHidden.toggle() }
+
   /// `makeVideoWindow()` creates the window.
   ///
   /// - Returns: `VideoWindow`. It belongs to the project, and is closed with it.
@@ -42,18 +47,19 @@ extension ProjectDocument {
     return video
   }
 
-  /// `canShowVideo(with:)` tells in the menu what the commands for this window do now.
+  /// `canShowVideo(with:)` tells in the menu what the commands for the video do now.
   ///
   /// - Parameter item: `NSMenuItem?`. The menu item.
   /// - Returns: `Bool`. `false` if there is no video. The window can always be closed.
   func canShowVideo(with item: NSMenuItem?) -> Bool {
     let isOpen = videoWindow != nil
-    if item?.action == #selector(showVideoWindow(_:)) {
-      item?.title = String(localized: isOpen ? .closeVideoWindow : .openVideoWindow)
-    } else {
-      let isFull = videoWindow?.isFull == true
-      item?.title = String(localized: isFull ? .leaveVideoFullScreen : .videoFullScreen)
-    }
+    let title: LocalizedStringResource =
+      switch item?.action {
+      case #selector(hideVideo(_:)): workspace.preview.isVideoHidden ? .showVideo : .onlyItems
+      case #selector(showVideoWindow(_:)): isOpen ? .closeVideoWindow : .openVideoWindow
+      default: videoWindow?.isFull == true ? .leaveVideoFullScreen : .videoFullScreen
+      }
+    item?.title = String(localized: title)
     return isOpen || !workspace.project.snapshot.clips.isEmpty
   }
 }

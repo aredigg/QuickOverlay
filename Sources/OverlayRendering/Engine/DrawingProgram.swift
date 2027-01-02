@@ -28,13 +28,16 @@ enum DrawingProgram {
   /// `video` fills the picture with a video.
   case video
 
+  /// `checks` fills the picture with gray squares.
+  case checks
+
   /// `vertexFunction` finds out where an element is.
   ///
   /// `String`. The name of the function in Metal.
   private var vertexFunction: String {
     switch self {
     case .shapes, .outlines, .images: "shapeVertex"
-    case .layers, .encoding, .video: "layerVertex"
+    case .layers, .encoding, .video, .checks: "layerVertex"
     }
   }
 
@@ -49,6 +52,7 @@ enum DrawingProgram {
     case .layers: "layerFragment"
     case .encoding: "encodingFragment"
     case .video: "videoFragment"
+    case .checks: "checksFragment"
     }
   }
 
@@ -63,8 +67,8 @@ enum DrawingProgram {
 
   /// `descriptor(from:)` describes the program for the compiler.
   ///
-  /// Shapes and images are mixed with what is below them, and a video replaces it. The other
-  /// programs read one layer and change another, so they need no help with that.
+  /// Shapes and images are mixed with what is below them, and a video or the gray squares replace
+  /// it. The other programs read one layer and change another, so they need no help with that.
   ///
   /// - Parameter library: `any MTLLibrary`. Where its functions are.
   /// - Returns: `MTL4RenderPipelineDescriptor`. Works on any layer. Which one is decided while
@@ -89,7 +93,7 @@ enum DrawingProgram {
       color?.destinationAlphaBlendFactor = .oneMinusSourceAlpha
     case .layers, .encoding:
       descriptor.colorAttachments[1].pixelFormat = FrameSlot.pixelFormat
-    case .video: break
+    case .video, .checks: break
     }
     return descriptor
   }

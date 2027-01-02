@@ -76,7 +76,9 @@ public actor FrameRenderer {
       width: size.width, height: size.height, storage: .shared)
     let plan = DrawingPlan(list, size: size)
     _ = try await draw(
-      Frame(plan: plan, video: video, size: size, target: target, encoding: encoding))
+      Frame(
+        plan: plan, backdrop: video.map(Backdrop.video) ?? .nothing, size: size, target: target,
+        encoding: encoding))
     return DrawnPicture(of: target, size: size, encoding: encoding)
   }
 
@@ -102,7 +104,8 @@ public actor FrameRenderer {
     for list in lists {
       let plan = DrawingPlan(list, size: size)
       let frame = Frame(
-        plan: plan, video: video, size: size, target: target, encoding: encoding)
+        plan: plan, backdrop: video.map(Backdrop.video) ?? .nothing, size: size, target: target,
+        encoding: encoding)
       times.append(try await draw(frame))
     }
     return times

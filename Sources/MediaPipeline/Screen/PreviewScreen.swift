@@ -61,6 +61,14 @@ public import QuartzCore
   /// `(any Overlay)?`. `nil` for nothing.
   public private(set) var overlay: (any Overlay)?
 
+  /// `isVideoHidden` tells if the overlay is seen alone.
+  ///
+  /// `Bool`. `false` at first. Gray squares are seen instead of the video. The overlay goes on
+  /// showing the values of the picture that would be seen.
+  public var isVideoHidden = false {
+    didSet { if isVideoHidden != oldValue { mailbox.hideVideo(isVideoHidden) } }
+  }
+
   /// `pictures` knows which picture was drawn last.
   ///
   /// `PlayerPictures`. The drawing thread takes them from there.

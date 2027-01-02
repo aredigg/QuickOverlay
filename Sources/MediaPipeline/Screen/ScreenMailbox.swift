@@ -24,10 +24,15 @@ final class ScreenMailbox: Sendable {
     /// `(any Overlay)?`. `nil` for nothing.
     fileprivate(set) var overlay: (any Overlay)?
 
-    /// `version` tells how often the overlay was changed.
+    /// `version` tells how often the overlay, or what is behind it, was changed.
     ///
-    /// `Int`. If it is the same as before, the overlay does not have to be drawn again.
+    /// `Int`. If it is the same as before, the picture does not have to be drawn again.
     fileprivate(set) var version = 0
+
+    /// `isVideoHidden` tells if the overlay is seen alone.
+    ///
+    /// `Bool`. Gray squares are behind it then.
+    fileprivate(set) var isVideoHidden = false
 
     /// `size` is how large the video is on the screen.
     ///
@@ -93,6 +98,17 @@ final class ScreenMailbox: Sendable {
   func show(_ overlay: (any Overlay)?) {
     content.withLock {
       $0.overlay = overlay
+      $0.version += 1
+    }
+    bell.ring()
+  }
+
+  /// `hideVideo(_:)` shows the overlay alone, or on the video again.
+  ///
+  /// - Parameter isHidden: `Bool`. `true` to see the overlay alone.
+  func hideVideo(_ isHidden: Bool) {
+    content.withLock {
+      $0.isVideoHidden = isHidden
       $0.version += 1
     }
     bell.ring()

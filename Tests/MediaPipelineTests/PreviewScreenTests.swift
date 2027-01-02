@@ -72,7 +72,7 @@ import Testing
       drawable.addPresentedHandler { picture in
         if picture.presentedTime > 0 { seen.withLock { $0 += 1 } }
       }
-      _ = try renderer.draw(DisplayList(), over: nil, on: drawable)
+      _ = try renderer.draw(DisplayList(), over: .nothing, on: drawable)
       try await Task.sleep(for: .milliseconds(10))
     }
   }

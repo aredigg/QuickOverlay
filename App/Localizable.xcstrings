@@ -421,6 +421,18 @@
         }
       }
     },
+    "onlyItems" : {
+      "comment" : "Menu “View”: hides the video, so that only the items are seen, on gray squares.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Only the Items"
+          }
+        }
+      }
+    },
     "openProject" : {
       "comment" : "Command in the File menu. Opens a project that was saved.",
       "extractionState" : "manual",
@@ -693,6 +705,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Timeline"
+          }
+        }
+      }
+    },
+    "showVideo" : {
+      "comment" : "Menu “View”: shows the video behind the items again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the Video Again"
           }
         }
       }

@@ -196,7 +196,11 @@ final class FrameSlot {
     let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
     if let encoder {
       encoder.setArgumentTable(table, stages: [.vertex, .fragment])
-      if frame.video != nil { fill(lowest, with: .video, to: encoder) }
+      switch frame.backdrop {
+      case .nothing: break
+      case .checks: fill(lowest, with: .checks, to: encoder)
+      case .video: fill(lowest, with: .video, to: encoder)
+      }
       write(frame.plan.steps, whole: PixelRegion(frame.size), onto: lowest, to: encoder)
       if lowest > 0 { mix(lowest, into: 0, with: .encoding, to: encoder) }
       encoder.endEncoding()

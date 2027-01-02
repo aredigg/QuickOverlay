@@ -115,6 +115,9 @@ import OverlayModel
     view.add(
       .hideTimeline, #selector(ProjectDocument.showTimeline(_:)), "t", [.command, .shift])
     view.add(.showGuides, #selector(ProjectDocument.showGuides(_:)), ";")
+    view.add(
+      .onlyItems, #selector(ProjectDocument.hideVideo(_:)), "o", [.command, .shift],
+      symbol: "checkerboard.rectangle")
     view.addItem(.separator())
     view.add(.zoomIn, #selector(ProjectDocument.zoomIn(_:)), "+")
     view.add(.zoomOut, #selector(ProjectDocument.zoomOut(_:)), "-")

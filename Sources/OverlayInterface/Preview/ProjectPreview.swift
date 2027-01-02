@@ -145,6 +145,13 @@ import Telemetry
     didSet { for clip in [visible, next] { clip?.screens.beSeenTwice(isSeenTwice) } }
   }
 
+  /// `isVideoHidden` tells if the items are seen alone.
+  ///
+  /// `Bool`. `false` at first, so nobody has to wonder where the video is after opening a project.
+  public var isVideoHidden = false {
+    didSet { for clip in [visible, next] { clip?.screens.isVideoHidden = isVideoHidden } }
+  }
+
   /// `error` tells why the recording cannot be opened.
   ///
   /// `(any ExplainedError)?`. `nil` if nothing is wrong. Missing files are not mentioned here.
@@ -364,6 +371,7 @@ import Telemetry
       if let place { player.go(to: player.times.index(at: place)) }
       let screens = ClipScreens(of: player.pictures, on: processor)
       screens.beSeenTwice(isSeenTwice)
+      screens.isVideoHidden = isVideoHidden
       let items = ShownItems(of: project, with: telemetry, on: screens, space: size.space)
       return .ready(
         OpenClip(

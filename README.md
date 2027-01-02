@@ -78,6 +78,8 @@ The timeline below the video shows a curve of the speed, so you find the fast pa
 
 If you only want a part of the video, go to where it should begin and press I, then to where it should end and press O. You can also drag the two handles on the timeline. Press ⌥X to choose the whole video again. With ⇧⌘L, the part is played again and again.
 
+⇧⌘O hides the video, so that you see only the items on gray squares. This is what a transparent overlay will contain.
+
 To see only the video with its items, choose **Show Video in Full Screen** (⌥⌘F) in the **View** menu. Esc brings you back. If you have a second display, **Open Video Window** (⌥⌘V) shows the video there, and you can go on working in the project. Move the mouse over the video to see the buttons for playing.
 
 When an item is selected, its settings are in the panel on the right: style, size, unit, name, font and scale. If several are selected, all of them change together. The list of fonts shows each one in its own look. Colours follow in a later version.
@@ -122,6 +124,7 @@ You can keep working while the export runs.
 | I, O | Start and end of the part to export |
 | Option X | Forget both |
 | Shift Command L | Play the part again and again |
+| Shift Command O | Show only the items, or the video again |
 | Option Command F | Show only the video, in full screen |
 | Option Command V | Open or close the window of the video |
 | Arrow keys | Move the selected item |

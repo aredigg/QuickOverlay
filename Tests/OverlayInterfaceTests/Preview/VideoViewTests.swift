@@ -27,6 +27,8 @@ import Testing
     let (workspace, preview) = (stage.workspace, stage.workspace.preview)
     await preview.show(stage.clips[0])
     #expect(preview.visible?.screens.second == nil)
+    preview.isVideoHidden = true
+    #expect(preview.visible?.screen.isVideoHidden == true)
     preview.isSeenTwice = true
     let window = TestWindow(with: NSHostingView(rootView: VideoView(workspace)), left: 280)
     defer { window.close() }
@@ -41,6 +43,7 @@ import Testing
         }
       }
       #expect(lists()[0] != nil && lists()[0] == lists()[1])
+      #expect(screens.main.isVideoHidden && second.isVideoHidden)
       while second.state != .showing { try await Task.sleep(for: .milliseconds(1)) }
       let old = lists()[0]
       workspace.project.change("Add") { $0.items.append(contentsOf: $0.items.prefix(1)) }
