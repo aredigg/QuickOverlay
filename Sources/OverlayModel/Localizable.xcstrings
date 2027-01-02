@@ -457,6 +457,18 @@
         }
       }
     },
+    "itemName" : {
+      "comment" : "The name of an item on the video, such as \"Speed Dial\". The first value is what it shows, the second one is its style",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$(measure)@ %2$(style)@"
+          }
+        }
+      }
+    },
     "itemRotation" : {
       "comment" : "Name of an item, in the library and on the video: how fast it turns. Keep it short.",
       "extractionState" : "manual",

@@ -12,14 +12,9 @@ public import Telemetry
 ///
 /// Joins a gauge with its values and its place. The needle follows every picture, because the value
 /// is calculated for exactly the moment of the picture. Where nothing was measured, the gauge shows
-/// 0, or silence for a sound, so an overlay never has a hole. The number changes less often, because nobody can read it
-/// otherwise.
+/// 0, or silence for a sound, so an overlay never has a hole. The number changes less often,
+/// because nobody can read it otherwise.
 public struct GaugeOverlay: Overlay {
-  /// `margin` is how far a gauge stays away from the edges of the picture.
-  ///
-  /// `Double`. 5 % of the shorter side. Televisions can cut off a little.
-  private static let margin = 54.0
-
   /// `subject` turns a value into what the gauge shows.
   ///
   /// `GaugeSubject`. With the name, the unit and the scale.
@@ -44,7 +39,7 @@ public struct GaugeOverlay: Overlay {
   /// `place` is where the middle of the gauge is.
   ///
   /// `SIMD2<Double>`. From the top left corner of the picture.
-  private let place: SIMD2<Double>
+  private var place: SIMD2<Double>
 
   /// `init(of:values:changesPerSecond:style:look:size:at:)` puts a gauge on a video.
   ///
@@ -70,29 +65,6 @@ public struct GaugeOverlay: Overlay {
     gauge = style.init(of: subject, look: look, size: size, typesetter: Typesetter())
   }
 
-  /// `init(speedIn:space:locale:)` puts a speed dial at the bottom left of a video.
-  ///
-  /// The dial stays at 0 if no speed was measured. The speed along the ground is shown if the
-  /// camera knows it, because that is what the speedometer of a vehicle shows. The scale reaches to
-  /// the fastest moment of the whole recording, so it never changes while the video is played. If a
-  /// moment was too fast to be true, the needle stays at the end of the scale. The number changes
-  /// four times a second.
-  ///
-  /// - Parameters:
-  ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording. With
-  ///     ``MeasurementKind/dilution``, mistakes are found better.
-  ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of 1/1080 of its
-  ///     shorter side.
-  ///   - locale: `Locale`. Decides between kilometers and miles, and how numbers are written.
-  public init(
-    speedIn measured: [MeasurementKind: MeasurementValues], space: SIMD2<Double>, locale: Locale
-  ) {
-    let size = GaugeStyle.dial.size
-    self.init(
-      of: ItemTemplate(.speed, as: .dial), in: measured, size: size,
-      at: [Self.margin + size.x / 2, space.y - Self.margin - size.y / 2], locale: locale)
-  }
-
   /// `init(of:in:size:at:locale:)` shows an item of the library.
   ///
   /// - Parameters:
@@ -110,6 +82,19 @@ public struct GaugeOverlay: Overlay {
       of: template.measure.subject(for: values, in: measured, locale: locale), values: values,
       changesPerSecond: template.measure.changesPerSecond, style: template.style.gauge, size: size,
       at: place)
+  }
+
+  /// `moved(to:)` puts the gauge somewhere else.
+  ///
+  /// This is no work, because everything that is prepared stays the same.
+  ///
+  /// - Parameter place: `SIMD2<Double>`. Where its middle is, from the top left corner of the
+  ///   picture.
+  /// - Returns: `GaugeOverlay`. The same one at the new place.
+  func moved(to place: SIMD2<Double>) -> GaugeOverlay {
+    var gauge = self
+    gauge.place = place
+    return gauge
   }
 
   /// `list(at:with:)` returns the gauge with the value of a moment.

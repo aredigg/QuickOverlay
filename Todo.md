@@ -163,7 +163,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.6** Build `ItemCatalog` with all 17 classes.
 - ☑ ☑ ☑ **5.7** Build the library with one field for each class and one subfield for each item.
 - ☑ ☑ ☑ **5.8** Show which items the loaded data can fill. (H4)
-- ☐ ☐ ☐ **5.9** Drag items from the library to the picture. (P1)
+- ☑ ☑ ☑ **5.9** Drag items from the library to the picture. (P1)
 - ☐ ☐ ☐ **5.10** Add items by double-click, Return or button. (P2)
 - ☐ ☐ ☐ **5.11** Place items freely, with snapping and guides. (P3, P6, P9)
 - ☐ ☐ ☐ **5.12** Place items on a grid. (P4)

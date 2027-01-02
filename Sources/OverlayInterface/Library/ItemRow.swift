@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreGraphics
 import OverlayModel
 import SwiftUI
 
@@ -22,6 +23,16 @@ struct ItemRow: View {
   ///
   /// `ProjectWorkspace`. The picture follows its video.
   private let workspace: ProjectWorkspace
+
+  /// `picture` is how the item looks at the moment.
+  ///
+  /// `CGImage?`. Hangs on the mouse while the item is dragged. `nil` before it is drawn.
+  @State private var picture: CGImage?
+
+  /// `displayScale` is how many pixels a point has.
+  ///
+  /// `CGFloat`. Of the display that the window is on.
+  @Environment(\.displayScale) private var displayScale
 
   /// `init(_:in:)` creates a row.
   ///
@@ -46,7 +57,7 @@ struct ItemRow: View {
   /// `some View`. All names begin at the same place.
   var body: some View {
     HStack(spacing: 12) {
-      ItemPicture(of: template, in: workspace).frame(width: 130)
+      ItemPicture(of: template, in: workspace, picture: $picture).frame(width: 130)
       VStack(alignment: .leading) {
         Text(template.measure.name)
         Text(template.style.name).font(.callout).foregroundStyle(.secondary)
@@ -55,6 +66,10 @@ struct ItemRow: View {
     .padding(.vertical, 2)
     .opacity(isMissing ? 0.4 : 1)
     .help(isMissing ? Text(.itemNotMeasured) : Text(verbatim: ""))
+    .contentShape(.rect)
+    .draggable(template) {
+      if let picture { Image(decorative: picture, scale: displayScale) }
+    }
     .accessibilityElement(children: .combine)
   }
 }

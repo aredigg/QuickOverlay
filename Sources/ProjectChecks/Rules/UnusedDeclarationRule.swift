@@ -75,6 +75,7 @@ struct UnusedDeclarationRule: ProjectRule {
     ],
     "CAMetalDisplayLinkDelegate": ["metalDisplayLink"],
     "Clock": ["minimumResolution", "now", "sleep"],
+    "Codable": ["CodingKeys"],
     "CustomStringConvertible": ["description"],
     "CustomTestStringConvertible": ["testDescription"], "Hashable": ["hash"],
     "LocalizedError": ["errorDescription", "failureReason", "recoverySuggestion"],
@@ -90,6 +91,7 @@ struct UnusedDeclarationRule: ProjectRule {
       "resetSpringLoading", "slideDraggedImage", "springLoadingHighlight",
     ],
     "NSViewRepresentable": ["makeNSView", "updateNSView"],
+    "Transferable": ["transferRepresentation"],
     "UIViewRepresentable": ["makeUIView", "updateUIView"],
     "View": ["body"],
   ]

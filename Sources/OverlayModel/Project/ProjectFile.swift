@@ -26,7 +26,7 @@ public struct ProjectFile: Codable {
   /// `newestVersion` is the version of the format that this app writes.
   ///
   /// `Int`. Grows when earlier versions of the app would misunderstand the file.
-  private static let newestVersion = 1
+  private static let newestVersion = 2
 
   /// `name` is what the text is called inside the folder.
   ///

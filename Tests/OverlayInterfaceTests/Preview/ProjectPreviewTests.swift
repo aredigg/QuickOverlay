@@ -140,13 +140,17 @@ import Testing
     let work = Task.immediate { await preview.show(clip) }
     while preview.next?.telemetry.isFinished != true { try await Task.sleep(for: .milliseconds(1)) }
     let (start, typesetter) = (VideoTime(nanoseconds: 0), Typesetter())
-    let list = preview.next?.screen.overlay?.list(at: start, with: typesetter)
     #expect(preview.next?.telemetry.problem == nil)
-    work.cancel()
     let video = JoinedVideo(clip.files.compactMap(workspace.media.video))
     let measured = try await video.measurements(of: [.groundSpeed, .dilution]).values
-    let dial = GaugeOverlay(speedIn: measured, space: [1080, 1920], locale: .current)
-    #expect(list == dial.list(at: start, with: typesetter) && measured.isEmpty != isMeasured)
+    let items = workspace.project.snapshot.items
+    let dial = ItemOverlay(items, in: measured, space: [1080, 1920], locale: .current)
+    let expected = dial.list(at: start, with: typesetter)
+    while preview.next?.screen.overlay?.list(at: start, with: typesetter) != expected {
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    #expect(measured.isEmpty != isMeasured)
+    work.cancel()
   }
 
   /// `aVideoDoesNotWaitForItsTelemetry(error:)` fails if nothing is seen before all telemetry was
@@ -163,7 +167,8 @@ import Testing
     workspace.add([folder.place.appending(path: "ride.mov")])
     for await isReady in Observations({ workspace.media.progress == nil }) where isReady { break }
     file.fallAsleep()
-    let empty = GaugeOverlay(speedIn: [:], space: [1080, 1920], locale: .current)
+    let items = workspace.project.snapshot.items
+    let empty = ItemOverlay(items, in: [:], space: [1080, 1920], locale: .current)
     let (preview, clip) = (workspace.preview, workspace.project.snapshot.clips[0])
     let work = Task.immediate { await preview.show(clip) }
     while preview.next == nil || file.waitingCount == 0 {
@@ -175,8 +180,10 @@ import Testing
     #expect(early == empty.list(at: start, with: typesetter) && telemetry?.isFinished == false)
     file.wakeUp(with: error)
     while telemetry?.isFinished != true { try await Task.sleep(for: .milliseconds(1)) }
-    let late = screen.overlay?.list(at: start, with: typesetter)
-    #expect((late == early) == (error != nil) && telemetry?.problem == error)
+    while error == nil, screen.overlay?.list(at: start, with: typesetter) == early {
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    #expect(telemetry?.problem == error)
     #expect(telemetry?.sensors?.count == (error == nil ? 2 : nil))
     #expect((telemetry?.route == nil) == (error != nil))
     work.cancel()
@@ -223,14 +230,14 @@ import Testing
   @Test func aClosedVideoNeedsNoTelemetry() async throws {
     let folder = try await ride(isMeasured: true)
     let content = [UInt8](try Data(contentsOf: folder.place.appending(path: "ride.mov")))
-    let (disk, size) = (MemoryFile(content), PictureSize(width: 180, height: 320))
+    let disk = MemoryFile(content)
     let file = SleepyFile(disk)
     let video = JoinedVideo([try await RecordedVideo(file)])
     let before = disk.reads.count
     file.fallAsleep()
     weak var reading: TelemetryReading?
     do {
-      let needed = TelemetryReading(of: video, on: size, courtesy: DiskCourtesy())
+      let needed = TelemetryReading(of: video, courtesy: DiskCourtesy())
       reading = needed
       while file.waitingCount == 0 { try await Task.sleep(for: .milliseconds(1)) }
     }

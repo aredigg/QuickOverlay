@@ -158,7 +158,9 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `ClipSelection` | Value on the main actor | Some recordings of a project, and what can be done with them: move, join, split and remove |
 | `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window. The one before stays until the new one has something to show |
-| `TelemetryReading`, `TelemetrySign` | Observable class on the main actor, and a view | Put the dial on a video as soon as its telemetry is read, and show how far that is |
+| `TelemetryReading`, `TelemetrySign` | Observable class on the main actor, and a view | Read everything that items can show, and show how far that is |
+| `ShownItems` | Class on the main actor | Keeps the overlay as the project and the telemetry are, and prepares it beside the main thread |
+| `ItemPainter`, `ItemPicture` | Actor and view | Draw the small pictures in the library |
 | `Playback` | Observable class on the main actor | What the menu bar, the keys and the buttons do with this recording, so that all of them agree |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
@@ -216,6 +218,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Value | One item in a project: what it shows, its style, its place and its settings. It is stored with the project |
+| `ItemPlace` | Value | Where an item is, measured from the nearest edge or from the middle |
+| `ItemOverlay` | Value | All items of a project on one recording. Only new items are prepared again when something changes |
 | `ItemCatalog` | Value | Everything that can be put on a video, sorted into classes; fills the library |
 | `ItemClass` | Enumeration | The 17 classes |
 | `ItemMeasure` | Enumeration | What an item shows, where the values come from, and how far its scale reaches |
@@ -642,6 +646,9 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 | **Set positions** | Top left, top middle, top right, middle left, centre, middle right, bottom left, bottom middle, bottom right. Items in the same position are stacked with even spacing. |
 
 - Changing mode does not move the item.
+- **Places are measured from the nearest edge or from the middle,** in each direction. So an item in a corner stays in its corner on a video of another shape.
+- An item is put where the mouse lets it go. It is only moved if it would be cut off at the edge.
+- The items belong to the project, and are on all of its videos.
 - When the picture changes from wide to vertical, items keep their set position, grid items find new cells, and free items keep their distance to the nearest edge.
 - A safe margin of 5 % is on from the start and can be changed.
 
@@ -1253,7 +1260,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - When a recording is removed, the next one is seen. So the user can go through a list, and take out what is not needed.
 - The video is as large as possible, never distorted, and in the middle of a black area. It is drawn in exactly the pixels of the display, because an enlarged picture would blur the letters on it.
 - If a recording cannot be seen, the reason stands in its place, with the same button as in the list.
-- **A dial at the bottom left shows the speed that the camera has measured.** This is the first item on a video, and it cannot be changed yet. Phase 5 brings the library, from which the user chooses the items.
+- **A dial at the bottom left shows the speed that the camera has measured.** A new project begins with this item, so the user sees at once what the app does. More come from the library, and it can be removed like any other.
   - **The video does not wait for it.** From a slow disk, the telemetry of a long recording takes many seconds. The video can be played meanwhile. A small circle in the bar below it shows how much is read. The dial stands at 0 until everything is there. If it cannot be read, a warning stands in the place of the circle, and tells the reason.
   - The speed along the ground is shown, as in a car. If the camera only knows the speed in all three directions, it is this one.
   - Miles per hour are used where the region of the Mac uses miles, and kilometres per hour everywhere else.
@@ -1298,7 +1305,7 @@ The bar below the video has buttons, the time, a slider, the length and the spee
 ## 17. Project files
 
 - A project is a document with the ending `.quickoverlay`. It holds the layout, settings and imported pictures. It does not hold the videos.
-- For the user, a project is one file. In fact it is a folder with the text `Project.json`, so that pictures can lie beside it. The text is always the same for the same project, and people can read it.
+- For the user, a project is one file. In fact it is a folder with the text `Project.json`, so that pictures can lie beside it. The text is always the same for the same project, and people can read it. Version 2 of the text has the items. A project of version 1 gets the speed dial that was always shown then.
 - The text states the version of its format. If a later version of the app has saved the project, the message says that an update is needed. A damaged project gives another message, and is never opened as an empty one. This includes a project that the app cannot have saved, for example because somebody has copied a part of the text by hand and two files now have the same identifier.
 - **Videos are recognised by their content**, because cameras use the same names again and again. The project has the size of each file, and a fingerprint (SHA-256) of its index. The index holds the time of the recording and the size of every single picture, so two recordings never have the same one, but all copies do. It is read anyway when a video is opened. The fingerprint takes 0.3 ms for an index of 1 MB, and 13 ms for one of 40 MB.
 - A video is looked for with a saved permission first, and then at its old place. A file that has the right name but another content is never shown instead. macOS lets the app see only what the user has chosen, so it cannot search other folders by itself. [Section 16.11](#1611-missing-videos) describes how the user helps.

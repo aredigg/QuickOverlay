@@ -36,6 +36,33 @@ import Testing
     draggingPasteboard.writeObjects(places.map { $0 as NSURL })
   }
 
+  /// `init(libraryRow:to:in:)` begins to drag an item of the library.
+  ///
+  /// SwiftUI also offers it as a file. macOS only hands over such a file during a real drag, so
+  /// this one only has the item itself.
+  ///
+  /// - Parameters:
+  ///   - row: `Int`. Where it is, counted from zero. The titles are rows too.
+  ///   - place: `CGPoint`. Where the mouse is, from the bottom left corner of the window.
+  ///   - window: `NSWindow`. The window with the library.
+  /// - Throws: `ExpectationFailedError` if there is no such row, or if it cannot be dragged.
+  init(libraryRow row: Int, to place: CGPoint, in window: NSWindow) throws {
+    let list = try #require(window.lists.last)
+    let item = try #require(list.item(atRow: row))
+    let content = try #require(list.dataSource?.outlineView?(list, pasteboardWriterForItem: item))
+    self.window = window
+    draggingLocation = place
+    draggingSource = list
+    draggingSourceOperationMask = .copy
+    super.init()
+    let source = NSPasteboard.withUniqueName()
+    defer { source.releaseGlobally() }
+    source.writeObjects([content])
+    let type = NSPasteboard.PasteboardType("com.jackalworks.quickoverlay.item")
+    let data = try #require(source.data(forType: type))
+    draggingPasteboard.setData(data, forType: type)
+  }
+
   /// `init(row:to:in:)` begins to drag a recording to another place in the list.
   ///
   /// - Parameters:

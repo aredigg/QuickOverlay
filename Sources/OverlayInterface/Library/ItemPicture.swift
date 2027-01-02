@@ -81,15 +81,20 @@ struct ItemPicture: View {
 
   /// `picture` is what is seen.
   ///
-  /// `CGImage?`. `nil` before the first one is ready.
-  @State private var picture: CGImage?
+  /// `CGImage?`. `nil` before the first one is ready. The row needs it too, while the item is
+  /// dragged.
+  @Binding private var picture: CGImage?
 
-  /// `init(of:in:)` creates the picture.
+  /// `init(of:in:picture:)` creates the picture.
   ///
   /// - Parameters:
   ///   - template: `ItemTemplate`. The item.
   ///   - workspace: `ProjectWorkspace`. Holds the project.
-  init(of template: ItemTemplate, in workspace: ProjectWorkspace) {
+  ///   - picture: `Binding<CGImage?>`. Gets what is drawn.
+  init(
+    of template: ItemTemplate, in workspace: ProjectWorkspace, picture: Binding<CGImage?>
+  ) {
+    _picture = picture
     self.template = template
     self.workspace = workspace
   }

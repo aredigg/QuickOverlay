@@ -67,9 +67,24 @@ import Testing
               ],
               "id" : "5C1D7E2A-8B4F-4E6D-A1C3-9F0E2B7D6A58"
             }
+          ],
+          "items" : [
+            {
+              "height" : 324,
+              "id" : "7A1D7E2A-8B4F-4E6D-A1C3-9F0E2B7D6A58",
+              "measure" : "height",
+              "place" : {
+                "horizontal" : "start",
+                "vertical" : "end",
+                "x" : 216.5,
+                "y" : -216
+              },
+              "style" : "dial",
+              "width" : 300
+            }
           ]
         },
-        "version" : 1
+        "version" : 2
       }
       """
     let project = try ProjectFile(package(text)).project
@@ -80,6 +95,52 @@ import Testing
     let files = clips.flatMap(\.files)
     #expect(files.map(\.id.uuidString) == ["0B0A5C0E-3F39-4A57-9D0A-6B8C3A1D2E4F"])
     #expect(files.map(\.place) == [URL(filePath: "/videos/GX010001.MP4")])
+    #expect(project.items.map(\.measure) == [.height] && project.items.map(\.style) == [.dial])
+    #expect(project.items.map(\.size) == [[300, 324]])
+    #expect(project.items.map { $0.place.point(in: [1920, 1080]) } == [[216.5, 864]])
+  }
+
+  /// `theFirstProjectsHaveASpeedDial()` fails if a project loses its speed dial, because the first
+  /// versions of the app have shown it without storing it, or if a project that shall have no items
+  /// gets one.
+  ///
+  /// - Throws: `ProjectFileError` if the text is refused.
+  @Test func theFirstProjectsHaveASpeedDial() throws {
+    let first = try ProjectFile(package(#"{ "version" : 1, "project" : { "clips" : [] } }"#))
+    #expect(first.project.items.map(\.measure) == [.speed])
+    #expect(first.project.items == ProjectSnapshot().items)
+    var project = first.project
+    project.items = []
+    #expect(try ProjectFile(ProjectFile(project).package()).project.items.isEmpty)
+  }
+
+  /// `strangeItemsAreRefused(_:id:isReadable:)` fails if the app tries to draw an item of an
+  /// impossible size or at an impossible place, or if it mixes up two items.
+  ///
+  /// - Parameters:
+  ///   - numbers: `String`. The width and the place.
+  ///   - id: `Int`. The last digit of the identifier. The other item has 1.
+  ///   - isReadable: `Bool`. Whether the project should open.
+  @Test(
+    arguments: [
+      (#""width" : 300, "x" : 5"#, 2, true), (#""width" : 300, "x" : 5"#, 1, false),
+      (#""width" : 0, "x" : 5"#, 2, false), (#""width" : 1e9, "x" : 5"#, 2, false),
+      (#""width" : 300, "x" : 1e300"#, 2, false),
+    ])
+  func strangeItemsAreRefused(_ numbers: String, id: Int, isReadable: Bool) {
+    func item(_ numbers: String, _ id: Int) -> String {
+      let parts = numbers.split(separator: ", ")
+      return """
+        { "id" : "00000000-0000-0000-0000-00000000000\(id)", "measure" : "speed",
+          "style" : "bar", "height" : 100, \(parts[0]),
+          "place" : { "horizontal" : "start", "vertical" : "end", \(parts[1]), "y" : 1 } }
+        """
+    }
+    let items = item(#""width" : 300, "x" : 5"#, 1) + ", " + item(numbers, id)
+    let text = """
+      { "version" : 2, "project" : { "clips" : [], "items" : [ \(items) ] } }
+      """
+    #expect(((try? ProjectFile(package(text))) != nil) == isReadable)
   }
 
   /// `unreadableProjectsSayWhy(_:_:)` fails if the user is told that a project is damaged although
@@ -92,7 +153,7 @@ import Testing
   ///   - reason: `ProjectFileError`. What the user should read.
   @Test(
     arguments: [
-      (#"{ "version" : 2, "project" : { "clips" : [ { "sound" : 1 } ] } }"#, .newer),
+      (#"{ "version" : 3, "project" : { "clips" : [ { "sound" : 1 } ] } }"#, .newer),
       (#"{ "version" : 1, "project" : { "clips" : [ { "sound" : 1 } ] } }"#, .damaged),
       (#"{ "version" : 1 }"#, .damaged), (#"{ "project" : { "clips" : [] } }"#, .damaged),
       ("", .damaged),

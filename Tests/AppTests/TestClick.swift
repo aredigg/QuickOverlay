@@ -174,7 +174,12 @@ extension NSWindow {
   /// `list` is the list of recordings.
   ///
   /// `NSOutlineView?`. SwiftUI makes its lists with it. `nil` if there is no recording.
-  var list: NSOutlineView? { contentView.flatMap(list) }
+  var list: NSOutlineView? { lists.first }
+
+  /// `lists` are all lists at the side.
+  ///
+  /// `[NSOutlineView]`. The recordings first, and the library last.
+  var lists: [NSOutlineView] { contentView.map(lists) ?? [] }
 
   /// `playbackButtons` are the buttons below the video.
   ///
@@ -195,11 +200,11 @@ extension NSWindow {
     (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(buttons)
   }
 
-  /// `list(in:)` looks for the list.
+  /// `lists(in:)` finds all lists in a view.
   ///
-  /// - Parameter view: `NSView`. Where to look.
-  /// - Returns: `NSOutlineView?`. The first one.
-  private func list(in view: NSView) -> NSOutlineView? {
-    view as? NSOutlineView ?? view.subviews.lazy.compactMap(list).first
+  /// - Parameter view: `NSView`. The view to look through, with everything inside.
+  /// - Returns: `[NSOutlineView]`. From top to bottom.
+  private func lists(in view: NSView) -> [NSOutlineView] {
+    (view as? NSOutlineView).map { [$0] } ?? view.subviews.flatMap(lists)
   }
 }

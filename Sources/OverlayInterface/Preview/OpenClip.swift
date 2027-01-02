@@ -44,6 +44,11 @@ import OverlayRendering
   /// `TelemetryReading`. It can come later than the first picture.
   let telemetry: TelemetryReading
 
+  /// `items` keeps the overlay up to date.
+  ///
+  /// `ShownItems`. Follows the project as long as the recording is open.
+  let items: ShownItems
+
   /// `time` is when the picture appears that is seen.
   ///
   /// `VideoTime`. In the whole recording. If the player is on its way to another picture, this is

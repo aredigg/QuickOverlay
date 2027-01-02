@@ -14,10 +14,41 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
   /// `[ProjectClip]`. In the order in which they are played. Each file is there only once.
   public var clips: [ProjectClip] = []
 
+  /// `items` are on all videos.
+  ///
+  /// `[OverlayItem]`. From back to front. A new project has a speed dial, so that the user sees at
+  /// once what the app does.
+  public var items: [OverlayItem] {
+    get { storedItems ?? [.speedDial] }
+    set { storedItems = newValue }
+  }
+
+  /// `storedItems` are the items as they are in the file.
+  ///
+  /// `[OverlayItem]?`. `nil` only in a project of the first versions of the app. They showed a
+  /// speed dial without storing it.
+  private var storedItems: [OverlayItem]? = [.speedDial]
+
   /// `seen` stands for the recording that the user has seen last.
   ///
   /// `ProjectClip.ID?`. `nil` if it is the first one.
   public internal(set) var seen: ProjectClip.ID?
+
+  /// `CodingKeys` are the names in the file.
+  ///
+  /// ## Purpose
+  ///
+  /// People can read the file, so they should not find names there that only matter in the code.
+  private enum CodingKeys: String, CodingKey {
+    /// `clips` stands for the recordings.
+    case clips
+
+    /// `storedItems` stands for the items.
+    case storedItems = "items"
+
+    /// `seen` stands for the recording that was seen last.
+    case seen
+  }
 
   /// `init()` creates an empty project.
   public init() {}
@@ -29,11 +60,12 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
 
   /// `isPossible` tells if the app can have made this project.
   ///
-  /// `Bool`. `false` if a recording has no file, or if two parts have the same identifier. The rest
-  /// of the app relies on this.
+  /// `Bool`. `false` if a recording has no file, if two parts have the same identifier, or if an
+  /// item has a size that cannot be drawn. The rest of the app relies on this.
   var isPossible: Bool {
-    let ids = clips.map(\.id) + files.map(\.id)
+    let ids = clips.map(\.id) + files.map(\.id) + items.map(\.id)
     return Set(ids).count == ids.count && clips.allSatisfy { !$0.files.isEmpty }
+      && items.allSatisfy(\.isPossible)
   }
 
   /// `add(_:followers:)` puts new files at the end, or into the recording that they belong to.

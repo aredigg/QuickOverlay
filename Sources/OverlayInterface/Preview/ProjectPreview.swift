@@ -321,7 +321,7 @@ import Telemetry
     let size = format.flatMap { PictureSize(width: $0.width, height: $0.height) }
     let recording = JoinedVideo(videos)
     async let processor = Result(catching: GraphicsProcessor.init)
-    let telemetry = TelemetryReading(of: recording, on: size, courtesy: courtesy)
+    let telemetry = TelemetryReading(of: recording, courtesy: courtesy)
     let player = await player(for: recording, from: clip.files.map(\.place))
     let screen = await processor
     guard opening?.request == request else { return nil }
@@ -330,11 +330,11 @@ import Telemetry
       let place = project.snapshot.clips.first { $0.id == clip.id }?.place
       if let place { player.go(to: player.times.index(at: place)) }
       let screen = PreviewScreen(of: player.pictures, on: processor)
-      telemetry.show(on: screen)
+      let items = ShownItems(of: project, with: telemetry, on: screen, space: size.space)
       return .ready(
         OpenClip(
           request: request, name: clip.name, size: size, player: player, screen: screen,
-          telemetry: telemetry))
+          telemetry: telemetry, items: items))
     case (.failure(let error), _, _): return .failed(error)
     case (_, .failure(let error), _): return .failed(error)
     default: return .failed(MediaError.noPictures)

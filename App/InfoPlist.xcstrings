@@ -14,6 +14,18 @@
       },
       "shouldTranslate" : false
     },
+    "QuickOverlay Item" : {
+      "comment" : "A kind of content that can be dragged. An item that shows a measurement on a video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay Item"
+          }
+        }
+      }
+    },
     "QuickOverlay Project" : {
       "comment" : "A kind of file, as the Finder shows it. A project of this app.",
       "extractionState" : "manual",

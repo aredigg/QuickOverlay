@@ -3,11 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
-import MediaPipeline
 import Observation
 import OverlayFoundation
 import OverlayModel
-import OverlayRendering
 import Telemetry
 import TelemetryAnalysis
 
@@ -28,11 +26,6 @@ import TelemetryAnalysis
     ///
     /// `[MeasurementKind: MeasurementValues]`. Empty if the camera has measured nothing.
     let measured: [MeasurementKind: MeasurementValues]
-
-    /// `overlay` is what is shown on the video.
-    ///
-    /// `GaugeOverlay?`. `nil` only if the recording has no pictures.
-    let overlay: GaugeOverlay?
 
     /// `sensors` is what the camera has measured.
     ///
@@ -86,30 +79,18 @@ import TelemetryAnalysis
   /// `FileError?`. `nil` if all is well, also if the camera has measured nothing.
   private(set) var problem: FileError?
 
-  /// `overlay` is what is shown on the video.
-  ///
-  /// `GaugeOverlay?`. `nil` only if the recording has no pictures.
-  @ObservationIgnored private var overlay: GaugeOverlay?
-
-  /// `screen` shows the video.
-  ///
-  /// `PreviewScreen?`. `nil` until it exists, and when the recording is closed.
-  @ObservationIgnored private weak var screen: PreviewScreen?
-
   /// `work` reads.
   ///
   /// `Task<Void, Never>?`. Ends when nobody needs this any more.
   @ObservationIgnored private var work: Task<Void, Never>?
 
-  /// `init(of:on:courtesy:)` starts to read.
+  /// `init(of:courtesy:)` starts to read.
   ///
   /// - Parameters:
   ///   - recording: `JoinedVideo`. The recording.
-  ///   - size: `PictureSize?`. How large its pictures are. `nil` if it has none.
   ///   - courtesy: `DiskCourtesy`. Lets the player of the window use the disk first.
-  init(of recording: JoinedVideo, on size: PictureSize?, courtesy: DiskCourtesy) {
+  init(of recording: JoinedVideo, courtesy: DiskCourtesy) {
     self.recording = recording
-    overlay = Self.overlay(with: [:], on: size)
     work = Task { [weak self, progress] in
       let result = await Result { () async throws(FileError) in
         let values = try await recording.measurements(
@@ -118,8 +99,8 @@ import TelemetryAnalysis
           courtesy: courtesy
         ).values
         let sensors = try await recording.sensors(courtesy: courtesy)
-        let (overlay, route) = await Self.prepared(with: values, of: recording, on: size)
-        return Findings(measured: values, overlay: overlay, sensors: sensors, route: route)
+        let route = await Self.route(in: values, of: recording)
+        return Findings(measured: values, sensors: sensors, route: route)
       }
       self?.finish(result)
     }
@@ -130,52 +111,27 @@ import TelemetryAnalysis
     work?.cancel()
   }
 
-  /// `show(on:)` lets the values appear on a screen, now or later.
-  ///
-  /// - Parameter screen: `PreviewScreen`. Shows the recording.
-  func show(on screen: PreviewScreen) {
-    self.screen = screen
-    screen.show(overlay)
-  }
-
-  /// `prepared(with:of:on:)` prepares what is shown, on another thread than that of the interface.
+  /// `route(in:of:)` summarizes the recording, on another thread than that of the interface.
   ///
   /// A recording of some hours has hundreds of thousands of readings.
   ///
   /// - Parameters:
   ///   - values: `[MeasurementKind: MeasurementValues]`. What was measured.
   ///   - recording: `JoinedVideo`. The recording.
-  ///   - size: `PictureSize?`. How large the pictures are.
-  /// - Returns: `(GaugeOverlay?, RouteSummary?)`. Nothing to show if there are no pictures, and no
-  ///   summary if there is no receiver.
-  @concurrent private static func prepared(
-    with values: [MeasurementKind: MeasurementValues], of recording: JoinedVideo,
-    on size: PictureSize?
-  ) async -> (GaugeOverlay?, RouteSummary?) {
-    (overlay(with: values, on: size), RouteSummary(of: values, lasting: recording.length))
+  /// - Returns: `RouteSummary?`. `nil` if there is no receiver.
+  @concurrent private static func route(
+    in values: [MeasurementKind: MeasurementValues], of recording: JoinedVideo
+  ) async -> RouteSummary? {
+    RouteSummary(of: values, lasting: recording.length)
   }
 
-  /// `overlay(with:on:)` puts the gauges where they belong.
-  ///
-  /// - Parameters:
-  ///   - values: `[MeasurementKind: MeasurementValues]`. What was measured.
-  ///   - size: `PictureSize?`. How large the pictures are.
-  /// - Returns: `GaugeOverlay?`. `nil` if there are no pictures.
-  private nonisolated static func overlay(
-    with values: [MeasurementKind: MeasurementValues], on size: PictureSize?
-  ) -> GaugeOverlay? {
-    size.flatMap { GaugeOverlay(speedIn: values, space: $0.space, locale: .current) }
-  }
-
-  /// `finish(_:)` shows what was measured, or remembers why this is not possible.
+  /// `finish(_:)` notes what was measured, or why this is not known.
   ///
   /// - Parameter result: `Result<Findings, FileError>`. What was found, or what went wrong.
   private func finish(_ result: Result<Findings, FileError>) {
     switch result {
     case .success(let found):
-      (overlay, measured) = (found.overlay, found.measured)
-      (sensors, route) = (found.sensors, found.route)
-      screen?.show(overlay)
+      (measured, sensors, route) = (found.measured, found.sensors, found.route)
     case .failure(let error): problem = error
     }
     isFinished = true

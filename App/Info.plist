@@ -53,6 +53,16 @@
 				</array>
 			</dict>
 		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>QuickOverlay Item</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.jackalworks.quickoverlay.item</string>
+		</dict>
 	</array>
 </dict>
 </plist>

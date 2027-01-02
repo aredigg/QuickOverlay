@@ -188,6 +188,21 @@ public import Telemetry
     preview.letGo()
   }
 
+  /// `add(_:at:in:)` puts an item of the library on the videos.
+  ///
+  /// It is in front of all others, so the user can see it.
+  ///
+  /// - Parameters:
+  ///   - template: `ItemTemplate`. The item.
+  ///   - point: `SIMD2<Double>`. Where its middle shall be, from the top left corner of the
+  ///     picture.
+  ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of the overlay.
+  func add(_ template: ItemTemplate, at point: SIMD2<Double>, in space: SIMD2<Double>) {
+    project.change(.addItem(name: String(localized: template.name))) {
+      $0.items.append(OverlayItem(template, at: point, in: space))
+    }
+  }
+
   /// `moveClips(at:to:)` changes the order in which the recordings are played.
   ///
   /// - Parameters:

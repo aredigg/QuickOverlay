@@ -4,6 +4,7 @@
 
 import MediaPipeline
 import OverlayModel
+import OverlayRendering
 import SwiftUI
 
 /// `PreviewArea` is the place for the video in the window.
@@ -35,7 +36,9 @@ struct PreviewArea: View {
     let preview = workspace.preview
     ZStack {
       Color.black
-      ForEach([preview.next, preview.visible].compactMap(\.self)) { ScreenView($0) }
+      ForEach([preview.next, preview.visible].compactMap(\.self)) { clip in
+        ScreenView(clip) { workspace.add($0, at: $1, in: clip.size.space) }
+      }
     }
     .overlay {
       ZStack {

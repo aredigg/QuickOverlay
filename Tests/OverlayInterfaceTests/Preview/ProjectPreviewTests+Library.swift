@@ -4,7 +4,9 @@
 
 import Foundation
 import MediaPipeline
+import OverlayFoundation
 import OverlayModel
+import OverlayRendering
 import SwiftUI
 import TestSupport
 import Testing
@@ -12,6 +14,36 @@ import Testing
 @testable import OverlayInterface
 
 extension ProjectPreviewTests {
+  /// `theVideoFollowsTheProject()` fails if an item that the user adds or removes does not appear
+  /// on the video or does not go away, if it has no values, or if undoing does not reach the video.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func theVideoFollowsTheProject() async throws {
+    let folder = try await ride(isMeasured: true, seconds: 3)
+    let workspace = await workspace(with: ["ride"], from: folder.place)
+    let (preview, project) = (workspace.preview, workspace.project)
+    let work = Task.immediate { await preview.show(project.snapshot.clips[0]) }
+    defer { work.cancel() }
+    while preview.next?.telemetry.isFinished != true { try await Task.sleep(for: .milliseconds(1)) }
+    let clip = try #require(preview.next)
+    let (moment, typesetter) = (VideoTime(nanoseconds: 2_000_000_000), Typesetter())
+    let add = { workspace.add(ItemTemplate(.speed, as: .bar), at: [500, 900], in: [1080, 1920]) }
+    for (count, change) in [
+      (2, add), (1, { project.undoManager.undo() }), (2, { project.undoManager.redo() }),
+      (0, { project.change("Remove") { $0.items = [] } }),
+    ] {
+      change()
+      let items = project.snapshot.items
+      #expect(items.count == count)
+      let expected = ItemOverlay(
+        items, in: clip.telemetry.measured, space: clip.size.space, locale: .current
+      ).list(at: moment, with: typesetter)
+      while clip.screen.overlay?.list(at: moment, with: typesetter) != expected {
+        try await Task.sleep(for: .milliseconds(1))
+      }
+    }
+  }
+
   /// `pixels(of:)` takes a picture of a view.
   ///
   /// - Parameter view: `NSView`. Must be in a window.
@@ -35,7 +67,7 @@ extension ProjectPreviewTests {
     let screen = NSHostingView(rootView: PreviewArea(workspace))
     screen.sizingOptions = []
     let item = NSHostingView(
-      rootView: ItemPicture(of: ItemTemplate(.speed, as: .digits), in: workspace))
+      rootView: ItemRow(ItemTemplate(.speed, as: .digits), in: workspace))
     let windows = [TestWindow(with: screen, left: 40), TestWindow(with: item, left: 80)]
     defer { for window in windows { window.close() } }
     let empty = pixels(of: item)

@@ -83,8 +83,8 @@ import Testing
     _ region: String, number: String, unit: String, end: String
   ) throws {
     let (typesetter, speed) = (Typesetter(), try series([10, 10]))
-    let dial = GaugeOverlay(
-      speedIn: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
+    let dial = ItemOverlay(
+      [.speedDial], in: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
       locale: Locale(identifier: region))
     let texts = text(in: dial.list(at: VideoTime(nanoseconds: 0), with: typesetter))
     #expect(texts.contains(number) && texts.contains(unit))
@@ -97,8 +97,8 @@ import Testing
     let typesetter = Typesetter()
     let (ground, space) = (try series([10, 10]), try series([20, 20]))
     func number(_ measured: [MeasurementKind: MeasurementValues]) -> String? {
-      let dial = GaugeOverlay(
-        speedIn: measured, space: [1920, 1080], locale: Locale(identifier: "nb_NO")
+      let dial = ItemOverlay(
+        [.speedDial], in: measured, space: [1920, 1080], locale: Locale(identifier: "nb_NO")
       )
       .list(at: VideoTime(nanoseconds: 0), with: typesetter)
       return text(in: dial).last
@@ -114,8 +114,8 @@ import Testing
   /// - Throws: `any Error`. If the readings are refused.
   @Test func theNumberCanBeRead() throws {
     let (typesetter, speed) = (Typesetter(), try series([0, 20, 40]))
-    let dial = GaugeOverlay(
-      speedIn: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
+    let dial = ItemOverlay(
+      [.speedDial], in: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
       locale: Locale(identifier: "nb_NO"))
     let lists = (0..<120).map { frame in
       dial.list(at: VideoTime(nanoseconds: frame * 1_000_000_000 / 60), with: typesetter)
@@ -149,8 +149,8 @@ import Testing
     #expect(Set(texts).count == numbers)
   }
 
-  /// `nothingIsNotCold()` fails if a gauge without values shows the absolute zero of temperature, or
-  /// the loudest sound that there is.
+  /// `nothingIsNotCold()` fails if a gauge without values shows the absolute zero of temperature,
+  /// or the loudest sound that there is.
   @Test func nothingIsNotCold() throws {
     let scale = try #require(GaugeScale(from: -40, to: 50, step: 10))
     let typesetter = Typesetter()
@@ -169,8 +169,8 @@ import Testing
   /// `aDialWithoutSpeedIsReadable()` fails if the scale of a dial that only shows 0 reaches to a
   /// speed that nothing explains.
   @Test func aDialWithoutSpeedIsReadable() {
-    let dial = GaugeOverlay(
-      speedIn: [:], space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
+    let dial = ItemOverlay(
+      [.speedDial], in: [:], space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
     let texts = text(in: dial.list(at: VideoTime(nanoseconds: 0), with: Typesetter()))
     #expect(texts.compactMap(Int.init).max() == 10 && texts.contains("km/t"))
   }
@@ -183,8 +183,8 @@ import Testing
   /// - Throws: `any Error`. If the readings are refused.
   @Test func aMistakeDoesNotSpoilTheScale() throws {
     let (speed, dilution) = (try series([10, 500, 10]), try series([1, 20, 1]))
-    let dial = GaugeOverlay(
-      speedIn: [.groundSpeed: .numbers(speed), .dilution: .numbers(dilution)],
+    let dial = ItemOverlay(
+      [.speedDial], in: [.groundSpeed: .numbers(speed), .dilution: .numbers(dilution)],
       space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
     let list = dial.list(at: VideoTime(nanoseconds: 1_000_000_000), with: Typesetter())
     let numbers = text(in: list).compactMap { Int($0.filter(\.isNumber)) }
@@ -201,8 +201,8 @@ import Testing
   @Test(arguments: [(1920, 1080), (1080, 1920), (1080, 1080), (3840, 1080)] as [(Double, Double)])
   func theDialStaysInsideThePicture(width: Double, height: Double) throws {
     let speed = try series([10, 10])
-    let dial = GaugeOverlay(
-      speedIn: [.groundSpeed: .numbers(speed)], space: [width, height],
+    let dial = ItemOverlay(
+      [.speedDial], in: [.groundSpeed: .numbers(speed)], space: [width, height],
       locale: Locale(identifier: "nb_NO"))
     let list = dial.list(at: VideoTime(nanoseconds: 0), with: Typesetter())
     guard case .group(let group)? = list.elements.first,
