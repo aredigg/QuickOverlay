@@ -177,6 +177,11 @@ import Telemetry
   /// `Double`. 1 is as fast as it was recorded. 0 stands still. Negative numbers go backwards.
   public var speed: Double { nextSpeed ?? Double(player.rate) }
 
+  /// `needsDisk` tells if the next pictures must come from the disk soon.
+  ///
+  /// `Bool`. `false` if the recording stands still, and its picture is there.
+  public var needsDisk: Bool { speed != 0 || isJumping || isWaiting }
+
   /// `clock` is where the player is.
   ///
   /// `VideoTime`. The picture that was drawn last can be a little ahead of it.

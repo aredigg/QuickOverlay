@@ -423,6 +423,6 @@ import Testing
       unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
       return try await video.measurements(of: [.sensitivity]).values.count
     }
-    await #expect(throws: CancellationError.self) { try await task.value }
+    await #expect(throws: FileError.cancelled) { try await task.value }
   }
 }

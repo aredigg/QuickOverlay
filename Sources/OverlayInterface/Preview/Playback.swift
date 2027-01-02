@@ -50,6 +50,11 @@ import OverlayFoundation
   /// `PreviewPlayer?`. `nil` if there is none, or if the next recording is being opened.
   private var player: PreviewPlayer? { preview.isOpening ? nil : preview.visible?.player }
 
+  /// `telemetry` tells how far the measurements of the camera are.
+  ///
+  /// `TelemetryReading?`. Those of the recording that is seen. `nil` if there is none.
+  var telemetry: TelemetryReading? { preview.visible?.telemetry }
+
   /// `isPossible` tells whether there is something to play.
   ///
   /// `Bool`. `true` also while a recording is being opened.

@@ -435,6 +435,8 @@ import Testing
 
   /// `aStopDuringAJumpArrives()` fails if a jump is forgotten because the film is stopped before
   /// the new picture is there.
+  ///
+  /// It also fails if the telemetry is read at full speed during the jump, or never again.
   @Test func aStopDuringAJumpArrives() async throws {
     let films = try await WrittenFilms([Self.film])
     let viewer = try await FilmViewer(films.places)
@@ -442,7 +444,9 @@ import Testing
     _ = try await viewer.watch(for: 0.1)
     viewer.player.go(to: 45)
     viewer.player.stop()
+    #expect(viewer.player.speed == 0 && viewer.player.needsDisk)
     #expect(try await viewer.wait(for: 45)?.drawn == 45)
+    while viewer.player.needsDisk { try await Task.sleep(for: .milliseconds(1)) }
   }
 
   /// `aStopAfterAJumpStaysThere(isPlaying:)` fails if the film goes back to where it was before a

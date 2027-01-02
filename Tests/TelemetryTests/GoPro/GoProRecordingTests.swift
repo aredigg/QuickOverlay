@@ -128,8 +128,9 @@ import Testing
   /// - Throws: `any Error`. If the video cannot be opened.
   @Test(
     arguments: [
-      ([2, 4, 6], 0..<6), ([102, 104], 100..<104), ([102, 108], 100..<108), ([2, 4, 2, 4], nil),
-      ([4, 4], nil), ([2, nil, 6], nil), ([nil, nil], nil), ([], nil),
+      ([2, 4, 6], 0..<6), ([102, 104], 100..<104), ([2], 0..<2), ([2, nil, 6], 0..<6),
+      ([2, 4, 8, 10, 12], 0..<12), ([2, 4, 2, 4], nil), ([2, 4, 2], nil), ([2, 90], nil),
+      ([4, 4], nil), ([2, nil], nil), ([nil, 4], nil), ([nil, nil], nil), ([], nil),
     ] as [([UInt32?], Range<Int>?)])
   func aFileKnowsItsPartOfTheRecording(
     _ totals: [UInt32?], _ expected: Range<Int>?
@@ -140,7 +141,25 @@ import Testing
         2, "Belt", stream("Heart", .gpmf("TSMP", "L", [UInt32(7)]), .gpmf("BEAT", "B", [UInt8(1)])))
         + device(1, "Camera", stream("Exposure", counted, .gpmf("SHUT", "f", [UInt32(0), 0])))
     }
-    #expect(try await GoProRecording(movie(seconds)).exposures == expected)
+    #expect(try await GoProRecording.exposures(in: movie(seconds)) == expected)
+  }
+
+  /// `aFileCanEndAtAnyMoment(_:)` fails if the app does not know which part of a recording a file
+  /// is, only because its first or its last second is not complete.
+  ///
+  /// - Parameter counts: `[Int]`. How many pictures are in each piece.
+  /// - Throws: `any Error`. If the video cannot be opened.
+  @Test(arguments: [[25, 25, 25, 25, 1], [3, 25, 26, 24, 25], [25, 1], [7]])
+  func aFileCanEndAtAnyMoment(_ counts: [Int]) async throws {
+    var total = 1000
+    let seconds = counts.map { count -> [UInt8] in
+      total += count
+      let times = [UInt32](repeating: 0, count: count)
+      return device(
+        1, "Camera",
+        stream("Exposure", .gpmf("TSMP", "L", [UInt32(total)]), .gpmf("SHUT", "f", times)))
+    }
+    #expect(try await GoProRecording.exposures(in: movie(seconds)) == 1000..<total)
   }
 
   /// `unknownStreamsAreKept()` fails if the user cannot see what a new camera records, because this

@@ -13,18 +13,15 @@ import Testing
 /// `VideoLoaderTests` guards that many videos can be opened together, without waiting for the
 /// slowest one or stopping at the first damaged one.
 @Suite(.timeLimit(.minutes(1))) struct VideoLoaderTests {
-  /// `video(seconds:readings:)` creates a video that has nothing but telemetry.
+  /// `video()` creates a video that has nothing but one piece of telemetry.
   ///
-  /// - Parameters:
-  ///   - seconds: `Int`. How long it is. It has one piece of telemetry for each second.
-  ///   - readings: `Int`. How many readings one sensor makes in a second.
   /// - Returns: `[UInt8]`. The whole file.
-  private static func video(seconds: Int = 1, readings: Int = 3) -> [UInt8] {
+  private static func video() -> [UInt8] {
     var video = TestVideo()
     let piece: [UInt8] = .gpmf(
       "DEVC", holding: .gpmf("DVID", "L", [UInt32(1)]),
-      .gpmf("STRM", holding: .gpmf("HEAT", "B", [UInt8](repeating: 1, count: readings))))
-    video.add([[UInt8]](repeating: piece, count: seconds), lasting: 1000, as: TestTrack())
+      .gpmf("STRM", holding: .gpmf("HEAT", "B", [UInt8](repeating: 1, count: 3))))
+    video.add([piece], lasting: 1000, as: TestTrack())
     return video.bytes
   }
 
@@ -47,18 +44,18 @@ import Testing
       }
     }
     let progress = ProgressManager(totalCount: 1)
-    var counts: [URL: [Int]] = [:]
+    var counts: [URL: Int] = [:]
     var errors: [URL: MovieError] = [:]
     let places = places(9)
     await loader.load(places, progress: progress.subprogress(assigningCount: 1)) { file in
       switch file.result {
       case .success(let video):
-        counts[file.place] = [video.movie.tracks.count, video.telemetry.streams.count]
+        counts[file.place] = video.movie.tracks.count
       case .failure(let error): errors[file.place] = error
       }
     }
     #expect(errors == [places[1]: .unreadable(.missing), places[2]: .notAMovie])
-    #expect(counts.count == 7 && counts.values.allSatisfy { $0 == [1, 1] })
+    #expect(counts.count == 7 && counts.values.allSatisfy { $0 == 1 })
     #expect(progress.isFinished && progress.fractionCompleted == 1)
     #expect(progress.summary(of: \.totalFileCount) == 9)
     #expect(progress.summary(of: \.completedFileCount) == 9)
@@ -167,24 +164,6 @@ import Testing
     task.cancel()
     await task.value
     #expect(handedOver.withLock { $0 } == 1)
-  }
-
-  /// `progressIsShownWhileReading()` fails if the bar jumps from empty to full, although a long
-  /// recording takes a while.
-  @Test func progressIsShownWhileReading() async {
-    let bytes = Self.video(seconds: 1200, readings: 3000)
-    let progress = ProgressManager(totalCount: 1)
-    let seen = Mutex<[Double]>([])
-    let loader = VideoLoader { (_) async throws(FileError) in
-      MemoryFile(size: bytes.count) { range in
-        seen.withLock { $0.append(progress.fractionCompleted) }
-        return Array(bytes[range])
-      }
-    }
-    await loader.load(places(1), progress: progress.subprogress(assigningCount: 1)) { _ in }
-    let steps = seen.withLock { $0 }
-    #expect(steps.first == 0 && steps.contains { (0.2...0.8).contains($0) })
-    #expect(progress.isFinished)
   }
 
   /// `finishedFilesAreCounted()` fails if the user cannot see how many of the chosen files are

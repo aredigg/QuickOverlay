@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-public import Foundation
 public import MovieContainer
 public import OverlayFoundation
 
@@ -11,17 +10,17 @@ public import OverlayFoundation
 /// ## Purpose
 ///
 /// Every part of the app that shows a video also needs its telemetry. Both come from one file, so
-/// they are opened together, and the file is read only once.
+/// they are opened together. The telemetry itself is only read when somebody needs it.
 public struct RecordedVideo: Sendable {
   /// `movie` tells what is in the file: pictures, sound and other data.
   ///
   /// `MovieFile`. The open file.
   public let movie: MovieFile
 
-  /// `telemetry` holds the readings of the camera.
+  /// `telemetry` reads what the camera has measured.
   ///
-  /// `GoProRecording`. Without streams if the video has none that the app understands.
-  public let telemetry: GoProRecording
+  /// `RecordedTelemetry`. It knows the camera already.
+  public let telemetry: RecordedTelemetry
 
   /// `pictures` is the track that is seen.
   ///
@@ -37,18 +36,14 @@ public struct RecordedVideo: Sendable {
     return pictures?.segments.map(\.video.upperBound).max().map(start.duration) ?? movie.length
   }
 
-  /// `init(_:progress:)` opens a video, on another thread than that of the interface.
+  /// `init(_:)` opens a video, on another thread than that of the interface.
   ///
-  /// - Parameters:
-  ///   - file: `any ReadableFile`. The file.
-  ///   - progress: `consuming Subprogress?`. Told how much is done. `nil` if nobody wants to know.
+  /// - Parameter file: `any ReadableFile`. The file.
   /// - Throws: `MovieError`. If the file is not a video, is not finished, or cannot be read.
-  @concurrent public init(
-    _ file: any ReadableFile, progress: consuming Subprogress? = nil
-  ) async throws(MovieError) {
+  @concurrent public init(_ file: any ReadableFile) async throws(MovieError) {
     movie = try await MovieFile(file)
     do throws(FileError) {
-      telemetry = try await GoProRecording(movie, progress: progress.take())
+      telemetry = try await RecordedTelemetry(of: movie)
     } catch {
       throw .unreadable(error)
     }

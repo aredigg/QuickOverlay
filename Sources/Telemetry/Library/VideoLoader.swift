@@ -116,19 +116,15 @@ public struct VideoLoader: Sendable {
     group.addTask {
       LoadedFile(
         place: place,
-        result: await video(at: place, progress: total.subprogress(assigningCount: 1)))
+        result: await video(at: place))
     }
   }
 
-  /// `video(at:progress:)` opens one file.
+  /// `video(at:)` opens one file.
   ///
-  /// - Parameters:
-  ///   - place: `URL`. Where the file is.
-  ///   - progress: `consuming Subprogress`. Told how much is done.
+  /// - Parameter place: `URL`. Where the file is.
   /// - Returns: `Result<RecordedVideo, MovieError>`. The video, or the reason why there is none.
-  private func video(
-    at place: URL, progress: consuming Subprogress
-  ) async -> Result<RecordedVideo, MovieError> {
+  private func video(at place: URL) async -> Result<RecordedVideo, MovieError> {
     let file: any ReadableFile
     do throws(FileError) {
       file = try await open(place)
@@ -136,7 +132,7 @@ public struct VideoLoader: Sendable {
       return .failure(.unreadable(error))
     }
     do throws(MovieError) {
-      return .success(try await RecordedVideo(file, progress: progress))
+      return .success(try await RecordedVideo(file))
     } catch {
       return .failure(error)
     }

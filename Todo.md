@@ -148,7 +148,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.27** Go on with the next recording when one has ended, because the list tells the order.
 - ☑ ☑ ☑ **4.28** Explain it if a video can no longer be read while it is played, for example because its disk was removed.
 - ☑ ☑ ☑ **4.29** Let go of the videos when the user ejects their disk, because macOS cannot eject it otherwise.
-- ☐ ☐ ☐ **4.30** Show a video as soon as its structure is known, and read its telemetry while it can be watched already. From a slow disk, everything together takes eight seconds for an hour.
+- ☑ ☑ ☑ **4.30** Show a video as soon as its structure is known, and read its telemetry while it can be watched already. From a slow disk, everything together takes eight seconds for an hour.
 - ☐ ☐ ☐ **4.31** Let the player prepare the next pictures while a video stands still, so that it plays at once. From a slow disk, it takes a second now, and up to 2.8.
 - ☐ ☐ ☐ **4.32** Do not let wrong GPS readings decide how far the scale of the speed dial reaches. One real recording claims 1,802 km/h.
 - ☐ ☐ ☐ **4.33** Read ahead of the player at high speeds and backwards, because it pauses for 1 to 3 seconds again and again if the disk is slow.

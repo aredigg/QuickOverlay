@@ -289,6 +289,18 @@
         }
       }
     },
+    "readingTelemetry" : {
+      "comment" : "Help for a small circle next to the time of the video. What the camera has measured, such as the speed, appears on the video when this is done.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the telemetry"
+          }
+        }
+      }
+    },
     "remove" : {
       "comment" : "Command that takes videos out of the project. The files are not deleted.",
       "extractionState" : "manual",
@@ -345,6 +357,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Split into Files"
+          }
+        }
+      }
+    },
+    "telemetryMissing" : {
+      "comment" : "Heading above an explanation, and help for a warning sign next to the time of the video. The video can be played, but what the camera has measured is missing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The telemetry could not be read."
           }
         }
       }

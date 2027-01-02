@@ -37,6 +37,11 @@ import OverlayRendering
   /// `PreviewScreen`. It belongs to this player.
   let screen: PreviewScreen
 
+  /// `telemetry` puts on the screen what the camera has measured.
+  ///
+  /// `TelemetryReading`. It can come later than the first picture.
+  let telemetry: TelemetryReading
+
   /// `id` tells two of them apart, even if it is the same recording.
   ///
   /// `ObjectIdentifier`. That of the screen.

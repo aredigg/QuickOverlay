@@ -45,15 +45,8 @@ public struct GoProRecording: Sendable {
   /// `[FileError]`. Empty for a recording without faults.
   public let problems: [FileError]
 
-  /// `exposures` tells which part of a long recording this is.
-  ///
-  /// `Range<Int>?`. The camera measures how long each picture is exposed, and counts these readings
-  /// from the start of the recording. It does not start again when it starts a new file. `nil` if
-  /// it does not count, or if the count is not that of one recording.
-  let exposures: Range<Int>?
-
-  /// `init(_:progress:)` finds the telemetry of a video, on another thread than that of the
-  /// interface.
+  /// `init(_:progress:courtesy:)` finds the telemetry of a video, on another thread than that of
+  /// the interface.
   ///
   /// Pieces that are together longer than the file must overlap. Those are not read, because a
   /// small damaged file could otherwise fill the memory.
@@ -61,25 +54,18 @@ public struct GoProRecording: Sendable {
   /// - Parameters:
   ///   - movie: `MovieFile`. The open video.
   ///   - progress: `consuming Subprogress?`. Told how much is done. `nil` if nobody wants to know.
+  ///   - courtesy: `DiskCourtesy`. Tells how many pieces may be read at the same time.
   /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled. Damage is
   ///   no reason to stop.
   @concurrent public init(
-    _ movie: MovieFile, progress: consuming Subprogress? = nil
+    _ movie: MovieFile, progress: consuming Subprogress? = nil,
+    courtesy: DiskCourtesy = DiskCourtesy()
   ) async throws(FileError) {
     var problems: [FileError] = []
-    var samples = Self.track(in: movie)?.samples(noting: &problems) ?? []
-    var length = 0
-    let end = samples.firstIndex { sample in
-      length += sample.range.count
-      return length > movie.file.size
-    }
-    if let end {
-      problems.append(.damaged(position: samples[end].range.lowerBound))
-      samples.removeSubrange(end...)
-    }
+    let samples = Self.samples(in: movie, noting: &problems)
     let manager = progress.take()?.start(totalCount: samples.count)
     let pieces = try await Self.payloads(
-      at: samples.map(\.range), in: movie.file, progress: manager)
+      at: samples.map(\.range), in: movie.file, progress: manager, courtesy: courtesy)
     self.init(
       pieces, schedule: GoProSchedule(samples), header: GoProHeader(movie.userData),
       problems: problems)
@@ -144,9 +130,6 @@ public struct GoProRecording: Sendable {
         }
       }
     }
-    exposures = sensors.first { $0.first?.part.sensor.key == "SHUT" }.flatMap { parts in
-      Self.range(of: parts.map(\.part.count))
-    }
     var clocks: [UInt32: GoProClock] = [:]
     for (sensor, place) in places where sensor.key == "SHUT" && sensor.number == 0 {
       clocks[sensor.device] = GoProClock(
@@ -171,37 +154,77 @@ public struct GoProRecording: Sendable {
     movie.tracks.first { $0.format == "gpmd" }
   }
 
-  /// `range(of:)` finds out which readings of a recording a file holds.
+  /// `samples(in:noting:)` finds the pieces of telemetry.
   ///
-  /// - Parameter counts: `[GPMFCount]`. What the camera has counted in each piece.
-  /// - Returns: `Range<Int>?`. The numbers of the readings. `nil` if a piece is not counted, or if
-  ///   the count does not grow, because several recordings were joined.
-  private static func range(of counts: [GPMFCount]) -> Range<Int>? {
-    let ends = counts.compactMap(\.total)
-    guard ends.count == counts.count, let first = ends.first, let last = ends.last else {
-      return nil
+  /// - Parameters:
+  ///   - movie: `MovieFile`. The open video.
+  ///   - problems: `inout [FileError]`. Gets what is damaged.
+  /// - Returns: `[MovieSample]`. In the order of time. Together not longer than the file.
+  private static func samples(
+    in movie: MovieFile, noting problems: inout [FileError]
+  ) -> [MovieSample] {
+    var samples = track(in: movie)?.samples(noting: &problems) ?? []
+    var length = 0
+    let end = samples.firstIndex { sample in
+      length += sample.range.count
+      return length > movie.file.size
     }
-    let start = first - counts[0].readings
-    return zip([start] + ends, ends).allSatisfy(<) ? start..<last : nil
+    if let end {
+      problems.append(.damaged(position: samples[end].range.lowerBound))
+      samples.removeSubrange(end...)
+    }
+    return samples
   }
 
-  /// `payloads(at:in:progress:)` reads all pieces of telemetry, eight at the same time.
+  /// `exposures(in:)` finds out which part of a long recording a video is.
+  ///
+  /// The camera measures how long each picture is exposed, and counts these readings from the start
+  /// of the recording. It does not start again when it starts a new file. Only the first and the
+  /// last piece are read. Both can be shorter than the others.
+  ///
+  /// - Parameter movie: `MovieFile`. The open video.
+  /// - Returns: `Range<Int>?`. The numbers of the readings. `nil` if the camera does not count, or
+  ///   if the video holds more or fewer readings than it has counted, because several recordings
+  ///   were joined.
+  /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled.
+  static func exposures(in movie: MovieFile) async throws(FileError) -> Range<Int>? {
+    var problems: [FileError] = []
+    let samples = samples(in: movie, noting: &problems)
+    guard let ends = samples.first.flatMap({ first in samples.last.map { [first, $0] } }) else {
+      return nil
+    }
+    let pieces = try await payloads(
+      at: ends.map(\.range), in: movie.file, progress: nil,
+      courtesy: DiskCourtesy())
+    let counts = pieces.compactMap { $0.parts.first { $0.sensor.key == "SHUT" }?.count }
+    guard counts.count == 2, let start = counts[0].total.map({ $0 - counts[0].readings }),
+      let end = counts[1].total, start < end
+    else { return nil }
+    let (first, last) = (counts[0].readings, counts[1].readings)
+    let expected = Double(max(0, samples.count - 2) * max(first, last) + first + last)
+    let isOne = samples.count == 1 || abs(Double(end - start) / expected - 1) < 0.25
+    return isOne ? start..<end : nil
+  }
+
+  /// `payloads(at:in:progress:courtesy:)` reads pieces of telemetry, several at the same time.
   ///
   /// - Parameters:
   ///   - ranges: `[Range<Int>]`. Where the pieces are.
   ///   - file: `any ReadableFile`. The file that holds them.
   ///   - progress: `ProgressManager?`. Counts the pieces that are finished.
+  ///   - courtesy: `DiskCourtesy`. Tells how many may be read at the same time.
   /// - Returns: `[GPMFPayload]`. In the same order as the places.
   /// - Throws: `FileError`. The first fault of the disk.
   private static func payloads(
-    at ranges: [Range<Int>], in file: any ReadableFile, progress: ProgressManager?
+    at ranges: [Range<Int>], in file: any ReadableFile, progress: ProgressManager?,
+    courtesy: DiskCourtesy
   ) async throws(FileError) -> [GPMFPayload] {
     let result = await withTaskGroup(of: (Int, Result<GPMFPayload, FileError>).self) { group in
       var results: [Int: GPMFPayload] = [:]
       results.reserveCapacity(ranges.count)
       var next = 0
       while results.count < ranges.count {
-        while next < min(ranges.count, results.count + 8) {
+        while next < min(ranges.count, results.count + courtesy.count) {
           let index = next
           group.addTask { (index, await Self.payload(at: ranges[index], in: file)) }
           next += 1

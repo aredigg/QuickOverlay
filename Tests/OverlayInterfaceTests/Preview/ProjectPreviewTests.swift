@@ -8,8 +8,10 @@ import MovieContainer
 import Observation
 import OverlayFoundation
 import OverlayModel
+import OverlayRendering
 import QuartzCore
 import SwiftUI
+import System
 import Telemetry
 import TestSupport
 import Testing
@@ -99,33 +101,133 @@ import Testing
     #expect(preview.visible == nil && preview.problem == nil)
   }
 
-  /// `aSpeedDialIsOnTheVideo(isMeasured:)` fails if the speed is not on a video of a GoPro from its
-  /// first picture on, if the dial does not fit the shape of the video, or if a dial is on a video
-  /// without speed.
+  /// `ride(isMeasured:seconds:)` writes a short video of a GoPro.
+  ///
+  /// - Parameters:
+  ///   - isMeasured: `Bool`. If `true`, the camera knew how fast it was.
+  ///   - seconds: `Int`. How long it is. There is one piece of telemetry for each second, and ten
+  ///     pictures.
+  /// - Returns: `TemporaryFolder`. It has the file "ride.mov".
+  /// - Throws: `any Error`. If this Mac cannot write the film.
+  private func ride(isMeasured: Bool, seconds: Int = 1) async throws -> TemporaryFolder {
+    let folder = try TemporaryFolder()
+    let file = folder.place.appending(path: "ride.mov")
+    let picture = try TestFootage().picture(width: 180, height: 320) { _, _ in 1 }
+    var pictures = TestFilm()
+    let length = Int64(TestFilm.timescale) / 10
+    pictures.starts = (0..<Int64(seconds * 10)).map { $0 * length }
+    pictures.shown = 0..<Int64(seconds * 10) * length
+    try await pictures.write(pictures.starts.map { _ in picture }, to: file)
+    var film = TestVideo(continuing: [UInt8](try Data(contentsOf: file)))
+    var recording = TestRecording()
+    recording.sensors = isMeasured ? [.speed] : []
+    recording.addTelemetry(of: 0..<seconds, to: &film)
+    try Data(film.bytes).write(to: file)
+    return folder
+  }
+
+  /// `aSpeedDialIsOnTheVideo(isMeasured:)` fails if the speed is not on a video of a GoPro, if the
+  /// dial does not fit the shape of the video, or if a dial is on a video without speed.
   ///
   /// - Parameter isMeasured: `Bool`. If `true`, the camera knew how fast it was.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
   @Test(arguments: [true, false]) func aSpeedDialIsOnTheVideo(isMeasured: Bool) async throws {
-    let folder = try TemporaryFolder()
-    let file = folder.place.appending(path: "ride.mov")
-    let picture = try TestFootage().picture(width: 180, height: 320) { _, _ in 1 }
-    try await TestFilm().write([picture], to: file)
-    var film = TestVideo(continuing: [UInt8](try Data(contentsOf: file)))
-    var recording = TestRecording()
-    recording.sensors = isMeasured ? [.speed] : []
-    recording.addTelemetry(of: 0..<1, to: &film)
-    try Data(film.bytes).write(to: file)
+    let folder = try await ride(isMeasured: isMeasured)
     let workspace = await workspace(with: ["ride"], from: folder.place)
     let (preview, clip) = (workspace.preview, workspace.project.snapshot.clips[0])
     let work = Task.immediate { await preview.show(clip) }
-    while preview.next == nil { try await Task.sleep(for: .milliseconds(1)) }
+    while preview.next?.telemetry.isFinished != true { try await Task.sleep(for: .milliseconds(1)) }
     let (start, typesetter) = (VideoTime(nanoseconds: 0), Typesetter())
     let list = preview.next?.screen.overlay?.list(at: start, with: typesetter)
+    #expect(preview.next?.telemetry.problem == nil)
     work.cancel()
     let video = JoinedVideo(clip.files.compactMap(workspace.media.video))
     let measured = try await video.measurements(of: [.groundSpeed]).values
     let dial = GaugeOverlay(speedIn: measured, space: [1080, 1920], locale: .current)
     #expect(list == dial?.list(at: start, with: typesetter) && (list != nil) == isMeasured)
+  }
+
+  /// `aVideoDoesNotWaitForItsTelemetry(error:)` fails if nothing is seen before all telemetry was
+  /// read, if the dial does not appear afterwards, or if nobody learns that it cannot be read.
+  ///
+  /// - Parameter error: `FileError?`. What the disk says in the end. `nil` if it delivers.
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test(arguments: [nil, FileError.unreadable(.ioError)])
+  func aVideoDoesNotWaitForItsTelemetry(error: FileError?) async throws {
+    let folder = try await ride(isMeasured: true)
+    let file = SleepyFile(try await DiskFile(folder.place.appending(path: "ride.mov")))
+    let workspace = ProjectWorkspace(OverlayProject(), loader: VideoLoader { _ in file })
+    workspace.add([folder.place.appending(path: "ride.mov")])
+    for await isReady in Observations({ workspace.media.progress == nil }) where isReady { break }
+    file.fallAsleep()
+    let (preview, clip) = (workspace.preview, workspace.project.snapshot.clips[0])
+    let work = Task.immediate { await preview.show(clip) }
+    while preview.next == nil || file.waitingCount == 0 {
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    let (screen, telemetry) = (try #require(preview.next?.screen), preview.next?.telemetry)
+    #expect(screen.overlay == nil && telemetry?.isFinished == false)
+    file.wakeUp(with: error)
+    while telemetry?.isFinished != true { try await Task.sleep(for: .milliseconds(1)) }
+    #expect((screen.overlay == nil) == (error != nil) && telemetry?.problem == error)
+    work.cancel()
+  }
+
+  /// `aPlayedVideoComesFirst()` fails if telemetry keeps the disk busy while a video is opened or
+  /// played, or if it takes its time although the video stands still.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test(.enabled(if: TestWindow.isAwake)) func aPlayedVideoComesFirst() async throws {
+    let folder = try await ride(isMeasured: true, seconds: 40)
+    let file = SleepyFile(try await DiskFile(folder.place.appending(path: "ride.mov")))
+    let workspace = ProjectWorkspace(OverlayProject(), loader: VideoLoader { _ in file })
+    workspace.add([folder.place.appending(path: "ride.mov")])
+    for await isReady in Observations({ workspace.media.progress == nil }) where isReady { break }
+    let content = NSHostingView(rootView: PreviewArea(workspace))
+    content.sizingOptions = []
+    let window = TestWindow(with: content, left: 40)
+    defer { window.close() }
+    file.fallAsleep()
+    await workspace.preview.show(workspace.project.snapshot.clips[0])
+    #expect(file.waitingCount == 1)
+    let player = try #require(workspace.preview.visible?.player)
+    for isPlayed in [false, true, false] {
+      if isPlayed { player.play(at: 0.25) } else { player.stop() }
+      let count = isPlayed ? 1 : 8
+      while file.waitingCount != count {
+        if isPlayed || file.waitingCount == 1 { file.answerOne() }
+        try await Task.sleep(for: .milliseconds(2))
+      }
+      try await Task.sleep(for: .milliseconds(50))
+      #expect(file.waitingCount == count)
+    }
+    file.wakeUp()
+  }
+
+  /// `aClosedVideoNeedsNoTelemetry()` fails if the disk is busy for a recording that nobody looks
+  /// at any more.
+  ///
+  /// - Throws: `any Error`. If this Mac cannot write or play the film.
+  @Test func aClosedVideoNeedsNoTelemetry() async throws {
+    let folder = try await ride(isMeasured: true)
+    let content = [UInt8](try Data(contentsOf: folder.place.appending(path: "ride.mov")))
+    let (disk, size) = (MemoryFile(content), PictureSize(width: 180, height: 320))
+    let file = SleepyFile(disk)
+    let video = JoinedVideo([try await RecordedVideo(file)])
+    let before = disk.reads.count
+    file.fallAsleep()
+    weak var reading: TelemetryReading?
+    do {
+      let needed = TelemetryReading(of: video, on: size, courtesy: DiskCourtesy())
+      reading = needed
+      while file.waitingCount == 0 { try await Task.sleep(for: .milliseconds(1)) }
+    }
+    while reading != nil { try await Task.sleep(for: .milliseconds(1)) }
+    try await Task.sleep(for: .milliseconds(20))
+    file.wakeUp()
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(disk.reads.count == before)
+    #expect(try await video.measurements(of: [.groundSpeed]).values.count == 1)
   }
 
   /// `videos(in:)` finds all videos in a window.

@@ -99,7 +99,8 @@ import Testing
     #expect(names == expected)
     for file in project.snapshot.clips.flatMap(\.files) {
       let video = try #require(media.video(for: file))
-      #expect(video.movie.tracks.count == 2 && video.telemetry.streams.count == 1)
+      let telemetry = try await video.telemetry.recording()
+      #expect(video.movie.tracks.count == 2 && telemetry.streams.count == 1)
     }
   }
 

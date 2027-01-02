@@ -158,6 +158,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `ClipSelection` | Value on the main actor | Some recordings of a project, and what can be done with them: move, join, split and remove |
 | `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window, and the next one in advance. The one before stays until the new one has something to show |
+| `TelemetryReading`, `TelemetrySign` | Observable class on the main actor, and a view | Put the dial on a video as soon as its telemetry is read, and show how far that is |
 | `Playback` | Observable class on the main actor | What the menu bar, the keys and the buttons do with this recording, so that all of them agree |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
 | `ProjectSnapshot` | Immutable value | A frozen copy of the project for saving, preview and export |
@@ -205,6 +206,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `WebClient`, `HTTPSClient` | Protocol and value | The only way to the internet, and the one with real connections |
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
 | `RecordedVideo` | Immutable value | An open video together with its telemetry |
+| `RecordedTelemetry` | Actor | The telemetry of one video. Reads it once, when somebody needs it, and stops if nobody waits any more |
+| `DiskCourtesy` | Class | Lets a player use the disk first, while telemetry is read |
 | `VideoLoader` | Value | Opens many videos at the same time, with progress, and hands over each one as soon as it is ready |
 | `Chapter` | Value | What is known about one file, to find the file that goes on where it ends |
 | `JoinedVideo` | Immutable value | A whole recording, in however many files it is: one timeline, and everything that was measured |
@@ -979,8 +982,8 @@ On 1 January 2027, the app's own classes for reading and playing were tried with
 |---|---|
 | Opening | All 71, without a single damaged piece of telemetry |
 | 426 jumps to any place, 355 to one close by | All of them ended at the right picture |
-| Playing for 4 s in each recording, and for a minute in three of them | No picture was left out, and there was never more than 33 ms between two |
-| The last three seconds of five recordings | Every picture is seen, also the last one |
+| Playing for 4 s in each recording, and for a minute in three of them | No picture was left out, and in the three long runs, there was never more than 33 ms between two |
+| The last three seconds of six recordings | Every picture is seen, also the last one |
 | Backwards at normal speed | About every third picture is seen. These recordings have a key picture only once in a second, and macOS keeps 16 pictures of each such group |
 | Four times as fast, or backwards | Often pauses of 1 to 2.8 s. The disk is fast enough, but the player asks too late. From the internal disk, there are no pauses |
 | The same, while the app reads ahead | No pause in 10 of 10 tries. Without it, there was one in 10 of 10 |
@@ -988,6 +991,28 @@ On 1 January 2027, the app's own classes for reading and playing were tried with
 | Recordings without any speed | Two. One lasts for 3 s, and in the other one the camera never found its satellites. They have no dial |
 
 So four things are still done before the interface is discussed: 4.30 to 4.33 in [Todo.md](Todo.md).
+
+### 14.8 Reading telemetry while a video is played
+
+A video can be shown as soon as its structure is known. For this, the app only reads the first and the last piece of telemetry. They tell which camera it was, and which part of a recording the file holds. All 71 real recordings were recognised in this way.
+
+The rest is read while the video can be seen already. But a hard disk serves whoever asks most. With eight requests at the same time, a video stood still for up to 11.5 s. So the app gives way to its player:
+
+| What the player does | Pieces that are read at the same time |
+|---|---|
+| It opens a recording, plays, jumps, or waits for the disk | 1 |
+| It stands still | 8 |
+
+This changes at once, also in the middle of a recording. It counts for the recording that is seen, and for one that is opened in advance.
+
+| Other ways that were tried | Why not |
+|---|---|
+| The lowest priority of macOS for the whole work | The video is not disturbed. But macOS then also holds back the work if the disk is fast: an hour of telemetry took 0.75 to 6.4 s instead of 0.05 s, and more than two minutes on a busy Mac |
+| The second lowest one | The video is not disturbed, but the telemetry takes four times as long |
+| Two requests at the same time | The video paused in one of two tries |
+| A lower priority only for the requests to the disk | No benefit was seen, but another program used the disk during this trial |
+
+With one request at a time, the video ran without a pause in one of two tries, and had one of 0.3 s in the other. During both, another program copied large files on the same disk. This has to be measured again on a disk that is not busy.
 
 ---
 
@@ -1157,7 +1182,8 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 - When a recording is removed, the next one is seen. So the user can go through a list, and take out what is not needed.
 - The video is as large as possible, never distorted, and in the middle of a black area. It is drawn in exactly the pixels of the display, because an enlarged picture would blur the letters on it.
 - If a recording cannot be seen, the reason stands in its place, with the same button as in the list.
-- **If the camera has measured its speed, a dial shows it at the bottom left.** It is there from the first picture on. This is the first item on a video, and it cannot be changed yet. Phase 5 brings the library, from which the user chooses the items.
+- **If the camera has measured its speed, a dial shows it at the bottom left.** This is the first item on a video, and it cannot be changed yet. Phase 5 brings the library, from which the user chooses the items.
+  - **The video does not wait for it.** From a slow disk, the telemetry of a long recording takes many seconds. The video can be played meanwhile. A small circle in the bar below it shows how much is read, and the dial appears when everything is there. If it cannot be read, a warning stands in the place of the circle, and tells the reason.
   - The speed along the ground is shown, as in a car. If the camera only knows the speed in all three directions, it is this one.
   - Miles per hour are used where the region of the Mac uses miles, and kilometres per hour everywhere else.
   - The scale reaches to the fastest moment of the recording, rounded up, and never changes while the video is played. It does not end below 10. Otherwise, the needle would dance while the camera stands still, because no receiver is quite exact.
@@ -1268,7 +1294,8 @@ These are measured in the phase where the function is built. Until then, only th
 | What | Internal disk, clips of up to 34 s | External hard disk |
 |---|---|---|
 | From opening the app until its window is there | 0.23 to 0.30 s | |
-| Reading a video with all its telemetry | 1 to 5 ms | 2.9 s for each 1,000 s of video: typically 16 s, at most 73 s |
+| Reading what is needed to show a video | Not measured alone | Typically 0.08 s, at most 0.28 s |
+| Reading all its telemetry | 1 to 5 ms | 2.9 s for each 1,000 s of video: typically 16 s, at most 73 s |
 | After that, until the first picture is there | 33 to 43 ms, once 199 ms | Typically 0.09 s, at most 0.8 s |
 | Jumping to any picture | 1 to 16 ms | Typically 0.35 s, 95 of 100 within 0.8 s, at most 1.4 s |
 | From "play" until the picture moves | 56 to 84 ms | Typically 1.1 s, at most 2.5 s |
@@ -1281,8 +1308,8 @@ These are measured in the phase where the function is built. Until then, only th
 
 So all goals are reached, but a slow disk shows two weak points:
 
-- **The telemetry is scattered over the whole file,** one small piece for each second. The disk has to go to each of them, which takes about 3 ms, although eight are asked for at once. The user should not have to wait for this (4.30 in [Todo.md](Todo.md)).
-- **The player only begins to read the next pictures when it is played.** Neither our own checks nor its settings make a difference. If it is asked to prepare while the video stands still, the picture moves after 0.05 s instead of 0.85 s (4.31).
+- **The telemetry is scattered over the whole file,** one small piece for each second. The disk has to go to each of them, which takes about 3 ms, although eight are asked for at once. So the user does not wait for this any more ([14.8](#148-reading-telemetry-while-a-video-is-played)).
+- **The player only begins to read the next pictures when it is played.** Neither our own checks nor its settings make a difference. If it is asked to prepare while the video stands still, the picture moves after 0.05 s instead of 0.85 s (4.31 in [Todo.md](Todo.md)).
 
 The places on the screen keep 16 bits for each colour. With 10 bits, they would need 100 MB less at 3840×2160, but they could not show HDR, and every drawing program would be needed twice.
 

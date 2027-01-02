@@ -74,6 +74,14 @@ public final class SleepyFile: ReadableFile {
     for reader in waiting { reader.resume(returning: error) }
   }
 
+  /// `answerOne()` lets the disk deliver one piece, and sleep on.
+  ///
+  /// It is the one that was asked for first. Nothing happens if nobody waits.
+  public func answerOne() {
+    let first = state.withLock { $0.waiting.isEmpty ? nil : $0.waiting.removeFirst() }
+    first?.resume(returning: nil)
+  }
+
   /// `bytes(in:)` reads one part of the file, as soon as the disk is awake.
   ///
   /// - Parameter range: `Range<Int>`. The part to read.

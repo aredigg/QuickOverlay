@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+public import Foundation
 public import MovieContainer
 public import OverlayFoundation
 
@@ -70,13 +71,17 @@ public struct JoinedVideo: Sendable {
       }
     }
 
-    /// `measurements(of:)` reads what was measured in this file.
+    /// `measurements(of:in:)` understands what was measured in this file.
     ///
-    /// - Parameter kinds: `Set<MeasurementKind>`. What is needed.
+    /// - Parameters:
+    ///   - kinds: `Set<MeasurementKind>`. What is needed.
+    ///   - recording: `GoProRecording`. The telemetry of the file.
     /// - Returns: `Measurements`. Not complete if the task was cancelled.
-    fileprivate func measurements(of kinds: Set<MeasurementKind>) -> Measurements {
+    fileprivate func measurements(
+      of kinds: Set<MeasurementKind>, in recording: GoProRecording
+    ) -> Measurements {
       var found: Measurements = ([:], [])
-      for stream in video.telemetry.streams where !Task.isCancelled {
+      for stream in recording.streams where !Task.isCancelled {
         let missing = kinds.subtracting(found.values.keys)
         guard !missing.isDisjoint(with: stream.kinds) else { continue }
         let measured = stream.measurements(noting: &found.problems)
@@ -144,25 +149,38 @@ public struct JoinedVideo: Sendable {
     }
   }
 
-  /// `measurements(of:)` reads what was measured in the whole recording, on another thread than
-  /// that of the interface.
+  /// `measurements(of:progress:courtesy:)` reads what was measured in the whole recording, on
+  /// another thread than that of the interface.
   ///
   /// The times are those of the pictures: a reading at ten seconds belongs to the picture that is
   /// shown after ten seconds, also if the video was cut, and in whichever file it is.
   ///
-  /// - Parameter kinds: `Set<MeasurementKind>`. What is needed. Everything else is not read.
+  /// The first time, this can take many seconds if the disk is slow. The files are read one after
+  /// the other.
+  ///
+  /// - Parameters:
+  ///   - kinds: `Set<MeasurementKind>`. What is needed. Nothing else is calculated.
+  ///   - progress: `consuming Subprogress?`. Told how much is read. `nil` if nobody wants to know.
+  ///   - courtesy: `DiskCourtesy`. Lets a player use the disk first.
   /// - Returns: `(values: [MeasurementKind: MeasurementValues], problems: [FileError])`. Only what
   ///   was really measured, and what is damaged. If several sensors have measured the same, the
   ///   first one in each file counts.
-  /// - Throws: `CancellationError`. If the task was cancelled.
+  /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled.
   @concurrent public func measurements(
-    of kinds: Set<MeasurementKind>
-  ) async throws(CancellationError) -> (
+    of kinds: Set<MeasurementKind>, progress: consuming Subprogress? = nil,
+    courtesy: DiskCourtesy = DiskCourtesy()
+  ) async throws(FileError) -> (
     values: [MeasurementKind: MeasurementValues], problems: [FileError]
   ) {
+    let total = progress?.start(totalCount: parts.count)
+    var recordings: [GoProRecording] = []
+    for part in parts {
+      recordings.append(
+        try await part.video.telemetry.recording(asPartOf: total, courtesy: courtesy))
+    }
     let found = await withTaskGroup(of: (Int, Part.Measurements).self) { group in
-      for (number, part) in parts.enumerated() {
-        group.addTask { (number, part.measurements(of: kinds)) }
+      for (number, (part, recording)) in zip(parts, recordings).enumerated() {
+        group.addTask { (number, part.measurements(of: kinds, in: recording)) }
       }
       return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
     }
@@ -178,7 +196,7 @@ public struct JoinedVideo: Sendable {
       }
       return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
     }
-    guard !Task.isCancelled else { throw CancellationError() }
+    guard !Task.isCancelled else { throw .cancelled }
     return (values, files.flatMap(\.problems))
   }
 }

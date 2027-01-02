@@ -25,7 +25,8 @@ struct PlaybackBar: View {
 
   /// `body` is one row: buttons, the slider with the time, and the speed.
   ///
-  /// `some View`. Dimmed if there is nothing to play.
+  /// `some View`. Dimmed if there is nothing to play. A sign appears before the speed if the
+  /// telemetry is not there yet.
   var body: some View {
     HStack(spacing: 16) {
       HStack(spacing: 8) {
@@ -49,6 +50,7 @@ struct PlaybackBar: View {
           .foregroundStyle(.secondary)
       }
       .monospacedDigit()
+      TelemetrySign(playback.telemetry)
       speed
     }
     .padding(.horizontal, 16)
