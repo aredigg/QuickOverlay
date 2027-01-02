@@ -23,7 +23,8 @@ extension ProjectPreviewTests {
   }
 
   /// `theLibraryFollowsTheVideo()` fails if an item in the library shows nothing, or another moment
-  /// than the one that is seen.
+  /// than the one that is seen, or if it is pale although there are values for it, or the other way
+  /// round.
   ///
   /// The camera did not know its speed during the first second.
   ///
@@ -38,9 +39,14 @@ extension ProjectPreviewTests {
     let windows = [TestWindow(with: screen, left: 40), TestWindow(with: item, left: 80)]
     defer { for window in windows { window.close() } }
     let empty = pixels(of: item)
+    func isMissing(_ measure: ItemMeasure) -> Bool {
+      ItemRow(ItemTemplate(measure, as: .digits), in: workspace).isMissing
+    }
+    #expect(!isMissing(.speed) && !isMissing(.rotation))
     await workspace.preview.show(workspace.project.snapshot.clips[0])
     let clip = try #require(workspace.preview.visible)
     while !clip.telemetry.isFinished { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(!isMissing(.speed) && isMissing(.rotation))
     var (still, calm) = (pixels(of: item), 0)
     while calm < 30 {
       try await Task.sleep(for: .milliseconds(10))

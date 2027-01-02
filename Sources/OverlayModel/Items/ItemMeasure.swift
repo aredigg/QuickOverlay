@@ -153,6 +153,20 @@ public enum ItemMeasure: String, Codable, Sendable, CaseIterable {
     }
   }
 
+  /// `isMeasured(in:)` tells if there is anything to show.
+  ///
+  /// A receiver that never found a satellite has written values too, but they are all missing.
+  ///
+  /// - Parameter measured: `[MeasurementKind: MeasurementValues]`. What was measured.
+  /// - Returns: `Bool`. `true` if there is at least one value.
+  public func isMeasured(in measured: [MeasurementKind: MeasurementValues]) -> Bool {
+    switch sources.lazy.compactMap({ measured[$0] }).first {
+    case .numbers(let series): series.values.contains { !$0.isNaN }
+    case .vectors(let series): series.values.contains { !number(in: $0).isNaN }
+    default: false
+    }
+  }
+
   /// `number(in:)` takes one number out of three.
   ///
   /// - Parameter vector: `SIMD3<Double>`. Up, right and forward.

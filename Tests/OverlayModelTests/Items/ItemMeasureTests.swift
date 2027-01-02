@@ -46,6 +46,19 @@ import Testing
     #expect(ItemMeasure.height.values(in: [:]) == nil)
   }
 
+  /// `onlyRealValuesCount()` fails if the library promises something that the recording does not
+  /// have, as when the receiver never found a satellite, or if one good value is not enough.
+  ///
+  /// - Throws: `any Error`. If the readings are refused.
+  @Test func onlyRealValuesCount() throws {
+    let nothing = SIMD3<Double>(repeating: .nan)
+    #expect(!ItemMeasure.speed.isMeasured(in: [:]))
+    #expect(!ItemMeasure.speed.isMeasured(in: [.groundSpeed: .numbers(try series([.nan, .nan]))]))
+    #expect(ItemMeasure.speed.isMeasured(in: [.groundSpeed: .numbers(try series([.nan, 0]))]))
+    #expect(!ItemMeasure.rotation.isMeasured(in: [.rotation: .vectors(try series([nothing]))]))
+    #expect(ItemMeasure.rotation.isMeasured(in: [.rotation: .vectors(try series([.zero]))]))
+  }
+
   /// `theScaleSuitsTheRecording(measure:values:lowest:highest:)` fails if a part of the recording
   /// is beyond the end of the scale, if most of it is never used, if a single mistake decides, or
   /// if a push to the left has less room than one to the right.

@@ -1177,7 +1177,7 @@ Each field can be closed on its own.
 - **The small pictures are real.** The same program draws them as on the video, with the values of the video that is seen. They follow it, and change four times in a second while it is played. All 26 items together take 9 ms then, of which 3 ms are work for the processor. An item that is scrolled away, or whose class is closed, does no work.
 - **Everything that items can show is read at once.** The disk needs nearly all of the time. In a recording of 74 minutes, all kinds together take 0.1 s more than the GPS alone, and 60 MB of memory. In one of 267 minutes, it is 0.4 s and 218 MB.
 - The library stands below the recordings. The line between them can be moved. SwiftUI's own split view cannot be told where its line shall be, so a new window would not look like the last one. The app therefore has a line of its own.
-- Items the data cannot fill are dimmed, with the reason in the help text. They can still be used.
+- Items the data cannot fill are dimmed, with the reason in the help text. They can still be used. A receiver that never found a satellite has written values too, but they are all missing, so they do not count. Nothing is dimmed while the telemetry is still being read.
 - Drag an item to the picture. While dragging, the nine positions, the grid or the guides light up according to the placement mode.
 - **Dragging is never the only way.** Double-click, Return or the add button places the item in the first free position.
 - A new item is selected at once, so that it can be adjusted.

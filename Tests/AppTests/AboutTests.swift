@@ -11,15 +11,6 @@ import Testing
 ///
 /// The tests run inside the finished app.
 @MainActor @Suite struct AboutTests {
-  /// `texts(in:)` collects everything that can be read in a view.
-  ///
-  /// - Parameter view: `NSView`. The view to look through.
-  /// - Returns: `[String]`. One text for each label, also in the views inside.
-  private func texts(in view: NSView) -> [String] {
-    let own = (view as? NSTextField).map { [$0.stringValue] } ?? []
-    return own + view.subviews.flatMap(texts)
-  }
-
   /// `theAboutWindowNamesTheStage()` fails if the menu does not open a window that tells which
   /// version this is and that it is not finished.
   @Test func theAboutWindowNamesTheStage() throws {
@@ -31,7 +22,7 @@ import Testing
     let version = try #require(
       Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
     #expect(
-      texts(in: try #require(window.contentView)).contains { text in
+      try #require(window.contentView).texts.contains { text in
         text.contains(version) && text.contains("Pre-release")
       })
   }

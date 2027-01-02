@@ -9,7 +9,9 @@ import SwiftUI
 ///
 /// ## Purpose
 ///
-/// Shows how the item looks, and tells what it shows and in which style.
+/// Shows how the item looks, and tells what it shows and in which style. An item without values is
+/// pale, so nobody has to guess whether a 0 was measured. It can still be used, because another
+/// recording may have values for it.
 struct ItemRow: View {
   /// `template` is the item.
   ///
@@ -31,6 +33,14 @@ struct ItemRow: View {
     self.workspace = workspace
   }
 
+  /// `isMissing` tells if the recording has no values for the item.
+  ///
+  /// `Bool`. `false` as long as nobody knows, because the telemetry is still being read.
+  var isMissing: Bool {
+    guard let telemetry = workspace.shownTelemetry, telemetry.isFinished else { return false }
+    return !template.measure.isMeasured(in: telemetry.measured)
+  }
+
   /// `body` is the picture with the name beside it.
   ///
   /// `some View`. All names begin at the same place.
@@ -43,6 +53,8 @@ struct ItemRow: View {
       }
     }
     .padding(.vertical, 2)
+    .opacity(isMissing ? 0.4 : 1)
+    .help(isMissing ? Text(.itemNotMeasured) : Text(verbatim: ""))
     .accessibilityElement(children: .combine)
   }
 }

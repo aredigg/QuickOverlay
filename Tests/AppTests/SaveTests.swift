@@ -85,7 +85,8 @@ import Testing
     try await projects.wait(in: window) { project.workspace.preview.visible?.screen.number == 4 }
     window.performClose(nil)
     while projects.all.contains(project) {
-      try #require(window.attachedSheet == nil)
+      let question = window.attachedSheet?.contentView?.texts
+      try #require(question == nil, "\(project.hasUnautosavedChanges)")
       try await Task.sleep(for: .milliseconds(10))
     }
     #expect(try projects.saved(at: place).clips.allSatisfy { $0.place == nil })

@@ -445,6 +445,18 @@
         }
       }
     },
+    "itemNotMeasured" : {
+      "comment" : "Explains why an item in the library is pale. It can still be put on the video",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This recording has no values for this item. It will show 0."
+          }
+        }
+      }
+    },
     "itemsFollow" : {
       "comment" : "Stands in a part of the library that is still empty, because its items are not made yet",
       "extractionState" : "manual",
