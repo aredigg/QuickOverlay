@@ -123,7 +123,7 @@ import Telemetry
   /// `isOpening` tells if the user has to wait.
   ///
   /// `Bool`. `true` until the recording is seen, or until something has gone wrong.
-  private(set) var isOpening = false
+  private(set) var isOpening = false { didSet { shareDisk() } }
 
   /// `wish` tells what happens as soon as the recording is seen.
   ///
@@ -180,11 +180,9 @@ import Telemetry
   /// - Parameter media: `ProjectMedia`. Holds the open files of the project.
   init(of media: ProjectMedia) {
     self.media = media
-    let needs = Observations { [weak self] in
-      self?.isOpening == true || self?.visible?.player.needsDisk == true
-    }
-    attention = Task { [courtesy] in
-      for await isNeeded in needs { courtesy.giveWay(isNeeded) }
+    let needs = Observations { [weak self] in self?.needsDisk }
+    attention = Task { [weak self] in
+      for await _ in needs { self?.shareDisk() }
     }
   }
 
@@ -192,6 +190,16 @@ import Telemetry
   deinit {
     attention?.cancel()
   }
+
+  /// `needsDisk` tells if the user waits for pictures, or will soon.
+  ///
+  /// `Bool`. `true` while a recording is opened or played.
+  private var needsDisk: Bool { isOpening || visible?.player.needsDisk == true }
+
+  /// `shareDisk()` tells those who read telemetry how much of the disk they may use.
+  ///
+  /// When a recording is opened, this happens at once, before anything of it is read.
+  private func shareDisk() { courtesy.giveWay(needsDisk) }
 
   /// `problem` tells why nothing can be seen.
   ///

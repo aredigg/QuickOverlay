@@ -50,6 +50,11 @@ import Telemetry
   /// `Duration`. Rarely enough that it costs nothing.
   private static let rhythm = Duration.milliseconds(250)
 
+  /// `supplyLength` is how much is read in advance while a recording stands still.
+  ///
+  /// `Duration`. With a single second, some starts from a hard disk were as slow as before.
+  private static let supplyLength = Duration.seconds(3)
+
   /// `pictures` hands out the pictures that shall be seen.
   ///
   /// `PlayerPictures`. Any thread can use it.
@@ -154,6 +159,11 @@ import Telemetry
   /// `DiskInquiry?`. `nil` as long as all is well.
   private var inquiry: DiskInquiry?
 
+  /// `supply` reads in advance what is needed first when the recording is played.
+  ///
+  /// `DiskInquiry?`. `nil` as soon as this is done, or if the player goes somewhere else.
+  private var supply: DiskInquiry?
+
   /// `isOver` tells that the clock of the player has come to the end of the recording.
   ///
   /// `Bool`. If the last picture is missing, the recording only ends when it is known that this is
@@ -179,8 +189,8 @@ import Telemetry
 
   /// `needsDisk` tells if the next pictures must come from the disk soon.
   ///
-  /// `Bool`. `false` if the recording stands still, and its picture is there.
-  public var needsDisk: Bool { speed != 0 || isJumping || isWaiting }
+  /// `Bool`. `false` if the recording stands still, and nothing is missing to play it.
+  public var needsDisk: Bool { speed != 0 || isJumping || isWaiting || supply != nil }
 
   /// `clock` is where the player is.
   ///
@@ -332,7 +342,7 @@ import Telemetry
   private func jump(to number: Int) {
     pictures.expect(number)
     (target, endSpeed, repetitions) = (number, nil, 0)
-    (inquiry, isOver, isWaiting, problem) = (nil, false, false, nil)
+    (inquiry, supply, isOver, isWaiting, problem) = (nil, nil, false, false, nil)
     jump()
     watch()
   }
@@ -407,6 +417,21 @@ import Telemetry
     Task { [weak self, pace] in
       repeat { try? await pace.sleep(for: Self.rhythm) } while self?.look() == true
       self?.isWatching = false
+      self?.prepare()
+    }
+  }
+
+  /// `prepare()` reads what is needed first when the recording is played.
+  ///
+  /// The player of macOS only begins with that when it is played, and a slow disk then needs a
+  /// second or more. macOS keeps for a while what was read once, no matter by whom. So this does
+  /// not have to keep anything itself. If something cannot be read, this is only a problem if the
+  /// recording is really played.
+  private func prepare() {
+    guard direction == nil else { return }
+    let start = times.starts[target]
+    supply = DiskInquiry(for: start..<start.advanced(by: Self.supplyLength), of: recording) {
+      [weak self] _ in self?.supply = nil
     }
   }
 

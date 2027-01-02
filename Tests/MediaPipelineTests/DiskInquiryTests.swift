@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import MediaPipeline
+import MovieContainer
 import OverlayFoundation
 import TestSupport
 import Testing
@@ -99,6 +100,41 @@ import Testing
       #expect(player.problem == .incomplete && player.speed == 0)
       try await clock.ringUntilNobodySleeps()
     }
+  }
+
+  /// `aFilmAtRestIsReadInAdvance()` fails if a film in a slow disk only begins to move after a
+  /// second, because nothing was read before the user has pressed the key.
+  ///
+  /// It also fails if the disk has more work than needed: while the user still goes from picture to
+  /// picture, if everything is read, or if it goes on although the film is somewhere else.
+  @Test func aFilmAtRestIsReadInAdvance() async throws {
+    let disk = try await FilmDisk(isSlow: true)
+    let clock = AlarmClock()
+    let (viewer, file) = try await disk.openSleepy(pace: clock)
+    let (player, times) = (viewer.player, viewer.times)
+    try await clock.ringUntilNobodySleeps()
+    while player.needsDisk { try await Task.sleep(for: .milliseconds(1)) }
+    file.fallAsleep()
+    for number in [60, 20] {
+      try await viewer.stand(at: number)
+      try await clock.waitForPause()
+      _ = try await viewer.watch(for: 0.1)
+      #expect(file.waitingCount == 0)
+      try await clock.ring { file.waitingCount == 1 }
+      #expect(player.needsDisk && !player.isWaiting && player.speed == 0)
+      if number == 60 {
+        player.go(to: 30)
+        file.answerOne()
+      }
+    }
+    var count = 0
+    while player.needsDisk {
+      if file.waitingCount > 0 { count += 1 }
+      file.answerOne()
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    let end = times.starts[20].advanced(by: .seconds(3))
+    #expect(count == times.starts[20...].count { $0 < end } && count < times.starts.count - 20)
   }
 
   /// `theFirstPictureIsFollowedToo()` fails if nobody can see that the app waits for a disk when a

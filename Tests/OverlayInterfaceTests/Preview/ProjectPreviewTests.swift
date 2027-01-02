@@ -105,8 +105,8 @@ import Testing
   ///
   /// - Parameters:
   ///   - isMeasured: `Bool`. If `true`, the camera knew how fast it was.
-  ///   - seconds: `Int`. How long it is. There is one piece of telemetry for each second, and ten
-  ///     pictures.
+  ///   - seconds: `Int`. How long it is. There is one piece of telemetry for each second, and one
+  ///     picture.
   /// - Returns: `TemporaryFolder`. It has the file "ride.mov".
   /// - Throws: `any Error`. If this Mac cannot write the film.
   private func ride(isMeasured: Bool, seconds: Int = 1) async throws -> TemporaryFolder {
@@ -114,9 +114,9 @@ import Testing
     let file = folder.place.appending(path: "ride.mov")
     let picture = try TestFootage().picture(width: 180, height: 320) { _, _ in 1 }
     var pictures = TestFilm()
-    let length = Int64(TestFilm.timescale) / 10
-    pictures.starts = (0..<Int64(seconds * 10)).map { $0 * length }
-    pictures.shown = 0..<Int64(seconds * 10) * length
+    let length = Int64(TestFilm.timescale)
+    pictures.starts = (0..<Int64(seconds)).map { $0 * length }
+    pictures.shown = 0..<Int64(seconds) * length
     try await pictures.write(pictures.starts.map { _ in picture }, to: file)
     var film = TestVideo(continuing: [UInt8](try Data(contentsOf: file)))
     var recording = TestRecording()
@@ -176,6 +176,9 @@ import Testing
   /// `aPlayedVideoComesFirst()` fails if telemetry keeps the disk busy while a video is opened or
   /// played, or if it takes its time although the video stands still.
   ///
+  /// The next pictures are read in advance from the same disk. So now and then, one more piece is
+  /// asked for. Only what stays the same for a while counts.
+  ///
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
   @Test(.enabled(if: TestWindow.isAwake)) func aPlayedVideoComesFirst() async throws {
     let folder = try await ride(isMeasured: true, seconds: 40)
@@ -189,17 +192,17 @@ import Testing
     defer { window.close() }
     file.fallAsleep()
     await workspace.preview.show(workspace.project.snapshot.clips[0])
-    #expect(file.waitingCount == 1)
+    #expect((1...2).contains(file.waitingCount))
     let player = try #require(workspace.preview.visible?.player)
     for isPlayed in [false, true, false] {
       if isPlayed { player.play(at: 0.25) } else { player.stop() }
-      let count = isPlayed ? 1 : 8
-      while file.waitingCount != count {
-        if isPlayed || file.waitingCount == 1 { file.answerOne() }
+      var calm = 0
+      while calm < 25 {
+        let isRight = isPlayed ? file.waitingCount == 1 : file.waitingCount >= 8
+        calm = isRight ? calm + 1 : 0
+        if !isRight { file.answerOne() }
         try await Task.sleep(for: .milliseconds(2))
       }
-      try await Task.sleep(for: .milliseconds(50))
-      #expect(file.waitingCount == count)
     }
     file.wakeUp()
   }

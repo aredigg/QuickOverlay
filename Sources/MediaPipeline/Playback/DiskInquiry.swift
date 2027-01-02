@@ -13,6 +13,9 @@ import Telemetry
 /// out, or the Mac is busy. But the disk can also be gone, or still asleep. Only the disk itself
 /// can tell, so the app reads the pictures that are missing.
 ///
+/// This also helps if nothing is wrong. macOS keeps for a while what was read, so its player gets
+/// it at once if it is needed soon.
+///
 /// The answer is forgotten together with this. So whoever does not want to know it any more only
 /// has to let go of this.
 @MainActor final class DiskInquiry {

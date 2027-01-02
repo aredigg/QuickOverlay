@@ -990,7 +990,7 @@ On 1 January 2027, the app's own classes for reading and playing were tried with
 | The highest speed | In 20 of 69 recordings, it is a mistake of the GPS: up to 1,802 km/h, while 99 of 100 readings are below 40 km/h |
 | Recordings without any speed | Two. One lasts for 3 s, and in the other one the camera never found its satellites. They have no dial |
 
-So four things are still done before the interface is discussed: 4.30 to 4.33 in [Todo.md](Todo.md).
+So four things are done before the interface is discussed: 4.30 to 4.33 in [Todo.md](Todo.md).
 
 ### 14.8 Reading telemetry while a video is played
 
@@ -1000,7 +1000,7 @@ The rest is read while the video can be seen already. But a hard disk serves who
 
 | What the player does | Pieces that are read at the same time |
 |---|---|
-| It opens a recording, plays, jumps, or waits for the disk | 1 |
+| It opens a recording, plays, jumps, waits for the disk, or reads in advance (14.9) | 1 |
 | It stands still | 8 |
 
 This changes at once, also in the middle of a recording. It counts for the recording that is seen, and for one that is opened in advance.
@@ -1013,6 +1013,23 @@ This changes at once, also in the middle of a recording. It counts for the recor
 | A lower priority only for the requests to the disk | No benefit was seen, but another program used the disk during this trial |
 
 With one request at a time, the video ran without a pause in one of two tries, and had one of 0.3 s in the other. During both, another program copied large files on the same disk. This has to be measured again on a disk that is not busy.
+
+### 14.9 Ready to play
+
+Apple's player only reads the next pictures when it is played. From a hard disk, the user would have to wait for a second or more after each press of the space bar. So when a video has come to rest, the app reads its next three seconds, and forgets them again. macOS keeps for a while what was read once, so the player gets it at once.
+
+Tried with two long recordings on an external hard disk, from which another program copied large files at the same time. There were eight starts at different places for each way:
+
+| How | A recording of medium length | The largest recording |
+|---|---|---|
+| Nothing is prepared | 0.19 to 1.7 s, once more than 4 s | 0.31 to 3.0 s |
+| Apple's player prepares itself (`preroll`) | 0.04 to 0.12 s | 0.05 to 0.87 s |
+| One second is read in advance | 0.09 to 1.5 s | Not tried |
+| Three seconds are read in advance | 0.08 to 0.11 s | 0.08 to 0.13 s |
+
+- The way of Apple is a little faster if all goes well. But it holds decoded pictures in memory, which the app would have to throw away before each jump. If it happens during a jump, in rare cases no picture ever comes again. And it was slower in its worst cases. It is still used for the next recording in the list, which begins right after its preparation.
+- The app only reads when nothing was missing at the last look, which is up to a quarter of a second after a jump. So a disk has nothing more to do while the user drags the slider.
+- When the user goes somewhere else, it stops. If something cannot be read, nobody hears of it before the video is really played.
 
 ---
 
@@ -1298,7 +1315,7 @@ These are measured in the phase where the function is built. Until then, only th
 | Reading all its telemetry | 1 to 5 ms | 2.9 s for each 1,000 s of video: typically 16 s, at most 73 s |
 | After that, until the first picture is there | 33 to 43 ms, once 199 ms | Typically 0.09 s, at most 0.8 s |
 | Jumping to any picture | 1 to 16 ms | Typically 0.35 s, 95 of 100 within 0.8 s, at most 1.4 s |
-| From "play" until the picture moves | 56 to 84 ms | Typically 1.1 s, at most 2.5 s |
+| From "play" until the picture moves | 56 to 84 ms | Typically 1.1 s, at most 2.5 s. With 4.31: typically 0.1 s, at most 0.13 s |
 
 | Memory of the app | |
 |---|---|
@@ -1309,7 +1326,7 @@ These are measured in the phase where the function is built. Until then, only th
 So all goals are reached, but a slow disk shows two weak points:
 
 - **The telemetry is scattered over the whole file,** one small piece for each second. The disk has to go to each of them, which takes about 3 ms, although eight are asked for at once. So the user does not wait for this any more ([14.8](#148-reading-telemetry-while-a-video-is-played)).
-- **The player only begins to read the next pictures when it is played.** Neither our own checks nor its settings make a difference. If it is asked to prepare while the video stands still, the picture moves after 0.05 s instead of 0.85 s (4.31 in [Todo.md](Todo.md)).
+- **The player only begins to read the next pictures when it is played.** Neither our own checks nor its settings make a difference. So the app reads the next three seconds in advance while a video stands still, and the picture moves after 0.1 s instead of 0.85 s ([14.9](#149-ready-to-play)).
 
 The places on the screen keep 16 bits for each colour. With 10 bits, they would need 100 MB less at 3840×2160, but they could not show HDR, and every drawing program would be needed twice.
 
