@@ -36,6 +36,11 @@ public import Telemetry
   /// `Playback`. What the keys and buttons do.
   public let playback: Playback
 
+  /// `painter` draws the pictures in the library.
+  ///
+  /// `ItemPainter`. One for all of them.
+  let painter = ItemPainter()
+
   /// `isChoosingVideos` tells whether the panel with files is open.
   ///
   /// `Bool`. The panel itself sets it back when it is closed.

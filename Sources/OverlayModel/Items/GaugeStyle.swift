@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+public import Foundation
+
 /// `GaugeStyle` tells how a measurement is shown.
 ///
 /// ## Purpose
@@ -16,6 +18,17 @@ public enum GaugeStyle: String, Codable, Sendable, CaseIterable {
 
   /// `bar` is a line that gets longer.
   case bar
+
+  /// `name` is what the style is called.
+  ///
+  /// `LocalizedStringResource`. In the language of the app.
+  public var name: LocalizedStringResource {
+    switch self {
+    case .digits: .styleDigits
+    case .dial: .styleDial
+    case .bar: .styleBar
+    }
+  }
 
   /// `gauge` is the type that draws it.
   ///

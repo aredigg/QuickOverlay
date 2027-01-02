@@ -62,6 +62,7 @@ struct ClipList: View {
       }
       .onMove { workspace.moveClips(at: RangeSet($0.rangeView), to: $1) }
     }
+    .listStyle(.sidebar)
   }
 
   /// `removal` takes the selected recordings out of the project.

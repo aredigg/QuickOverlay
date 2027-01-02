@@ -85,8 +85,9 @@ import Testing
     #expect(abs(scale.lowest - lowest) < 1e-9 && abs(scale.highest - highest) < 1e-9)
   }
 
-  /// `withoutValuesThereIsAScale(measure:)` fails if an item cannot be put on a video that has no such
-  /// measurement, or if its numbers begin at the absolute zero of temperature.
+  /// `withoutValuesThereIsAScale(measure:)` fails if an item cannot be put on a video that has no
+  /// such measurement, if its numbers begin at the absolute zero of temperature, or if the needle
+  /// does not rest in the middle where two sides are possible.
   ///
   /// - Parameter measure: `ItemMeasure`. What is shown.
   @Test(arguments: ItemMeasure.allCases) func withoutValuesThereIsAScale(measure: ItemMeasure) {
@@ -94,5 +95,7 @@ import Testing
     #expect(subject.scale.lowest < subject.scale.highest && !subject.scale.marks.isEmpty)
     #expect(subject.label == String(localized: measure.name))
     #expect(subject.scale.lowest <= 0 && subject.scale.lowest >= -5 && subject.scale.highest <= 100)
+    let hasTwoSides = [.forwardAcceleration, .sideAcceleration].contains(measure)
+    #expect(hasTwoSides == (subject.scale.lowest == -subject.scale.highest))
   }
 }

@@ -60,6 +60,21 @@ import Testing
     application.postEvent(try event(.leftMouseDragged, at: try slider(at: end)), atStart: false)
   }
 
+  /// `drag(from:to:)` takes hold of something, moves it and lets it go.
+  ///
+  /// - Parameters:
+  ///   - start: `CGPoint`. Where the mouse is pressed, from the bottom left corner of the window.
+  ///   - end: `CGPoint`. Where it is released.
+  /// - Throws: `ExpectationFailedError` if macOS cannot make the events.
+  func drag(from start: CGPoint, to end: CGPoint) throws {
+    let way: [(NSEvent.EventType, CGPoint)] = [
+      (.leftMouseDown, start), (.leftMouseDragged, end), (.leftMouseUp, end),
+    ]
+    for (kind, place) in way {
+      NSApplication.shared.postEvent(try event(kind, at: place), atStart: false)
+    }
+  }
+
   /// `release(at:)` lets go of the slider below the video.
   ///
   /// - Parameter place: `Double`. Where it is held. 0 is at the button before the slider, and 1 at
@@ -165,8 +180,10 @@ extension NSWindow {
   ///
   /// `[NSButton]`. From left to right. The last one opens the menu with speeds.
   var playbackButtons: [NSButton] {
-    (contentView.map(buttons) ?? [])
+    let side = list.map { $0.convert($0.bounds, to: nil).maxX } ?? 0
+    return (contentView.map(buttons) ?? [])
       .filter { $0.convert($0.bounds, to: nil).maxY < 34 }
+      .filter { $0.convert($0.bounds, to: nil).minX > side }
       .sorted { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
   }
 

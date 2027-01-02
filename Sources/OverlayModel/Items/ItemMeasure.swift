@@ -212,7 +212,7 @@ public enum ItemMeasure: String, Codable, Sendable, CaseIterable {
     return switch self {
     case .brightness: GaugeScale(covering: 0...100, atLeast: 100)
     case .forwardAcceleration, .sideAcceleration:
-      GaugeScale(covering: -max(-lowest, highest, 0)...max(-lowest, highest, 0), atLeast: 2)
+      GaugeScale(covering: -max(-lowest, highest, 1)...max(-lowest, highest, 1), atLeast: 2)
     case .height, .colorTemperature, .soundLevel, .cameraTemperature:
       GaugeScale(covering: lowest...highest, atLeast: 10)
     default: GaugeScale(covering: min(lowest, 0)...max(highest, 0), atLeast: 2)

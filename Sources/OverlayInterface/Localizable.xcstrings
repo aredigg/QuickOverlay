@@ -385,6 +385,18 @@
         }
       }
     },
+    "heightOfRecordings" : {
+      "comment" : "VoiceOver says this for the line between the recordings and the library, which can be moved up and down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height of the recordings"
+          }
+        }
+      }
+    },
     "hideMap" : {
       "comment" : "Button. Removes the map, and loads nothing more from Apple.",
       "extractionState" : "manual",
@@ -433,6 +445,18 @@
         }
       }
     },
+    "itemsFollow" : {
+      "comment" : "Stands in a part of the library that is still empty, because its items are not made yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follows in a later version."
+          }
+        }
+      }
+    },
     "itemsNotUsed" : {
       "comment" : "Title of a list with files and folders that the user has chosen, but that do not help.",
       "extractionState" : "manual",
@@ -477,6 +501,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length"
+          }
+        }
+      }
+    },
+    "library" : {
+      "comment" : "The title of the list with everything that can be put on a video",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Library"
           }
         }
       }

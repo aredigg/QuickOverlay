@@ -24,6 +24,11 @@ import TelemetryAnalysis
   ///
   /// Holds together everything that appears at the same moment.
   private struct Findings {
+    /// `measured` is everything that items can show.
+    ///
+    /// `[MeasurementKind: MeasurementValues]`. Empty if the camera has measured nothing.
+    let measured: [MeasurementKind: MeasurementValues]
+
     /// `overlay` is what is shown on the video.
     ///
     /// `GaugeOverlay?`. `nil` only if the recording has no pictures.
@@ -40,6 +45,12 @@ import TelemetryAnalysis
     let route: RouteSummary?
   }
 
+  /// `kinds` is what is read.
+  ///
+  /// `Set<MeasurementKind>`. Everything at the same time, because the disk needs far longer than
+  /// the Mac. Reading more kinds therefore hardly takes more time.
+  private static let kinds = RouteSummary.kinds.union(ItemMeasure.allCases.flatMap(\.sources))
+
   /// `recording` is what is read.
   ///
   /// `JoinedVideo`. Keeps its telemetry once it was read.
@@ -54,6 +65,11 @@ import TelemetryAnalysis
   ///
   /// `Bool`. Also `true` if it did not work.
   private(set) var isFinished = false
+
+  /// `measured` is everything that items can show.
+  ///
+  /// `[MeasurementKind: MeasurementValues]`. Empty until it is read, and if this did not work.
+  private(set) var measured: [MeasurementKind: MeasurementValues] = [:]
 
   /// `sensors` is what the camera has measured, and how often.
   ///
@@ -97,13 +113,13 @@ import TelemetryAnalysis
     work = Task { [weak self, progress] in
       let result = await Result { () async throws(FileError) in
         let values = try await recording.measurements(
-          of: RouteSummary.kinds,
+          of: Self.kinds,
           progress: progress.subprogress(assigningCount: 1),
           courtesy: courtesy
         ).values
         let sensors = try await recording.sensors(courtesy: courtesy)
         let (overlay, route) = await Self.prepared(with: values, of: recording, on: size)
-        return Findings(overlay: overlay, sensors: sensors, route: route)
+        return Findings(measured: values, overlay: overlay, sensors: sensors, route: route)
       }
       self?.finish(result)
     }
@@ -157,7 +173,8 @@ import TelemetryAnalysis
   private func finish(_ result: Result<Findings, FileError>) {
     switch result {
     case .success(let found):
-      (overlay, sensors, route) = (found.overlay, found.sensors, found.route)
+      (overlay, measured) = (found.overlay, found.measured)
+      (sensors, route) = (found.sensors, found.route)
       screen?.show(overlay)
     case .failure(let error): problem = error
     }

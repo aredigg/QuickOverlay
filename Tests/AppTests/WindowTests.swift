@@ -125,6 +125,34 @@ import Testing
     }
   }
 
+  /// `theLineBetweenTheListsStays()` fails if the list of recordings cannot be made higher, if it
+  /// can hide the library, or if a new window does not show it as high as the last one.
+  @Test func theLineBetweenTheListsStays() async throws {
+    let choices = StoredChoices()
+    defer { choices.restore() }
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try #require(project.windowForSheet)
+    func frame(in project: ProjectDocument) -> CGRect? {
+      let list = project.windowForSheet?.list?.enclosingScrollView
+      return list.map { $0.convert($0.bounds, to: nil) }
+    }
+    #expect(try await becomesTrue { frame(in: project) != nil })
+    for (way, isPossible) in [(70.0, true), (-50, true), (5000, false)] {
+      let old = try #require(frame(in: project))
+      let place = CGPoint(x: old.midX, y: old.minY)
+      try TestClick(in: window).drag(from: place, to: CGPoint(x: old.midX, y: old.minY - way))
+      if isPossible {
+        #expect(try await becomesTrue { frame(in: project)?.height == old.height + way })
+      } else {
+        #expect(try await becomesTrue { frame(in: project)?.height != old.height })
+        #expect(try #require(frame(in: project)).minY > 90)
+      }
+      let wanted = try #require(frame(in: project)).height
+      let other = try await projects.make(with: ["\(way).mp4"])
+      #expect(try await becomesTrue { frame(in: other)?.height == wanted })
+    }
+  }
+
   /// `widths(in:)` measures the list and the panel.
   ///
   /// - Parameter project: `ProjectDocument`. The project.

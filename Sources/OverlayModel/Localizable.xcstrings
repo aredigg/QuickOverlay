@@ -781,6 +781,42 @@
         }
       }
     },
+    "styleBar" : {
+      "comment" : "A style of an item: a line that gets longer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bar"
+          }
+        }
+      }
+    },
+    "styleDial" : {
+      "comment" : "A style of an item: a round scale with a needle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial"
+          }
+        }
+      }
+    },
+    "styleDigits" : {
+      "comment" : "A style of an item: a large number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digits"
+          }
+        }
+      }
+    },
     "unsavableProjectAdvice" : {
       "comment" : "What to do about “The project cannot be saved.”",
       "extractionState" : "manual",

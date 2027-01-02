@@ -161,7 +161,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.4** Add the small map in the GPS summary, following D2, only after permission.
 - ☑ ☑ ☑ **5.5** Build the current values field, which follows the shown frame.
 - ☑ ☑ ☑ **5.6** Build `ItemCatalog` with all 17 classes.
-- ☐ ☐ ☐ **5.7** Build the library with one field for each class and one subfield for each item.
+- ☑ ☑ ☑ **5.7** Build the library with one field for each class and one subfield for each item.
 - ☐ ☐ ☐ **5.8** Show which items the loaded data can fill. (H4)
 - ☐ ☐ ☐ **5.9** Drag items from the library to the picture. (P1)
 - ☐ ☐ ☐ **5.10** Add items by double-click, Return or button. (P2)

@@ -75,7 +75,7 @@ public struct ProjectView: View {
         .animation(.default.delay(isOpening ? 0.5 : 0), value: isOpening)
     } else {
       NavigationSplitView {
-        ClipList(workspace).modifier(RememberedWidth(.list))
+        SideColumn(workspace).modifier(RememberedWidth(.list))
       } detail: {
         VStack(spacing: 0) {
           PreviewArea(workspace)

@@ -1153,7 +1153,7 @@ GPX, TCX, KML, KMZ, GeoJSON and CSV, with a choice of source, part, rate and con
 - **The app remembers it.** A new window looks like the one that the user changed last. macOS only restores windows that were open when the app was quit, so the app keeps the widths itself.
 - The information appears and disappears at once, without sliding. In trials, SwiftUI still reported the old state while the panel slid. So a second press within about a quarter of a second was lost.
 
-**Built so far** are the video, the bar for playing it, the list of recordings, and the panel for the information.
+**Built so far** are the video, the bar for playing it, the list of recordings, the library, and the panel for the information.
 
 ### 16.2 Fields
 
@@ -1173,7 +1173,10 @@ Each field can be closed on its own.
 
 ### 16.3 Library and dragging
 
-- Each class is a field that opens and closes. Each item is a subfield with a small live picture.
+- Each class is a field that opens and closes, and the app remembers which are open. Each item is a row with a small live picture. Classes without items say that they follow in a later version.
+- **The small pictures are real.** The same program draws them as on the video, with the values of the video that is seen. They follow it, and change four times in a second while it is played. All 26 items together take 9 ms then, of which 3 ms are work for the processor. An item that is scrolled away, or whose class is closed, does no work.
+- **Everything that items can show is read at once.** The disk needs nearly all of the time. In a recording of 74 minutes, all kinds together take 0.1 s more than the GPS alone, and 60 MB of memory. In one of 267 minutes, it is 0.4 s and 218 MB.
+- The library stands below the recordings. The line between them can be moved. SwiftUI's own split view cannot be told where its line shall be, so a new window would not look like the last one. The app therefore has a line of its own.
 - Items the data cannot fill are dimmed, with the reason in the help text. They can still be used.
 - Drag an item to the picture. While dragging, the nine positions, the grid or the guides light up according to the placement mode.
 - **Dragging is never the only way.** Double-click, Return or the add button places the item in the first free position.

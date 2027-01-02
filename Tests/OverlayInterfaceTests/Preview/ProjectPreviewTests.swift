@@ -46,7 +46,7 @@ import Testing
   ///   - names: `[String]`. The names of the films, in this order.
   ///   - folder: `URL`. Where they are.
   /// - Returns: `ProjectWorkspace`. All files are open.
-  private func workspace(with names: [String], from folder: URL) async -> ProjectWorkspace {
+  func workspace(with names: [String], from folder: URL) async -> ProjectWorkspace {
     let workspace = ProjectWorkspace(OverlayProject())
     for name in names {
       workspace.add([folder.appending(path: name + ".mov")])
@@ -110,7 +110,7 @@ import Testing
   ///     picture.
   /// - Returns: `TemporaryFolder`. It has the file "ride.mov".
   /// - Throws: `any Error`. If this Mac cannot write the film.
-  private func ride(isMeasured: Bool, seconds: Int = 1) async throws -> TemporaryFolder {
+  func ride(isMeasured: Bool, seconds: Int = 1) async throws -> TemporaryFolder {
     let folder = try TemporaryFolder()
     let file = folder.place.appending(path: "ride.mov")
     let picture = try TestFootage().picture(width: 180, height: 320) { _, _ in 1 }

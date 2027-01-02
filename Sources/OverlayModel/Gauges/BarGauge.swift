@@ -36,9 +36,9 @@ public struct BarGauge: Gauge {
 
   /// `start` is where the bar begins.
   ///
-  /// `Double`. From 0 at the left to 1 at the right. This is the place of ``GaugeSubject/rest``.
-  /// It is outside of the scale if that value is not between its ends, so that the round end of the bar is
-  /// filled.
+  /// `Double`. From 0 at the left to 1 at the right. This is the place of ``GaugeSubject/origin``.
+  /// It is outside of the scale if that value is not between its ends, so that the round end of the
+  /// bar is filled.
   private let start: Double
 
   /// `init(of:look:size:typesetter:)` creates a bar.
@@ -67,7 +67,7 @@ public struct BarGauge: Gauge {
     self.look = look
     self.size = [2 * edge, 0.12 * height]
     middle = [0, 0.11 * height]
-    let zero = subject.reading(of: subject.rest).position ?? 0
+    let zero = subject.scale.position(of: subject.origin) ?? 0
     start = zero <= 0 ? -1 : zero >= 1 ? 2 : zero
     let foot = -0.075 * height
     let (unit, number) = row.parts(
