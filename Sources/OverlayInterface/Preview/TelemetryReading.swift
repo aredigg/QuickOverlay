@@ -57,11 +57,15 @@ import Telemetry
     work = Task { [weak self, progress] in
       let measured = await Result { () async throws(FileError) in
         try await recording.measurements(
-          of: [.groundSpeed, .spaceSpeed], progress: progress.subprogress(assigningCount: 1),
+          of: [.groundSpeed, .spaceSpeed, .dilution],
+          progress: progress.subprogress(assigningCount: 1),
           courtesy: courtesy
         ).values
       }
-      self?.finish(measured, on: size)
+      let overlay = await Result { () async throws(FileError) in
+        await Self.overlay(with: try measured.get(), on: size)
+      }
+      self?.finish(overlay)
     }
   }
 
@@ -78,18 +82,27 @@ import Telemetry
     screen.show(overlay)
   }
 
-  /// `finish(_:on:)` prepares what is shown.
+  /// `overlay(with:on:)` prepares what is shown, on another thread than that of the interface.
+  ///
+  /// A recording of some hours has hundreds of thousands of readings.
   ///
   /// - Parameters:
-  ///   - measured: `Result<[MeasurementKind: MeasurementValues], FileError>`. What was measured, or
-  ///     why it cannot be read.
+  ///   - values: `[MeasurementKind: MeasurementValues]`. What was measured.
   ///   - size: `PictureSize?`. How large the pictures are.
-  private func finish(
-    _ measured: Result<[MeasurementKind: MeasurementValues], FileError>, on size: PictureSize?
-  ) {
-    switch measured {
-    case .success(let values):
-      overlay = size.flatMap { GaugeOverlay(speedIn: values, space: $0.space, locale: .current) }
+  /// - Returns: `GaugeOverlay?`. `nil` if there is nothing to show.
+  @concurrent private static func overlay(
+    with values: [MeasurementKind: MeasurementValues], on size: PictureSize?
+  ) async -> GaugeOverlay? {
+    size.flatMap { GaugeOverlay(speedIn: values, space: $0.space, locale: .current) }
+  }
+
+  /// `finish(_:)` shows what was measured, or remembers why this is not possible.
+  ///
+  /// - Parameter result: `Result<GaugeOverlay?, FileError>`. What is shown, or what went wrong.
+  private func finish(_ result: Result<GaugeOverlay?, FileError>) {
+    switch result {
+    case .success(let overlay):
+      self.overlay = overlay
       screen?.show(overlay)
     case .failure(let error): problem = error
     }

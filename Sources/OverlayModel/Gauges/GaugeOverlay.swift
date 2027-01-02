@@ -67,25 +67,28 @@ public struct GaugeOverlay: Overlay {
   ///
   /// The result is `nil` if no speed was measured. The speed along the ground is shown if the
   /// camera knows it, because that is what the speedometer of a vehicle shows. The scale reaches to
-  /// the fastest moment of the whole recording, so it never changes while the video is played.
+  /// the fastest moment of the whole recording, so it never changes while the video is played. If a
+  /// moment was too fast to be true, the needle stays at the end of the scale.
   ///
   /// - Parameters:
-  ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording.
+  ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording. With
+  ///     ``MeasurementKind/dilution``, mistakes are found better.
   ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of 1/1080 of its
   ///     shorter side.
   ///   - locale: `Locale`. Decides between kilometers and miles, and how numbers are written.
   public init?(
     speedIn measured: [MeasurementKind: MeasurementValues], space: SIMD2<Double>, locale: Locale
   ) {
-    let speeds = [.groundSpeed, .spaceSpeed].lazy.compactMap { (kind: MeasurementKind) in
+    let numbers = { (kind: MeasurementKind) -> SampleSeries<Double>? in
       if case .numbers(let series)? = measured[kind] { series } else { nil }
     }
-    guard let values = speeds.first, let highest = values.values.max() else { return nil }
+    guard let values = numbers(.groundSpeed) ?? numbers(.spaceSpeed) else { return nil }
+    let peak = CrediblePeak(of: values, dilution: numbers(.dilution))
     let unit: MeasurementUnit =
       locale.measurementSystem == .metric ? .kilometersPerHour : .milesPerHour
     let subject = GaugeSubject(
       String(localized: .speed), unit: unit,
-      scale: GaugeScale(upTo: unit.value(fromStandard: highest)), locale: locale)
+      scale: GaugeScale(upTo: unit.value(fromStandard: peak.value)), locale: locale)
     let distance = Self.margin + Self.side / 2
     self.init(
       of: subject, values: values, style: DialGauge.self, size: [Self.side, Self.side],

@@ -102,6 +102,23 @@ import Testing
     #expect(number([.height: .numbers(space)]) == nil && number([:]) == nil)
   }
 
+  /// `aMistakeDoesNotSpoilTheScale()` fails if the needle can hardly be seen to move, because the
+  /// receiver has once claimed a speed that nobody has.
+  ///
+  /// The number still shows what was measured.
+  ///
+  /// - Throws: `any Error`. If the readings are refused.
+  @Test func aMistakeDoesNotSpoilTheScale() throws {
+    let (speed, dilution) = (try series([10, 500, 10]), try series([1, 20, 1]))
+    let dial = try #require(
+      GaugeOverlay(
+        speedIn: [.groundSpeed: .numbers(speed), .dilution: .numbers(dilution)],
+        space: [1920, 1080], locale: Locale(identifier: "nb_NO")))
+    let list = dial.list(at: VideoTime(nanoseconds: 1_000_000_000), with: Typesetter())
+    let numbers = text(in: list).compactMap { Int($0.filter(\.isNumber)) }
+    #expect(numbers.contains(1800) && numbers.filter { $0 != 1800 }.max() == 40)
+  }
+
   /// `theDialStaysInsideThePicture(width:height:)` fails if the dial touches the edge of a picture,
   /// or if it is somewhere else than at the bottom left.
   ///

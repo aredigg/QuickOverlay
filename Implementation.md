@@ -215,6 +215,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
 | `ItemCatalog` | Value | All item classes and items; fills the library |
+| `CrediblePeak` | Value | The highest speed that a receiver has probably really reached. Decides how far the scale of a dial reaches |
 | `Gauge` | Protocol | One style. It fills the space that it gets, and can show any measurement. |
 | `GaugeOverlay` | Value | A gauge on a video, with its place and everything that was measured |
 | `DigitGauge`, `DialGauge`, `BarGauge` | Values | The first three styles |
@@ -1012,7 +1013,14 @@ This changes at once, also in the middle of a recording. It counts for the recor
 | Two requests at the same time | The video paused in one of two tries |
 | A lower priority only for the requests to the disk | No benefit was seen, but another program used the disk during this trial |
 
-With one request at a time, the video ran without a pause in one of two tries, and had one of 0.3 s in the other. During both, another program copied large files on the same disk. This has to be measured again on a disk that is not busy.
+On a disk that nobody else used, a recording was played for 20 s in each try, while the telemetry of another one of 76 to 94 GB was read:
+
+| Pieces at the same time | The video | The telemetry |
+|---|---|---|
+| 1 | No pause in 4 of 4 tries | 74 to 134 s |
+| 8 | Pauses in 4 of 4 tries, up to 6.2 s | 20 to 25 s |
+
+There is a price. If a video is played right after a jump while telemetry is still being read, it takes 2.2 to 3.6 s until the picture moves, instead of about one. With eight pieces, it took 4.8 to 7.9 s.
 
 ### 14.9 Ready to play
 
@@ -1203,7 +1211,8 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
   - **The video does not wait for it.** From a slow disk, the telemetry of a long recording takes many seconds. The video can be played meanwhile. A small circle in the bar below it shows how much is read, and the dial appears when everything is there. If it cannot be read, a warning stands in the place of the circle, and tells the reason.
   - The speed along the ground is shown, as in a car. If the camera only knows the speed in all three directions, it is this one.
   - Miles per hour are used where the region of the Mac uses miles, and kilometres per hour everywhere else.
-  - The scale reaches to the fastest moment of the recording, rounded up, and never changes while the video is played. It does not end below 10. Otherwise, the needle would dance while the camera stands still, because no receiver is quite exact.
+  - The scale reaches to the fastest moment of the recording, rounded up, and never changes while the video is played. Mistakes of the receiver do not count. They were the highest speed in 20 of 69 real recordings. So the scale only reaches to speeds that were measured while the satellites were placed well (a dilution of 5 or less), and not further than 1.5 times the highest speed that was held for ten seconds without a gap. Instead of 1,802 km/h, one recording now ends at 70. The number still shows what was measured, until phase 9 filters the readings. If a very short sprint was much faster than everything else, the needle stays at the end of the scale for that time.
+  - The scale does not end below 10. Otherwise, the needle would dance while the camera stands still, because no receiver is quite exact.
   - The needle and the number follow every picture. A dash stands where nothing was measured, for example before the camera has found its satellites.
 - **The list can be hidden**, so that the video has the whole window. The command is in the View menu, with the keys ⌃⌘S that other apps use too.
 - If a window is put away, or lies behind another one as a tab, its recording stays open. When it is closed, the app lets go of the video at once, although macOS itself can hold on to the window for a while.

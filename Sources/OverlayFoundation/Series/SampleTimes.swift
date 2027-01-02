@@ -115,12 +115,23 @@ public struct SampleTimes: Sendable {
   func position(at moment: SourceTime) -> Position? {
     guard let index = index(at: moment) else { return nil }
     guard moment > moments[index] else { return Position(index: index, fraction: 0) }
-    guard index + 1 < moments.count else { return nil }
-    let start = moments[index].nanoseconds
-    let interval = Double(UInt64(bitPattern: moments[index + 1].nanoseconds &- start))
-    guard interval <= longestInterval else { return nil }
-    let passed = Double(UInt64(bitPattern: moment.nanoseconds &- start))
-    return Position(index: index, fraction: passed / interval)
+    guard index + 1 < moments.count, !isGap(after: index) else { return nil }
+    let passed = Double(UInt64(bitPattern: moment.nanoseconds &- moments[index].nanoseconds))
+    return Position(index: index, fraction: passed / interval(after: index))
+  }
+
+  /// `isGap(after:)` tells if nobody knows what happened between two readings.
+  ///
+  /// - Parameter index: `Int`. The place of the first one in `moments`. There must be a next one.
+  /// - Returns: `Bool`. `true` if they are much further apart than usual.
+  public func isGap(after index: Int) -> Bool { interval(after: index) > longestInterval }
+
+  /// `interval(after:)` calculates how far two readings are apart.
+  ///
+  /// - Parameter index: `Int`. The place of the first one in `moments`. There must be a next one.
+  /// - Returns: `Double`. In nanoseconds.
+  private func interval(after index: Int) -> Double {
+    Double(UInt64(bitPattern: moments[index + 1].nanoseconds &- moments[index].nanoseconds))
   }
 
   /// `Ruler` divides a recording into parts of equal length.

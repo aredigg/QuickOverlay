@@ -58,12 +58,23 @@ public struct TestStream {
   ///
   /// `TestStream`. It knows its place all the time, which is in the sea, one degree north
   /// of the equator.
-  public static var speed: TestStream {
+  public static var speed: TestStream { speed(claiming: 10, for: 0) }
+
+  /// `speed(claiming:for:)` is such a receiver that is wrong at the start.
+  ///
+  /// - Parameters:
+  ///   - mistake: `Int32`. The wrong speed, in meters per second.
+  ///   - seconds: `Double`. How long it is wrong. It can hardly see its satellites then, and also
+  ///     writes this down.
+  /// - Returns: `TestStream`. At the same place as `speed`.
+  public static func speed(claiming mistake: Int32, for seconds: Double) -> TestStream {
     TestStream(rate: 18) { times in
-      .gpmf("GPSF", "L", [UInt32(3)]) + .gpmf("GPSP", "S", [UInt16(150)])
+      let isWrong = times.first.map { $0 < seconds } == true
+      let speed = (isWrong ? mistake : 10) * 1000
+      return .gpmf("GPSF", "L", [UInt32(3)]) + .gpmf("GPSP", "S", [UInt16(isWrong ? 2000 : 150)])
         + .gpmf("SCAL", "l", [Int32(10_000_000), 10_000_000, 1000, 1000, 100])
         + .gpmf(
-          "GPS5", "l", axes: 5, times.flatMap { _ in [Int32(10_000_000), 0, 0, 10_000, 1000] })
+          "GPS5", "l", axes: 5, times.flatMap { _ in [Int32(10_000_000), 0, 0, speed, 1000] })
     }
   }
 

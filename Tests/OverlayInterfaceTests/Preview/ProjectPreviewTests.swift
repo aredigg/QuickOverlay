@@ -104,7 +104,8 @@ import Testing
   /// `ride(isMeasured:seconds:)` writes a short video of a GoPro.
   ///
   /// - Parameters:
-  ///   - isMeasured: `Bool`. If `true`, the camera knew how fast it was.
+  ///   - isMeasured: `Bool`. If `true`, the camera knew how fast it was, but not during the first
+  ///     second.
   ///   - seconds: `Int`. How long it is. There is one piece of telemetry for each second, and one
   ///     picture.
   /// - Returns: `TemporaryFolder`. It has the file "ride.mov".
@@ -120,19 +121,20 @@ import Testing
     try await pictures.write(pictures.starts.map { _ in picture }, to: file)
     var film = TestVideo(continuing: [UInt8](try Data(contentsOf: file)))
     var recording = TestRecording()
-    recording.sensors = isMeasured ? [.speed] : []
+    recording.sensors = isMeasured ? [.speed(claiming: 500, for: 1)] : []
     recording.addTelemetry(of: 0..<seconds, to: &film)
     try Data(film.bytes).write(to: file)
     return folder
   }
 
   /// `aSpeedDialIsOnTheVideo(isMeasured:)` fails if the speed is not on a video of a GoPro, if the
-  /// dial does not fit the shape of the video, or if a dial is on a video without speed.
+  /// dial does not fit the shape of the video or reaches to a speed that was a mistake, or if a
+  /// dial is on a video without speed.
   ///
   /// - Parameter isMeasured: `Bool`. If `true`, the camera knew how fast it was.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
   @Test(arguments: [true, false]) func aSpeedDialIsOnTheVideo(isMeasured: Bool) async throws {
-    let folder = try await ride(isMeasured: isMeasured)
+    let folder = try await ride(isMeasured: isMeasured, seconds: 3)
     let workspace = await workspace(with: ["ride"], from: folder.place)
     let (preview, clip) = (workspace.preview, workspace.project.snapshot.clips[0])
     let work = Task.immediate { await preview.show(clip) }
@@ -142,7 +144,7 @@ import Testing
     #expect(preview.next?.telemetry.problem == nil)
     work.cancel()
     let video = JoinedVideo(clip.files.compactMap(workspace.media.video))
-    let measured = try await video.measurements(of: [.groundSpeed]).values
+    let measured = try await video.measurements(of: [.groundSpeed, .dilution]).values
     let dial = GaugeOverlay(speedIn: measured, space: [1080, 1920], locale: .current)
     #expect(list == dial?.list(at: start, with: typesetter) && (list != nil) == isMeasured)
   }
