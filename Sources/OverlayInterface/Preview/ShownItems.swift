@@ -28,6 +28,11 @@ import Telemetry
     /// `[OverlayItem]`. From back to front.
     let items: [OverlayItem]
 
+    /// `layout` is where they are.
+    ///
+    /// `ItemLayout`. On the pictures of the recording.
+    let layout: ItemLayout
+
     /// `measured` is what can be shown.
     ///
     /// `[MeasurementKind: MeasurementValues]`. Empty before it is read.
@@ -58,18 +63,19 @@ import Telemetry
     of project: OverlayProject, with telemetry: TelemetryReading, on screen: PreviewScreen,
     space: SIMD2<Double>
   ) {
-    let first = ItemOverlay(project.items, in: [:], space: space, locale: .current)
+    let first = ItemOverlay(
+      project.items, in: [:], layout: project.layout(in: space), locale: .current)
     screen.show(first)
     let states = Observations {
       State(
-        items: project.items, measured: telemetry.measured,
+        items: project.items, layout: project.layout(in: space), measured: telemetry.measured,
         isFinished: telemetry.isFinished)
     }
     work = Task { [weak screen] in
       var (shown, wasFinished) = (first, false)
       for await state in states {
         let isSame = state.isFinished == wasFinished
-        shown = await Self.overlay(state, space: space, reusing: isSame ? shown : nil)
+        shown = await Self.overlay(state, reusing: isSame ? shown : nil)
         wasFinished = state.isFinished
         guard !Task.isCancelled else { return }
         screen?.show(shown)
@@ -80,17 +86,16 @@ import Telemetry
   /// `deinit` stops following the project.
   deinit { work.cancel() }
 
-  /// `overlay(_:space:reusing:)` prepares the items, on another thread than that of the interface.
+  /// `overlay(_:reusing:)` prepares the items, on another thread than that of the interface.
   ///
   /// - Parameters:
   ///   - state: `State`. The items and their values.
-  ///   - space: `SIMD2<Double>`. The width and height of the pictures, in units of the overlay.
   ///   - earlier: `ItemOverlay?`. What was prepared with the same values.
   /// - Returns: `ItemOverlay`. Ready to be drawn.
   @concurrent private static func overlay(
-    _ state: State, space: SIMD2<Double>, reusing earlier: ItemOverlay?
+    _ state: State, reusing earlier: ItemOverlay?
   ) async -> ItemOverlay {
     ItemOverlay(
-      state.items, in: state.measured, space: space, locale: .current, reusing: earlier)
+      state.items, in: state.measured, layout: state.layout, locale: .current, reusing: earlier)
   }
 }

@@ -58,6 +58,15 @@ import Synchronization
   /// `[OverlayItem]`. From back to front.
   public var items: [OverlayItem] { draft ?? snapshot.items }
 
+  /// `layout(in:)` tells where the items are on a picture.
+  ///
+  /// - Parameter space: `SIMD2<Double>`. The width and height of the picture, in units of 1/1080 of
+  ///   its shorter side.
+  /// - Returns: `ItemLayout`. Of the items as they are seen now.
+  public func layout(in space: SIMD2<Double>) -> ItemLayout {
+    ItemLayout(items, in: space, cells: snapshot.gridCells ?? PlacementGrid.standard)
+  }
+
   /// `init()` creates an empty project.
   public nonisolated init() {}
 

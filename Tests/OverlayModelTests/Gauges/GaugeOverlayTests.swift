@@ -84,7 +84,8 @@ import Testing
   ) throws {
     let (typesetter, speed) = (Typesetter(), try series([10, 10]))
     let dial = ItemOverlay(
-      [.speedDial], in: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
+      [.speedDial], in: [.groundSpeed: .numbers(speed)],
+      layout: ItemLayout([.speedDial], in: [1920, 1080]),
       locale: Locale(identifier: region))
     let texts = text(in: dial.list(at: VideoTime(nanoseconds: 0), with: typesetter))
     #expect(texts.contains(number) && texts.contains(unit))
@@ -98,7 +99,8 @@ import Testing
     let (ground, space) = (try series([10, 10]), try series([20, 20]))
     func number(_ measured: [MeasurementKind: MeasurementValues]) -> String? {
       let dial = ItemOverlay(
-        [.speedDial], in: measured, space: [1920, 1080], locale: Locale(identifier: "nb_NO")
+        [.speedDial], in: measured, layout: ItemLayout([.speedDial], in: [1920, 1080]),
+        locale: Locale(identifier: "nb_NO")
       )
       .list(at: VideoTime(nanoseconds: 0), with: typesetter)
       return text(in: dial).last
@@ -115,7 +117,8 @@ import Testing
   @Test func theNumberCanBeRead() throws {
     let (typesetter, speed) = (Typesetter(), try series([0, 20, 40]))
     let dial = ItemOverlay(
-      [.speedDial], in: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
+      [.speedDial], in: [.groundSpeed: .numbers(speed)],
+      layout: ItemLayout([.speedDial], in: [1920, 1080]),
       locale: Locale(identifier: "nb_NO"))
     let lists = (0..<120).map { frame in
       dial.list(at: VideoTime(nanoseconds: frame * 1_000_000_000 / 60), with: typesetter)
@@ -170,7 +173,8 @@ import Testing
   /// speed that nothing explains.
   @Test func aDialWithoutSpeedIsReadable() {
     let dial = ItemOverlay(
-      [.speedDial], in: [:], space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
+      [.speedDial], in: [:], layout: ItemLayout([.speedDial], in: [1920, 1080]),
+      locale: Locale(identifier: "nb_NO"))
     let texts = text(in: dial.list(at: VideoTime(nanoseconds: 0), with: Typesetter()))
     #expect(texts.compactMap(Int.init).max() == 10 && texts.contains("km/t"))
   }
@@ -185,7 +189,7 @@ import Testing
     let (speed, dilution) = (try series([10, 500, 10]), try series([1, 20, 1]))
     let dial = ItemOverlay(
       [.speedDial], in: [.groundSpeed: .numbers(speed), .dilution: .numbers(dilution)],
-      space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
+      layout: ItemLayout([.speedDial], in: [1920, 1080]), locale: Locale(identifier: "nb_NO"))
     let list = dial.list(at: VideoTime(nanoseconds: 1_000_000_000), with: Typesetter())
     let numbers = text(in: list).compactMap { Int($0.filter(\.isNumber)) }
     #expect(numbers.contains(1800) && numbers.filter { $0 != 1800 }.max() == 40)
@@ -202,7 +206,8 @@ import Testing
   func theDialStaysInsideThePicture(width: Double, height: Double) throws {
     let speed = try series([10, 10])
     let dial = ItemOverlay(
-      [.speedDial], in: [.groundSpeed: .numbers(speed)], space: [width, height],
+      [.speedDial], in: [.groundSpeed: .numbers(speed)],
+      layout: ItemLayout([.speedDial], in: [width, height]),
       locale: Locale(identifier: "nb_NO"))
     let list = dial.list(at: VideoTime(nanoseconds: 0), with: Typesetter())
     guard case .group(let group)? = list.elements.first,

@@ -25,6 +25,11 @@ import OverlayModel
     /// `[OverlayItem]`. From back to front.
     let items: [OverlayItem]
 
+    /// `layout` is where they were.
+    ///
+    /// `ItemLayout`. On the picture that the user sees.
+    let layout: ItemLayout
+
     /// `frame` is the space that the selected items took.
     ///
     /// `ItemFrame`. Of all of them together.
@@ -35,6 +40,18 @@ import OverlayModel
   ///
   /// `Set<OverlayItem.ID>`. Can also have items that are gone, for example after undoing.
   var selection: Set<OverlayItem.ID> = []
+
+  /// `mode` is how items are placed from now on.
+  ///
+  /// `PlacementMode`. Changing it does not move anything. The app remembers it.
+  var mode: PlacementMode {
+    didSet { UserDefaults.standard.set(mode.rawValue, forKey: Self.key) }
+  }
+
+  /// `key` is the name under which the mode is stored.
+  ///
+  /// `String`. In the settings of the app.
+  private static let key = "placementMode"
 
   /// `guides` are the lines that the moved items were pulled to.
   ///
@@ -67,6 +84,8 @@ import OverlayModel
   /// - Parameter project: `OverlayProject`. Has the items.
   init(of project: OverlayProject) {
     self.project = project
+    let stored = UserDefaults.standard.string(forKey: Self.key)
+    mode = stored.flatMap(PlacementMode.init) ?? .free
   }
 
   /// `selected` are the selected items.
@@ -81,7 +100,8 @@ import OverlayModel
   ///   - space: `SIMD2<Double>`. The width and height of the picture.
   /// - Returns: `OverlayItem?`. The one that is seen there. `nil` if there is none.
   func item(at point: SIMD2<Double>, in space: SIMD2<Double>) -> OverlayItem? {
-    project.items.last { $0.frame(in: space).contains(point) }
+    let layout = project.layout(in: space)
+    return project.items.last { layout.frame(of: $0).contains(point) }
   }
 
   /// `press(at:in:isAdding:)` selects what is below the mouse.
@@ -115,16 +135,19 @@ import OverlayModel
   ///   - reach: `Double`. How close they must come to a line before they are pulled there. 0 if
   ///     they shall follow the mouse exactly.
   func drag(by way: SIMD2<Double>, in space: SIMD2<Double>, reach: Double) {
-    if move == nil, let frame = ItemFrame(selected.map { $0.frame(in: space) }) {
-      move = Move(items: project.items, frame: frame)
+    let layout = move?.layout ?? project.layout(in: space)
+    if move == nil, let frame = ItemFrame(selected.map(layout.frame)) {
+      move = Move(items: project.items, layout: layout, frame: frame)
       (project.draft, leaving) = (project.items, nil)
     }
     guard let move, project.draft != nil else { return }
-    let others = move.items.filter { !selection.contains($0.id) }.map { $0.frame(in: space) }
-    let snapped = SnappedMove(of: move.frame, by: way, among: others, in: space, reach: reach)
+    let others = move.items.filter { !selection.contains($0.id) }.map(layout.frame)
+    let snapped = SnappedMove(
+      of: move.frame, by: way, among: others, in: space, reach: mode == .free ? reach : 0)
     guides = snapped.guides
     project.draft = move.items.map {
-      selection.contains($0.id) ? $0.moved(by: snapped.offset, in: space) : $0
+      guard selection.contains($0.id) else { return $0 }
+      return $0.placed(at: layout.frame(of: $0).moved(by: snapped.offset), in: layout, as: mode)
     }
   }
 

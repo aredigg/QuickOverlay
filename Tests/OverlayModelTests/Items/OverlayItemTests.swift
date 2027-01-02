@@ -55,7 +55,10 @@ import Testing
   func newItemsFindAFreePlace(in space: SIMD2<Double>) {
     var items = [OverlayItem.speedDial]
     for _ in 0..<10 {
-      items.append(OverlayItem(ItemTemplate(.height, as: .digits), beside: items, in: space))
+      items.append(
+        OverlayItem(
+          ItemTemplate(.height, as: .digits), beside: items, in: ItemLayout(items, in: space),
+          as: .free))
     }
     let places = items.map { $0.place.point(in: space) }
     #expect(places[1] == space - [162, 72] - 54 && places[2] == [216, 126])
@@ -85,7 +88,8 @@ import Testing
     ]
     let places: [SIMD2<Double>] = [[300, 300], [900, 300], [1500, 700]]
     let items = zip(templates, places).map { OverlayItem($0, at: $1, in: space) }
-    let overlay = ItemOverlay(items, in: try speeds(10), space: space, locale: locale)
+    let overlay = ItemOverlay(
+      items, in: try speeds(10), layout: ItemLayout(items, in: space), locale: locale)
     let expected = try zip(templates, places).flatMap { template, place in
       GaugeOverlay(
         of: template, in: try speeds(10), size: template.style.size, at: place, locale: locale
@@ -93,7 +97,8 @@ import Testing
     }
     #expect(overlay.list(at: start, with: typesetter) == DisplayList(expected))
     let moved = ItemOverlay(
-      items.reversed(), in: try speeds(20), space: space, locale: locale, reusing: overlay)
+      items.reversed(), in: try speeds(20), layout: ItemLayout(items, in: space), locale: locale,
+      reusing: overlay)
     #expect(moved.list(at: start, with: typesetter) == DisplayList(expected.reversed()))
   }
 }

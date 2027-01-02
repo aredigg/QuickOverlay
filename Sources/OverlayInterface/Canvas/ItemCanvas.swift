@@ -17,6 +17,11 @@ struct ItemCanvas: View {
   /// `Double`. In points, so that it feels the same in a small and in a large window.
   private static let reach = 7.0
 
+  /// `project` has the items.
+  ///
+  /// `OverlayProject`. Tells where they are.
+  private let project: OverlayProject
+
   /// `editor` knows what is selected.
   ///
   /// `ItemEditor`. Gets everything that happens with the mouse.
@@ -59,7 +64,8 @@ struct ItemCanvas: View {
   ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of the overlay.
   ///   - unit: `Double`. How many points such a unit has.
   init(in workspace: ProjectWorkspace, space: SIMD2<Double>, unit: Double) {
-    (editor, areGuidesShown) = (workspace.editor, workspace.areGuidesShown)
+    (project, editor) = (workspace.project, workspace.editor)
+    areGuidesShown = workspace.areGuidesShown
     (self.space, self.unit) = (space, unit)
   }
 
@@ -68,11 +74,13 @@ struct ItemCanvas: View {
   /// `some View`. As large as the picture. The mouse also works while another window is at the
   /// front.
   var body: some View {
+    let layout = project.layout(in: space)
     ZStack(alignment: .topLeading) {
       Color.clear.contentShape(.rect)
       if areGuidesShown { GuideLines(margin: OverlayItem.margin * unit) }
+      if editor.isMoving, editor.mode == .grid { GridLines(layout.grid) }
       ForEach(editor.selected) { item in
-        let frame = item.frame(in: space)
+        let frame = layout.frame(of: item)
         SelectionFrame()
           .frame(width: frame.size.x * unit, height: frame.size.y * unit)
           .offset(x: frame.low.x * unit, y: frame.low.y * unit)

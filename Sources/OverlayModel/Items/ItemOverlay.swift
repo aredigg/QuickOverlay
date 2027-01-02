@@ -41,29 +41,29 @@ public struct ItemOverlay: Overlay {
   /// `[GaugeOverlay]`. From back to front.
   private let placed: [GaugeOverlay]
 
-  /// `init(_:in:space:locale:reusing:)` prepares the items for a recording.
+  /// `init(_:in:layout:locale:reusing:)` prepares the items for a recording.
   ///
   /// - Parameters:
   ///   - items: `[OverlayItem]`. From back to front.
   ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording.
-  ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of 1/1080 of its
-  ///     shorter side.
+  ///   - layout: `ItemLayout`. Where the items are on the picture.
   ///   - locale: `Locale`. Decides about units, and how numbers are written.
   ///   - earlier: `ItemOverlay?`. What was shown before for the same recording, with the same
   ///     values and the same locale. `nil` if something of this has changed.
   public init(
     _ items: [OverlayItem], in measured: [MeasurementKind: MeasurementValues],
-    space: SIMD2<Double>, locale: Locale, reusing earlier: ItemOverlay? = nil
+    layout: ItemLayout, locale: Locale, reusing earlier: ItemOverlay? = nil
   ) {
     var gauges: [Shape: GaugeOverlay] = [:]
     placed = items.map { item in
-      let shape = Shape(template: item.template, size: item.size)
+      let frame = layout.frame(of: item)
+      let shape = Shape(template: item.template, size: frame.size)
       let gauge =
         gauges[shape] ?? earlier?.gauges[shape]
         ?? GaugeOverlay(
           of: shape.template, in: measured, size: shape.size, at: .zero, locale: locale)
       gauges[shape] = gauge
-      return gauge.moved(to: item.place.point(in: space))
+      return gauge.moved(to: frame.middle)
     }
     self.gauges = gauges
   }

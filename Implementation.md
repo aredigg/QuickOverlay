@@ -642,10 +642,10 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 | Mode | How it works |
 |---|---|
 | **Free** | Anywhere. Snaps to the middle, margins and other items. Holding Command switches snapping off. |
-| **Grid** | Fills whole cells. Starts with 16 × 9 cells for wide pictures and can be changed. |
+| **Grid** | Fills whole cells, always the nearest ones. Starts with 16 × 9 cells for wide pictures and can be changed. The cells are seen while an item is moved. |
 | **Set positions** | Top left, top middle, top right, middle left, centre, middle right, bottom left, bottom middle, bottom right. Items in the same position are stacked with even spacing. |
 
-- Changing mode does not move the item.
+- Changing mode does not move the item. The mode is chosen in the toolbar and decides about the next item that is added or moved. Each item remembers how it was placed.
 - **Places are measured from the nearest edge or from the middle,** in each direction. So an item in a corner stays in its corner on a video of another shape.
 - An item is put where the mouse lets it go. It is only moved if it would be cut off at the edge.
 - **An item that comes close to a line is pulled to it:** the middle, the thirds, the edges and the margin of the picture, and the edges and the middle of other items. 7 points are close, in a small window as in a large one. Lines show what it was pulled to. It never leaves the picture.

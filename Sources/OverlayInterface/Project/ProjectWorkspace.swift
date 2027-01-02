@@ -218,7 +218,8 @@ public import Telemetry
   /// - Parameter template: `ItemTemplate`. The item.
   func add(_ template: ItemTemplate) {
     let space = preview.visible?.size.space ?? [1920, 1080]
-    add(OverlayItem(template, beside: project.snapshot.items, in: space))
+    let layout = project.layout(in: space)
+    add(OverlayItem(template, beside: project.items, in: layout, as: editor.mode))
   }
 
   /// `add(_:at:in:)` puts an item of the library on the videos.
@@ -229,7 +230,9 @@ public import Telemetry
   ///     picture.
   ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of the overlay.
   func add(_ template: ItemTemplate, at point: SIMD2<Double>, in space: SIMD2<Double>) {
-    add(OverlayItem(template, at: point, in: space))
+    let (item, layout) = (OverlayItem(template, at: point, in: space), project.layout(in: space))
+    let frame = ItemFrame(around: item.place.point(in: space), size: item.size)
+    add(item.placed(at: frame, in: layout, as: editor.mode))
   }
 
   /// `add(_:)` puts an item on the videos, in front of all others, and selects it.

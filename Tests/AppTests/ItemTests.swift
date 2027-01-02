@@ -13,7 +13,7 @@ import Testing
 /// `ItemTests` guards that the user can put items on the video.
 ///
 /// The tests run inside the finished app, because only macOS can drag something.
-@Suite(.timeLimit(.minutes(1))) @MainActor struct ItemTests {
+@Suite(.serialized, .timeLimit(.minutes(1))) @MainActor struct ItemTests {
   /// `projects` opens and closes the projects of a test.
   ///
   /// `TestProjects`. Each test has its own.
@@ -29,6 +29,15 @@ import Testing
     guard let view else { return nil }
     if view.layer === layer { return view.convert(view.bounds, to: nil) }
     return view.subviews.lazy.compactMap { picture(of: layer, in: $0) }.first
+  }
+
+  /// `choices(in:)` looks for rows of buttons of which one is always chosen.
+  ///
+  /// - Parameter view: `NSView`. Where to look.
+  /// - Returns: `[NSSegmentedControl]`. All of them.
+  private func choices(in view: NSView) -> [NSSegmentedControl] {
+    let own = (view as? NSSegmentedControl).map { [$0] } ?? []
+    return own + view.subviews.flatMap(choices)
   }
 
   /// `draggingIsNotTheOnlyWay()` fails if an item of the library cannot be added with a
@@ -59,11 +68,14 @@ import Testing
   /// `theMouseMovesAnItem()` fails if an item on the video does not follow the mouse, if it is not
   /// pulled to the middle of the picture, or if Command does not keep it from being pulled.
   @Test func theMouseMovesAnItem() async throws {
+    let stored = StoredChoices(named: ["placementMode"])
+    defer { stored.restore() }
     let project = try await projects.make(with: ["a.mp4"])
     let window = try await projects.watch(project)
     let (preview, content) = (project.workspace.preview, project.workspace.project)
     try await projects.wait(in: window) { preview.visible != nil }
     let (screen, editor) = (try #require(preview.visible?.screen), project.workspace.editor)
+    editor.mode = .free
     let frame = try #require(picture(of: screen.layer, in: window.contentView))
     let (unit, mouse) = (frame.width / 1920, TestClick(in: window))
     func place(_ x: Double, _ y: Double) -> CGPoint {
@@ -85,15 +97,53 @@ import Testing
     try mouse.hold([])
   }
 
+  /// `theGridIsChosenInTheToolbar()` fails if the user cannot choose the grid in the toolbar, if
+  /// an item that is dragged or added then is between two cells, or if it gets there without being
+  /// moved.
+  @Test func theGridIsChosenInTheToolbar() async throws {
+    let stored = StoredChoices(named: ["placementMode"])
+    defer { stored.restore() }
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let (preview, content) = (project.workspace.preview, project.workspace.project)
+    let editor = project.workspace.editor
+    editor.mode = .free
+    try await projects.wait(in: window) { preview.visible != nil }
+    let screen = try #require(preview.visible?.screen)
+    let frame = try #require(picture(of: screen.layer, in: window.contentView))
+    let (unit, mouse) = (frame.width / 1920, TestClick(in: window))
+    func place(_ x: Double, _ y: Double) -> CGPoint {
+      CGPoint(x: frame.minX + x * unit, y: frame.maxY - y * unit)
+    }
+    let pickers = window.toolbar?.items.compactMap(\.view).flatMap(choices) ?? []
+    let picker = try #require(pickers.first { $0.segmentCount == PlacementMode.allCases.count })
+    picker.selectedSegment = 1
+    #expect(picker.sendAction(picker.action, to: picker.target))
+    try await projects.wait(in: window) { editor.mode == .grid }
+    #expect(content.snapshot.items.map(\.mode) == [.free])
+    try mouse.drag(from: place(216, 864), to: place(700, 400))
+    try await projects.wait(in: window) { content.snapshot.items.map(\.mode) == [.grid] }
+    project.workspace.add(ItemTemplate(.height, as: .digits))
+    let layout = content.layout(in: [1920, 1080])
+    #expect(content.items.map(\.mode) == [.grid, .grid])
+    for item in content.items {
+      #expect(layout.frame(of: item).middle == item.place.point(in: [1920, 1080]))
+      #expect((layout.frame(of: item).low / 120).rounded(.down) * 120 == layout.frame(of: item).low)
+    }
+  }
+
   /// `aDroppedItemIsUnderTheMouse()` fails if nothing happens when the user drops an item of the
   /// library on the video, if it is somewhere else than the mouse, or if the change has no name
   /// that helps the user to undo it.
   ///
   /// The first rows are the titles of the library and of the speed, and the speed dial.
   @Test func aDroppedItemIsUnderTheMouse() async throws {
+    let stored = StoredChoices(named: ["placementMode"])
+    defer { stored.restore() }
     let project = try await projects.make(with: ["a.mp4"])
     let window = try await projects.watch(project)
     let preview = project.workspace.preview
+    project.workspace.editor.mode = .free
     try await projects.wait(in: window) { preview.visible != nil }
     let screen = try #require(preview.visible?.screen)
     let frame = try #require(picture(of: screen.layer, in: window.contentView))

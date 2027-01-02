@@ -73,6 +73,8 @@ public struct SnappedMove: Hashable, Sendable {
 
   /// `pull(_:_:among:in:reach:)` finds the nearest line in one direction.
   ///
+  /// The edges of the picture are lines too, so nothing is ever pulled beyond them.
+  ///
   /// - Parameters:
   ///   - low: `Double`. Where the moved items begin.
   ///   - high: `Double`. Where they end.
@@ -91,9 +93,7 @@ public struct SnappedMove: Hashable, Sendable {
     for (start, end) in others {
       pairs += [(low, start), (low, end), (high, start), (high, end), (middle, (start + end) / 2)]
     }
-    let ways = pairs.map { $0.1 - $0.0 }.filter { way in
-      way.magnitude <= reach && (low + way >= 0 && high + way <= length || way == 0)
-    }
+    let ways = pairs.map { $0.1 - $0.0 }.filter { $0.magnitude <= reach }
     guard let way = ways.min(by: { $0.magnitude < $1.magnitude }) else { return (0, []) }
     let lines = pairs.filter { ($0.1 - $0.0 - way).magnitude < 0.001 }.map(\.1)
     return (way, Set(lines).sorted())

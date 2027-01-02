@@ -34,17 +34,22 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `width` is how wide it is.
   ///
   /// `Double`. In units of 1/1080 of the shorter side of the picture.
-  private let width: Double
+  private var width: Double
 
   /// `height` is how high it is.
   ///
   /// `Double`. In the same units.
-  private let height: Double
+  private var height: Double
 
   /// `place` is where it is.
   ///
   /// `ItemPlace`. On every video of the project.
   public private(set) var place: ItemPlace
+
+  /// `mode` is how it was placed.
+  ///
+  /// `PlacementMode`. Decides where it belongs on a picture of another shape.
+  public private(set) var mode: PlacementMode
 
   /// `size` is how wide and high it is.
   ///
@@ -88,7 +93,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     [0, 1], [1, 1], [0, 0], [1, 0], [0.5, 1], [0.5, 0], [0, 0.5], [1, 0.5], [0.5, 0.5],
   ]
 
-  /// `init(_:beside:in:)` puts an item of the library where there is room for it.
+  /// `init(_:beside:in:as:)` puts an item of the library where there is room for it.
   ///
   /// These are the corners, the middle of each edge and the middle of the picture. If something is
   /// everywhere, it is put where it hides the least.
@@ -96,37 +101,43 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// - Parameters:
   ///   - template: `ItemTemplate`. What it shows, and how.
   ///   - others: `[OverlayItem]`. What is on the picture already.
-  ///   - space: `SIMD2<Double>`. The width and height of the picture.
-  public init(_ template: ItemTemplate, beside others: [OverlayItem], in space: SIMD2<Double>) {
-    let id = UUID()
-    let items = Self.corners.map {
-      OverlayItem(template, at: $0 * space, in: space, id: id, margin: Self.margin)
+  ///   - layout: `ItemLayout`. Where the others are.
+  ///   - mode: `PlacementMode`. How it is placed.
+  public init(
+    _ template: ItemTemplate, beside others: [OverlayItem], in layout: ItemLayout,
+    as mode: PlacementMode
+  ) {
+    let (id, space) = (UUID(), layout.space)
+    let item = OverlayItem(template, at: .zero, in: space, id: id, margin: 0)
+    let places = Self.corners.map { corner in
+      let frame = ItemFrame(around: corner * space, size: template.style.size)
+      return item.placed(
+        at: frame.moved(by: frame.offset(toFitInto: space, margin: Self.margin)), in: layout,
+        as: mode)
     }
-    let frames = others.map { $0.frame(in: space) }
-    let hidden = items.map { item in
-      frames.map { item.frame(in: space).overlap(with: $0) }.reduce(0, +)
+    let frames = others.map(layout.frame)
+    let hidden = places.map { place in
+      let own = ItemFrame(around: place.place.point(in: space), size: place.size)
+      return frames.map(own.overlap).reduce(0, +)
     }
-    let best = hidden.indices.min { hidden[$0] < hidden[$1] } ?? 0
-    self = items[best]
+    self = places[hidden.indices.min { hidden[$0] < hidden[$1] } ?? 0]
   }
 
-  /// `frame(in:)` is the space that the item takes on a picture.
-  ///
-  /// - Parameter space: `SIMD2<Double>`. The width and height of the picture.
-  /// - Returns: `ItemFrame`. Around its place.
-  public func frame(in space: SIMD2<Double>) -> ItemFrame {
-    ItemFrame(around: place.point(in: space), size: size)
-  }
-
-  /// `moved(by:in:)` puts the item somewhere else.
+  /// `placed(at:in:as:)` puts the item somewhere else.
   ///
   /// - Parameters:
-  ///   - way: `SIMD2<Double>`. How far to the right and down.
-  ///   - space: `SIMD2<Double>`. The width and height of the picture that the user sees.
+  ///   - frame: `ItemFrame`. The space that it takes from now on.
+  ///   - layout: `ItemLayout`. The picture that the user sees.
+  ///   - mode: `PlacementMode`. How it is placed there. On a grid, it gets the nearest cells.
   /// - Returns: `OverlayItem`. The same one at the new place.
-  public func moved(by way: SIMD2<Double>, in space: SIMD2<Double>) -> OverlayItem {
+  public func placed(
+    at frame: ItemFrame, in layout: ItemLayout, as mode: PlacementMode
+  ) -> OverlayItem {
     var item = self
-    item.place = ItemPlace(place.point(in: space) + way, in: space)
+    let frame = mode == .grid ? layout.grid.cells(nearestTo: frame) : frame
+    item.mode = mode
+    (item.width, item.height) = (frame.size.x, frame.size.y)
+    item.place = ItemPlace(frame.middle, in: layout.space)
     return item
   }
 
@@ -143,6 +154,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     margin: Double
   ) {
     self.id = id
+    mode = .free
     (measure, style) = (template.measure, template.style)
     let size = template.style.size
     (width, height) = (size.x, size.y)

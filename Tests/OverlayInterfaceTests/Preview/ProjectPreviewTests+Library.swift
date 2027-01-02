@@ -36,7 +36,8 @@ extension ProjectPreviewTests {
       let items = project.snapshot.items
       #expect(items.count == count)
       let expected = ItemOverlay(
-        items, in: clip.telemetry.measured, space: clip.size.space, locale: .current
+        items, in: clip.telemetry.measured, layout: project.layout(in: clip.size.space),
+        locale: .current
       ).list(at: moment, with: typesetter)
       while clip.screen.overlay?.list(at: moment, with: typesetter) != expected {
         try await Task.sleep(for: .milliseconds(1))

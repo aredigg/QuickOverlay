@@ -68,11 +68,13 @@ import Testing
               "id" : "5C1D7E2A-8B4F-4E6D-A1C3-9F0E2B7D6A58"
             }
           ],
+          "gridCells" : 12,
           "items" : [
             {
               "height" : 324,
               "id" : "7A1D7E2A-8B4F-4E6D-A1C3-9F0E2B7D6A58",
               "measure" : "height",
+              "mode" : "grid",
               "place" : {
                 "horizontal" : "start",
                 "vertical" : "end",
@@ -96,7 +98,8 @@ import Testing
     #expect(files.map(\.id.uuidString) == ["0B0A5C0E-3F39-4A57-9D0A-6B8C3A1D2E4F"])
     #expect(files.map(\.place) == [URL(filePath: "/videos/GX010001.MP4")])
     #expect(project.items.map(\.measure) == [.height] && project.items.map(\.style) == [.dial])
-    #expect(project.items.map(\.size) == [[300, 324]])
+    #expect(project.items.map(\.size) == [[300, 324]] && project.items.map(\.mode) == [.grid])
+    #expect(project.gridCells == 12)
     #expect(project.items.map { $0.place.point(in: [1920, 1080]) } == [[216.5, 864]])
   }
 
@@ -131,7 +134,7 @@ import Testing
     func item(_ numbers: String, _ id: Int) -> String {
       let parts = numbers.split(separator: ", ")
       return """
-        { "id" : "00000000-0000-0000-0000-00000000000\(id)", "measure" : "speed",
+        { "id" : "00000000-0000-0000-0000-00000000000\(id)", "measure" : "speed", "mode" : "free",
           "style" : "bar", "height" : 100, \(parts[0]),
           "place" : { "horizontal" : "start", "vertical" : "end", \(parts[1]), "y" : 1 } }
         """

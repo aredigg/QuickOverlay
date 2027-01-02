@@ -769,6 +769,30 @@
         }
       }
     },
+    "placementFree" : {
+      "comment" : "A way to place items on the video: anywhere",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free"
+          }
+        }
+      }
+    },
+    "placementGrid" : {
+      "comment" : "A way to place items on the video: in rows and columns",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid"
+          }
+        }
+      }
+    },
     "replaceVideo" : {
       "comment" : "What the user did. The menu shows it after “Undo”.",
       "extractionState" : "manual",

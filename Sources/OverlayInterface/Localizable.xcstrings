@@ -1153,6 +1153,18 @@
         }
       }
     },
+    "placement" : {
+      "comment" : "The title of a choice in the toolbar: how items are placed on the video",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placement"
+          }
+        }
+      }
+    },
     "play" : {
       "comment" : "Button that starts to play the video.",
       "extractionState" : "manual",

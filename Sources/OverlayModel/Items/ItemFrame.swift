@@ -35,7 +35,7 @@ public struct ItemFrame: Hashable, Sendable {
   /// - Parameters:
   ///   - middle: `SIMD2<Double>`. The point in the middle.
   ///   - size: `SIMD2<Double>`. The width and height.
-  init(around middle: SIMD2<Double>, size: SIMD2<Double>) {
+  public init(around middle: SIMD2<Double>, size: SIMD2<Double>) {
     (low, high) = (middle - size / 2, middle + size / 2)
   }
 
@@ -54,7 +54,7 @@ public struct ItemFrame: Hashable, Sendable {
   ///
   /// - Parameter way: `SIMD2<Double>`. How far to the right and down.
   /// - Returns: `ItemFrame`. Of the same size.
-  func moved(by way: SIMD2<Double>) -> ItemFrame {
+  public func moved(by way: SIMD2<Double>) -> ItemFrame {
     ItemFrame(around: middle + way, size: size)
   }
 

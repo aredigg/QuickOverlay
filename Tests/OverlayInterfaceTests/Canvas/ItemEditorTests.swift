@@ -116,4 +116,33 @@ import Testing
     editor.release()
     #expect(project.items == ProjectSnapshot().items && project.undoManager.canRedo)
   }
+
+  /// `itemsJumpFromCellToCell()` fails if items on the grid are between two cells, if they are
+  /// pulled to lines as well, if several lose their places beside each other, if changing the way
+  /// of placing moves something by itself, or if the app forgets the choice.
+  @Test func itemsJumpFromCellToCell() {
+    let stored = UserDefaults.standard.string(forKey: "placementMode")
+    defer { UserDefaults.standard.set(stored, forKey: "placementMode") }
+    let project = project()
+    let (editor, before) = (ItemEditor(of: project), project.items)
+    editor.mode = .grid
+    #expect(project.items == before && ItemEditor(of: project).mode == .grid)
+    editor.selection = [before[0].id, before[2].id]
+    let first = [(20.0, 540.0, 1380.0), (60, 540, 1500), (20, 540, 1380)]
+    let second = [(59.0, 540.0, 1380.0), (61, 660, 1500), (-1000, 180, 1020)]
+    for moves in [first, second] {
+      for (way, left, right) in moves {
+        editor.drag(by: [way, 0], in: space, reach: 10)
+        #expect(places(in: project.items) == [[left, 300], [662, 300], [right, 780]], "\(way)")
+        #expect(editor.guides.isEmpty)
+      }
+      editor.release()
+    }
+    #expect(project.snapshot.items.map(\.mode) == [.grid, .free, .grid])
+    #expect(editor.item(at: [5, 245], in: space)?.id == before[0].id)
+    editor.mode = .free
+    editor.drag(by: [7, 9], in: space, reach: 0)
+    editor.release()
+    #expect(places(in: project.items)[0] == [187, 309] && project.items[0].mode == .free)
+  }
 }

@@ -59,10 +59,10 @@ Some cameras have no GPS, for example GoPro HERO12. Add a file from a watch or p
 
 The library on the left has one field for each type of item, such as Speed, Maps or Body. Open a field and drag an item to the video, or double-click it. Pale items have no values in the video that you see.
 
-Choose how items are placed:
+Choose in the toolbar how items are placed:
 
 - **Free:** anywhere you like. An item that comes close to the middle, an edge or another item is pulled there. Hold Command while you drag to switch this off
-- **Grid:** in even rows and columns
+- **Grid:** in even rows and columns. An item fills the nearest cells, so its size can change a little
 - **Positions:** corners, edges or centre
 
 Select an item to change its size, colours, font and units in the panel on the right.

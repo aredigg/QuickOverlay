@@ -46,6 +46,7 @@ public struct ProjectView: View {
       .toolbar {
         Button(.addVideos, systemImage: "plus") { workspace.chooseVideos() }
         if !workspace.project.snapshot.clips.isEmpty {
+          PlacementPicker(workspace.editor)
           Button(.information, systemImage: "sidebar.trailing") { workspace.switchInformation() }
         }
       }

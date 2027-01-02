@@ -29,6 +29,11 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
   /// speed dial without storing it.
   private var storedItems: [OverlayItem]? = [.speedDial]
 
+  /// `gridCells` is how many cells of the grid the shorter side of a picture has.
+  ///
+  /// `Int?`. `nil` for ``PlacementGrid/standard``.
+  public var gridCells: Int?
+
   /// `seen` stands for the recording that the user has seen last.
   ///
   /// `ProjectClip.ID?`. `nil` if it is the first one.
@@ -45,6 +50,9 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
 
     /// `storedItems` stands for the items.
     case storedItems = "items"
+
+    /// `gridCells` stands for the grid.
+    case gridCells
 
     /// `seen` stands for the recording that was seen last.
     case seen

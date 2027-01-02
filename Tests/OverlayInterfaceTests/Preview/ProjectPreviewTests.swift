@@ -144,7 +144,8 @@ import Testing
     let video = JoinedVideo(clip.files.compactMap(workspace.media.video))
     let measured = try await video.measurements(of: [.groundSpeed, .dilution]).values
     let items = workspace.project.snapshot.items
-    let dial = ItemOverlay(items, in: measured, space: [1080, 1920], locale: .current)
+    let dial = ItemOverlay(
+      items, in: measured, layout: ItemLayout(items, in: [1080, 1920]), locale: .current)
     let expected = dial.list(at: start, with: typesetter)
     while preview.next?.screen.overlay?.list(at: start, with: typesetter) != expected {
       try await Task.sleep(for: .milliseconds(1))
@@ -168,7 +169,8 @@ import Testing
     for await isReady in Observations({ workspace.media.progress == nil }) where isReady { break }
     file.fallAsleep()
     let items = workspace.project.snapshot.items
-    let empty = ItemOverlay(items, in: [:], space: [1080, 1920], locale: .current)
+    let empty = ItemOverlay(
+      items, in: [:], layout: ItemLayout(items, in: [1080, 1920]), locale: .current)
     let (preview, clip) = (workspace.preview, workspace.project.snapshot.clips[0])
     let work = Task.immediate { await preview.show(clip) }
     while preview.next == nil || file.waitingCount == 0 {
