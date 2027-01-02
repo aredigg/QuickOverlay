@@ -69,6 +69,7 @@ final class PlaybackMenu: NSMenu {
 
   /// `performKeyEquivalent(with:)` does the command that belongs to a key.
   ///
+  /// The arrow keys are for the items on the video if the user has selected one.
   /// If the command is not possible now, the key does nothing. macOS always calls this on the main
   /// thread, although it does not promise that to Swift.
   ///
@@ -77,6 +78,11 @@ final class PlaybackMenu: NSMenu {
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     let window = event.window
     guard let project = MainActor.assumeIsolated({ Self.project(listeningIn: window) }) else {
+      return false
+    }
+    if event.specialKey == .leftArrow || event.specialKey == .rightArrow,
+      MainActor.assumeIsolated({ project.workspace.areArrowsForItems })
+    {
       return false
     }
     guard event.isARepeat, let item = item(for: event), let action = item.action else {

@@ -41,4 +41,28 @@ struct PlacementZone: Hashable {
     }
     self.init(horizontal: anchor(point.x / space.x), vertical: anchor(point.y / space.y))
   }
+
+  /// `neighbor(_:)` is the position beside this one.
+  ///
+  /// - Parameter direction: `StepDirection`. On which side.
+  /// - Returns: `PlacementZone?`. `nil` if this one is at the edge already.
+  func neighbor(_ direction: StepDirection) -> PlacementZone? {
+    func next(to anchor: ItemPlace.Anchor, by step: Double) -> ItemPlace.Anchor? {
+      let all = ItemPlace.Anchor.allCases
+      let place = all.firstIndex(of: anchor).map { $0 + Int(step) }
+      return place.flatMap { all.indices.contains($0) ? all[$0] : nil }
+    }
+    guard let horizontal = next(to: horizontal, by: direction.way.x),
+      let vertical = next(to: vertical, by: direction.way.y)
+    else { return nil }
+    return PlacementZone(horizontal: horizontal, vertical: vertical)
+  }
+
+  /// `rows(_:)` tells how many rows further a step goes in a stack at this position.
+  ///
+  /// - Parameter direction: `StepDirection`. Where the step goes.
+  /// - Returns: `Int`. -1, 0 or 1. Stacks at the lower edge begin there, so up is further.
+  func rows(_ direction: StepDirection) -> Int {
+    Int(direction.way.y) * (vertical == .end ? -1 : 1)
+  }
 }

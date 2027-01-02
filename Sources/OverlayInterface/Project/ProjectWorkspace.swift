@@ -226,6 +226,11 @@ public import Telemetry
   /// `SIMD2<Double>`. In units of the overlay. That of a normal video if none is seen.
   var space: SIMD2<Double> { preview.visible?.size.space ?? [1920, 1080] }
 
+  /// `areArrowsForItems` tells if the arrow keys move items.
+  ///
+  /// `Bool`. Otherwise, they step through the pictures of the video.
+  public var areArrowsForItems: Bool { editor.needsArrows }
+
   /// `selectedItems` is what the commands for items work with.
   ///
   /// `ItemSelection`. Empty if no item is selected.

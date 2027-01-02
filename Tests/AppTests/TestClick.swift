@@ -124,17 +124,28 @@ import Testing
     NSApplication.shared.sendEvent(try event(for: key, isHeld: isHeld))
   }
 
-  /// `event(for:isHeld:)` is what macOS tells an app about a key.
+  /// `release(_:)` lets go of a key.
+  ///
+  /// - Parameter key: `TestKey`. The key.
+  /// - Throws: `ExpectationFailedError` if macOS cannot do that.
+  func release(_ key: TestKey) throws {
+    NSApplication.shared.sendEvent(try event(for: key, isHeld: false, .keyUp))
+  }
+
+  /// `event(for:isHeld:_:)` is what macOS tells an app about a key.
   ///
   /// - Parameters:
   ///   - key: `TestKey`. The key.
   ///   - isHeld: `Bool`. `true` if it was pressed before, and is still held down.
+  ///   - type: `NSEvent.EventType`. Whether it is pressed or released.
   /// - Returns: `NSEvent`. As it would come from a real keyboard.
   /// - Throws: `ExpectationFailedError` if macOS cannot make it.
-  func event(for key: TestKey, isHeld: Bool) throws -> NSEvent {
+  func event(
+    for key: TestKey, isHeld: Bool, _ type: NSEvent.EventType = .keyDown
+  ) throws -> NSEvent {
     try #require(
       NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: key.flags,
+        with: type, location: .zero, modifierFlags: key.flags,
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
         context: nil, characters: key.text, charactersIgnoringModifiers: key.text,
         isARepeat: isHeld, keyCode: key.code))

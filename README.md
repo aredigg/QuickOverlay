@@ -72,6 +72,8 @@ Click an item to select it. With Shift or Command, you can select several. The c
 - **Lock** them, so that you do not move them by mistake
 - **Hide** them. **Show All Items** brings them back
 
+Use the arrow keys to move a selected item exactly, and hold Shift for larger steps. Press Esc when you are done. The arrow keys then go through the pictures of the video again.
+
 Select an item to change its size, colours, font and units in the panel on the right.
 
 ### 4. Watch the result

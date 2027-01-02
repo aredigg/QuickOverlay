@@ -89,6 +89,21 @@ import OverlayModel
   /// item away from the selection, but it also lets items follow the mouse exactly.
   @ObservationIgnored private var leaving: OverlayItem.ID?
 
+  /// `isStepping` tells if an arrow key is held down.
+  ///
+  /// `Bool`. Then there is a change that has not ended.
+  @ObservationIgnored private(set) var isStepping = false
+
+  /// `hasKeys` tells if the keys are for the items.
+  ///
+  /// `Bool`. `true` after a click on the video, until the user clicks elsewhere.
+  var hasKeys = false
+
+  /// `needsArrows` tells if the arrow keys move items.
+  ///
+  /// `Bool`. Otherwise, they step through the pictures of the video.
+  var needsArrows: Bool { hasKeys && !movable.isEmpty }
+
   /// `isMoving` tells if something is being moved.
   ///
   /// `Bool`. `false` while the mouse is only pressed.
@@ -182,11 +197,27 @@ import OverlayModel
     }
   }
 
+  /// `step(_:units:in:)` moves the selected items that are not locked by one step.
+  ///
+  /// As long as the key is held down, this is one change. It ends with ``release()``.
+  ///
+  /// - Parameters:
+  ///   - direction: `StepDirection`. Where they go.
+  ///   - units: `Double`. How far items are moved that were placed freely.
+  ///   - space: `SIMD2<Double>`. The width and height of the picture.
+  func step(_ direction: StepDirection, units: Double, in space: SIMD2<Double>) {
+    guard move == nil, !movable.isEmpty else { return }
+    project.draft = project.items.stepping(
+      Set(movable.map(\.id)), direction, units: units, in: project.layout(in: space))
+    isStepping = true
+  }
+
   /// `release()` ends the move, which can then be undone.
   func release() {
     if let leaving { selection.remove(leaving) }
     leaving = nil
-    guard move != nil else { return }
+    guard move != nil || isStepping else { return }
+    isStepping = false
     let (items, moved) = (project.draft, movable)
     (move, guides, project.draft) = (nil, [], nil)
     guard let items, let first = moved.first else { return }

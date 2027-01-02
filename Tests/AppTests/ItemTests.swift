@@ -180,6 +180,44 @@ import Testing
     #expect(content.snapshot.items.count == 2)
   }
 
+  /// `arrowsMoveTheSelectedItem()` fails if an arrow key shows another picture of the video instead
+  /// of moving the selected item, if holding it down is more than one change, or if the arrow keys
+  /// do not go back to the video afterwards.
+  ///
+  /// The app is not in front during tests, so the menu is told which project is meant.
+  @Test func arrowsMoveTheSelectedItem() async throws {
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let (preview, content) = (project.workspace.preview, project.workspace.project)
+    let playback = project.workspace.playback
+    try await projects.wait(in: window) { preview.visible != nil }
+    let screen = try #require(preview.visible?.screen)
+    let frame = try #require(picture(of: screen.layer, in: window.contentView))
+    let (unit, mouse) = (frame.width / 1920, TestClick(in: window))
+    func dial() -> SIMD2<Double>? { content.snapshot.items.first?.place.point(in: [1920, 1080]) }
+    let start = playback.time
+    let menus = NSApp.mainMenu?.items.compactMap { $0.submenu as? PlaybackMenu }
+    let command = try #require(
+      menus?.first?.items.first { $0.action == #selector(ProjectDocument.showNextFrame(_:)) })
+    command.target = project
+    defer { command.target = nil }
+    try mouse.click(CGPoint(x: frame.minX + 216 * unit, y: frame.maxY - 864 * unit))
+    try await projects.wait(in: window) { project.workspace.areArrowsForItems }
+    for isHeld in [false, true, true] { try mouse.press(.right, isHeld: isHeld) }
+    #expect(dial() == [216, 864])
+    try mouse.release(.right)
+    try await projects.wait(in: window) { dial() == [219, 864] }
+    try mouse.press(.up)
+    try mouse.release(.up)
+    try await projects.wait(in: window) { dial() == [219, 863] }
+    #expect(playback.time == start)
+    try mouse.press(.escape)
+    try await projects.wait(in: window) { !project.workspace.areArrowsForItems }
+    try mouse.press(.right)
+    try await projects.wait(in: window) { playback.time != start }
+    #expect(dial() == [219, 863])
+  }
+
   /// `aDroppedItemIsUnderTheMouse()` fails if nothing happens when the user drops an item of the
   /// library on the video, if it is somewhere else than the mouse, or if the change has no name
   /// that helps the user to undo it.

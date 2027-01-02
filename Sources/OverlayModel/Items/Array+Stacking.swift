@@ -18,12 +18,26 @@ extension [OverlayItem] {
     _ ids: Set<OverlayItem.ID>, at point: SIMD2<Double>, in space: SIMD2<Double>
   ) -> [OverlayItem] {
     let zone = PlacementZone(at: point, in: space)
+    return stacking(ids, at: zone) { ItemStack($0, at: zone, in: space).index(at: point) }
+  }
+
+  /// `stacking(_:at:after:)` puts some of the items at a set position.
+  ///
+  /// - Parameters:
+  ///   - ids: `Set<OverlayItem.ID>`. Stands for the items to move.
+  ///   - zone: `PlacementZone`. The position.
+  ///   - index: `([OverlayItem]) -> Int`. Gets the other items there that can be seen, from the
+  ///     edge on. Tells how many of them come first.
+  /// - Returns: `[OverlayItem]`. All items.
+  func stacking(
+    _ ids: Set<OverlayItem.ID>, at zone: PlacementZone, after index: ([OverlayItem]) -> Int
+  ) -> [OverlayItem] {
     var items = map { ids.contains($0.id) ? $0.placed(at: zone) : $0 }
-    let members = items.filter { $0.zone == zone }.sorted { $0.row < $1.row }
+    let members = items.members(at: zone)
     var order = members.filter { !ids.contains($0.id) }
     let visible = order.filter { !$0.isHidden }
-    let index = ItemStack(visible, at: zone, in: space).index(at: point)
-    let next = index < visible.count ? visible[index].id : nil
+    let count = index(visible)
+    let next = count < visible.count ? visible[count].id : nil
     let place = order.firstIndex { $0.id == next } ?? order.count
     order.insert(contentsOf: members.filter { ids.contains($0.id) }, at: place)
     guard order != members || Set(members.map(\.row)).count < members.count else { return items }
@@ -31,6 +45,14 @@ extension [OverlayItem] {
       for index in items.indices where items[index].id == member.id { items[index].row = row }
     }
     return items
+  }
+
+  /// `members(at:)` are the items at a set position.
+  ///
+  /// - Parameter zone: `PlacementZone`. The position.
+  /// - Returns: `[OverlayItem]`. From the edge on. Hidden ones too.
+  func members(at zone: PlacementZone) -> [OverlayItem] {
+    filter { $0.zone == zone }.sorted { $0.row < $1.row }
   }
 
   /// `duplicating(_:in:)` adds a copy of some of the items.

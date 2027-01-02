@@ -199,4 +199,28 @@ import Testing
     editor.drag(by: [5, 11], in: space, reach: 0)
     #expect(try frame() == before.moved(by: [5, 11]))
   }
+
+  /// `aHeldKeyIsOneChange()` fails if the user has to undo every single step of an arrow key, if
+  /// the project is saved while the key is held down, or if the arrow keys are taken away from the
+  /// video although nothing can be moved with them.
+  @Test func aHeldKeyIsOneChange() {
+    let project = project()
+    let (editor, id) = (ItemEditor(of: project, remembering: settings), project.items[2].id)
+    for (hasKeys, selection) in [(true, []), (false, [id]), (true, [id])] as [(Bool, Set<UUID>)] {
+      (editor.hasKeys, editor.selection) = (hasKeys, selection)
+      #expect(editor.needsArrows == (hasKeys && !selection.isEmpty))
+    }
+    for _ in 0..<7 { editor.step(.left, units: 1, in: space) }
+    #expect(places(in: project.items)[2] == [1393, 800])
+    #expect(places(in: project.snapshot.items)[2] == [1400, 800])
+    editor.release()
+    #expect(project.undoManager.undoActionName == "Move Height Digits")
+    #expect(places(in: project.snapshot.items)[2] == [1393, 800])
+    project.undoManager.undo()
+    #expect(places(in: project.items)[2] == [1400, 800])
+    project.change("Lock") { $0.items[2].isLocked = true }
+    editor.step(.left, units: 1, in: space)
+    editor.release()
+    #expect(!editor.needsArrows && project.undoManager.undoActionName == "Lock")
+  }
 }

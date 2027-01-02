@@ -14,7 +14,7 @@ public struct ItemPlace: Codable, Hashable, Sendable {
   /// ## Purpose
   ///
   /// The same three are used from left to right and from top to bottom.
-  enum Anchor: String, Codable {
+  enum Anchor: String, Codable, CaseIterable {
     /// `start` is the left or the upper edge.
     case start
 

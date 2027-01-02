@@ -22,6 +22,13 @@ struct ItemCanvas: View {
   /// `ProjectWorkspace`. Knows what can be done with the items.
   private let workspace: ProjectWorkspace
 
+  /// `arrows` are the keys that move items.
+  ///
+  /// `[KeyEquivalent: StepDirection]`. And where they move them.
+  private static let arrows: [KeyEquivalent: StepDirection] = [
+    .leftArrow: .left, .rightArrow: .right, .upArrow: .up, .downArrow: .down,
+  ]
+
   /// `project` has the items.
   ///
   /// `OverlayProject`. Tells where they are.
@@ -56,6 +63,16 @@ struct ItemCanvas: View {
   ///
   /// `Bool`. `true` while Shift or Command is held.
   @State private var isAdding = false
+
+  /// `isFocused` tells if the keys are for the items.
+  ///
+  /// `Bool`. `true` after a click on the video.
+  @FocusState private var isFocused: Bool
+
+  /// `isActive` tells if the window is at the front.
+  ///
+  /// `Bool`. Otherwise, nobody tells when a key is released.
+  @Environment(\.appearsActive) private var isActive
 
   /// `isPressed` tells if the mouse is down.
   ///
@@ -119,6 +136,12 @@ struct ItemCanvas: View {
     )
     .allowsWindowActivationEvents()
     .focusable(interactions: .edit)
+    .focused($isFocused)
+    .onChange(of: [isFocused, isActive]) {
+      editor.hasKeys = isFocused
+      if editor.isStepping { editor.release() }
+    }
+    .onKeyPress(keys: Set(Self.arrows.keys), phases: .all, action: step)
     .focusEffectDisabled()
     #if os(macOS)
       .onDeleteCommand(perform: removal)
@@ -138,6 +161,22 @@ struct ItemCanvas: View {
   private var removal: (() -> Void)? {
     let items = workspace.selectedItems
     return items.canPerform(.remove) ? { items.perform(.remove) } : nil
+  }
+
+  /// `step(_:)` moves the selected items with an arrow key.
+  ///
+  /// - Parameter key: `KeyPress`. Free items go ten times as far if Shift is held.
+  /// - Returns: `KeyPress.Result`. The key is not used if nothing is selected that can be moved.
+  private func step(_ key: KeyPress) -> KeyPress.Result {
+    guard editor.needsArrows, let direction = Self.arrows[key.key],
+      key.modifiers.isDisjoint(with: [.command, .option, .control])
+    else { return .ignored }
+    if key.phase == .up {
+      editor.release()
+    } else {
+      editor.step(direction, units: key.modifiers.contains(.shift) ? 10 : 1, in: space)
+    }
+    return .handled
   }
 
   /// `follow(_:)` does what the user wants with the mouse.
