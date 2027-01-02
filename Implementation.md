@@ -207,6 +207,8 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `WallClock`, `SystemClock` | Protocol and value | The date and time of day, and the one that the Mac shows |
 | `RecordedVideo` | Immutable value | An open video together with its telemetry |
 | `RecordedTelemetry` | Actor | The telemetry of one video. Reads it once, when somebody needs it, and stops if nobody waits any more |
+| `PictureStorage` | Value | Where the pictures of each moment are on the disk, in large pieces |
+| `ReadAhead` | Class on the main actor | Reads the next pictures before a fast player needs them |
 | `DiskCourtesy` | Class | Lets a player use the disk first, while telemetry is read |
 | `VideoLoader` | Value | Opens many videos at the same time, with progress, and hands over each one as soon as it is ready |
 | `Chapter` | Value | What is known about one file, to find the file that goes on where it ends |
@@ -991,7 +993,7 @@ On 1 January 2027, the app's own classes for reading and playing were tried with
 | The highest speed | In 20 of 69 recordings, it is a mistake of the GPS: up to 1,802 km/h, while 99 of 100 readings are below 40 km/h |
 | Recordings without any speed | Two. One lasts for 3 s, and in the other one the camera never found its satellites. They have no dial |
 
-So four things are done before the interface is discussed: 4.30 to 4.33 in [Todo.md](Todo.md).
+So four things were done before the interface is discussed: 4.30 to 4.33 in [Todo.md](Todo.md). They are described in the next sections.
 
 ### 14.8 Reading telemetry while a video is played
 
@@ -1038,6 +1040,24 @@ Tried with two long recordings on an external hard disk, from which another prog
 - The way of Apple is a little faster if all goes well. But it holds decoded pictures in memory, which the app would have to throw away before each jump. If it happens during a jump, in rare cases no picture ever comes again. And it was slower in its worst cases. It is still used for the next recording in the list, which begins right after its preparation.
 - The app only reads when nothing was missing at the last look, which is up to a quarter of a second after a jump. So a disk has nothing more to do while the user drags the slider.
 - When the user goes somewhere else, it stops. If something cannot be read, nobody hears of it before the video is really played.
+
+### 14.10 Fast and backwards from a slow disk
+
+At four times the normal speed, a recording needs about 50 MB in a second. A hard disk delivers up to 200 MB. But Apple's player asks for each part when it is almost too late. So the video stood still for 1.2 to 2 s in 10 of 10 tries, both forwards and backwards.
+
+Now the app reads in advance when a recording is played faster than normal, or backwards. It always stays as far ahead as the user sees in three seconds. It reads one piece after the other, each of up to 16 MB, as they lie in the file. In between, the player gets its turn.
+
+Tried with a recording of more than two hours on an external hard disk, from which another program copied large files at the same time. Each line stands for four tries of 6 s:
+
+| Speed | Longest time between two pictures | Until the picture moves, if the video has rested before | Right after a jump |
+|---|---|---|---|
+| 2× | 28 ms | 0.07 s | 0.20 to 0.21 s |
+| 4× | 42 ms | 0.06 s | 0.38 to 0.39 s |
+| −1× | 69 to 84 ms | 0.53 to 0.56 s | 0.21 to 0.67 s |
+| −2× | 55 to 56 ms | 0.14 to 0.17 s | 0.46 to 0.56 s |
+| −4× | 41 to 42 ms | 0.17 to 0.47 s | 0.46 to 0.60 s |
+
+At four times the speed, the longest time between two pictures is the same as from the internal disk. At normal speed forwards, the player is good enough alone, so nothing is read twice.
 
 ---
 

@@ -50,9 +50,10 @@ import Telemetry
   /// `Duration`. Rarely enough that it costs nothing.
   private static let rhythm = Duration.milliseconds(250)
 
-  /// `supplyLength` is how much is read in advance while a recording stands still.
+  /// `supplyLength` is how much is read in advance.
   ///
-  /// `Duration`. With a single second, some starts from a hard disk were as slow as before.
+  /// `Duration`. As long as the user would need to see it. With a single second, some starts from a
+  /// hard disk were as slow as before.
   private static let supplyLength = Duration.seconds(3)
 
   /// `pictures` hands out the pictures that shall be seen.
@@ -163,6 +164,16 @@ import Telemetry
   ///
   /// `DiskInquiry?`. `nil` as soon as this is done, or if the player goes somewhere else.
   private var supply: DiskInquiry?
+
+  /// `storage` knows where the pictures are on the disk.
+  ///
+  /// `Task<PictureStorage, Never>?`. `nil` until the recording is played fast or backwards.
+  private var storage: Task<PictureStorage, Never>?
+
+  /// `readAhead` reads the next pictures before the player needs them.
+  ///
+  /// `ReadAhead?`. Only while the recording is played fast or backwards.
+  private(set) var readAhead: ReadAhead?
 
   /// `isOver` tells that the clock of the player has come to the end of the recording.
   ///
@@ -341,7 +352,7 @@ import Telemetry
   /// - Parameter number: `Int`. The picture. It must exist.
   private func jump(to number: Int) {
     pictures.expect(number)
-    (target, endSpeed, repetitions) = (number, nil, 0)
+    (target, endSpeed, repetitions, readAhead) = (number, nil, 0, nil)
     (inquiry, supply, isOver, isWaiting, problem) = (nil, nil, false, false, nil)
     jump()
     watch()
@@ -447,6 +458,7 @@ import Telemetry
   /// - Returns: `Bool`. `false` if no other picture is expected.
   private func look() -> Bool {
     guard problem == nil else { return false }
+    keepAhead()
     guard !isWaiting || nextSpeed == nil else { return true }
     let newest = receiver.newest
     let isSilent = latest == .some(newest)
@@ -472,6 +484,23 @@ import Telemetry
       self?.use(problem)
     }
     return true
+  }
+
+  /// `keepAhead()` reads in advance if the player is too slow to do this itself.
+  ///
+  /// At normal speed, it can. This begins a little after the player, so that both do not need the
+  /// disk at the same time when the recording starts to move.
+  private func keepAhead() {
+    guard let direction, direction == .minus || speed > 1 else {
+      readAhead = nil
+      return
+    }
+    let storage = storage ?? Task { [recording] in await PictureStorage(of: recording) }
+    let readAhead = readAhead ?? ReadAhead(from: storage, isBackwards: direction == .minus)
+    (self.storage, self.readAhead) = (storage, readAhead)
+    let (clock, distance) = (clock, Self.supplyLength * speed)
+    let limit = clock.advanced(by: distance)
+    readAhead.follow(min(clock, limit)..<max(clock, limit))
   }
 
   /// `isLate(_:for:)` tells whether a picture is missing.

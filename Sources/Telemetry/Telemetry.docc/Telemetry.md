@@ -12,7 +12,7 @@ This module holds the common telemetry model, one reader for each file format, a
 | Settings and marks | ``SettingKind``, ``SettingValue``, ``Highlight`` |
 | Special readings | ``SatelliteFix``, ``Face``, ``Scene``, ``Hue`` |
 | Videos with their telemetry | ``RecordedVideo``, ``VideoLoader``, ``RecordedTelemetry`` |
-| Reading without disturbing a player | ``DiskCourtesy`` |
+| Reading for a player, and without disturbing it | ``PictureStorage``, ``DiskCourtesy`` |
 | Long recordings in several files | ``JoinedVideo``, ``Chapter`` |
 | Telemetry from a GoPro | ``GoProRecording``, ``GoProStream``, ``GoProReadings``, ``GoProColumn`` |
 

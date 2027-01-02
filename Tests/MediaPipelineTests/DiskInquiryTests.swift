@@ -2,11 +2,12 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import MediaPipeline
 import MovieContainer
 import OverlayFoundation
 import TestSupport
 import Testing
+
+@testable import MediaPipeline
 
 /// `DiskInquiryTests` guards that a disk is asked whenever this is needed, and never otherwise.
 ///
@@ -19,6 +20,8 @@ import Testing
   /// At a quarter of its speed, a film does not have a new picture each time that the player looks.
   /// This is no reason to ask. Even if a picture is late, only the next look counts, because
   /// everything can have come until then.
+  ///
+  /// If a film is played fast, the app always reads in advance. This is one more reader.
   ///
   /// The disk is asked for enough, so that the next look can wait for the same answer. A fast film
   /// is already far from there by then.
@@ -43,14 +46,15 @@ import Testing
     #expect(looks.last.map { (count - 4..<count + 2).contains($0.number) } == true)
     try await clock.ring()
     _ = try await viewer.watch(for: 0.1)
-    #expect(file.waitingCount == 0)
+    let others = speed > 1 ? 1 : 0
+    #expect(file.waitingCount == others)
     try await clock.ring()
-    while file.waitingCount == 0 { try await Task.sleep(for: .milliseconds(1)) }
+    while file.waitingCount == others { try await Task.sleep(for: .milliseconds(1)) }
     try await Task.sleep(for: .milliseconds(300))
     #expect(player.speed == speed && !player.isWaiting)
     try await clock.ring()
     while !player.isWaiting { try await Task.sleep(for: .milliseconds(1)) }
-    #expect(file.waitingCount == 1)
+    #expect(file.waitingCount == others + 1)
   }
 
   /// `everyJumpGetsItsTime()` fails if a slow disk has even more to do because the user drags the
@@ -135,6 +139,33 @@ import Testing
     }
     let end = times.starts[20].advanced(by: .seconds(3))
     #expect(count == times.starts[20...].count { $0 < end } && count < times.starts.count - 20)
+  }
+
+  /// `onlyTheUnusualIsReadInAdvance()` fails if a film in a slow disk stands still again and again
+  /// when it is played fast or backwards, or if the disk has more work than needed at normal speed.
+  ///
+  /// It also fails if this goes on when the film has stopped, or if the wrong side is read. The
+  /// film is so small that the disk is asked for the same piece in both directions.
+  @Test func onlyTheUnusualIsReadInAdvance() async throws {
+    let disk = try await FilmDisk(isSlow: true)
+    let clock = AlarmClock()
+    let (viewer, file) = try await disk.openSleepy(pace: clock)
+    let player = viewer.player
+    for (speed, count) in [(1.0, 0), (2, 1), (0.5, 0), (-0.5, 1)] {
+      try await viewer.stand(at: 90)
+      try await clock.ringUntilNobodySleeps()
+      while player.needsDisk { try await Task.sleep(for: .milliseconds(1)) }
+      file.fallAsleep()
+      player.play(at: speed)
+      try await clock.ring()
+      try await clock.waitForPause()
+      _ = try await viewer.watch(for: 0.1)
+      #expect(file.waitingCount == count, "\(speed)")
+      #expect(player.readAhead?.isBackwards == (count > 0 ? speed < 0 : nil))
+      player.stop()
+      #expect(player.readAhead == nil)
+      file.wakeUp()
+    }
   }
 
   /// `theFirstPictureIsFollowedToo()` fails if nobody can see that the app waits for a disk when a

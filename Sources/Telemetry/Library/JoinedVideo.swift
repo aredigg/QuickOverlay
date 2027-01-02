@@ -32,7 +32,7 @@ public struct JoinedVideo: Sendable {
     /// `pictures` are the pictures of the file, and when they are shown in the recording.
     ///
     /// `(track: MovieTrack, segments: [TrackSegment])?`. `nil` if the file has none.
-    fileprivate var pictures: (track: MovieTrack, segments: [TrackSegment])? {
+    var pictures: (track: MovieTrack, segments: [TrackSegment])? {
       video.pictures.map { track in
         (track, track.segments.compactMap { $0.placed(at: start, lasting: video.length) })
       }
