@@ -68,7 +68,7 @@ extension PlaybackTests {
     for await name in Observations({ preview.visible?.name }) where name == "1" { break }
     stage.workspace.selection = [stage.clips[0].id]
     for await name in Observations({ preview.visible?.name }) where name == "0" { break }
-    #expect(playback.time.nanoseconds == 0)
+    #expect(playback.time == last)
   }
 
   /// `theLostPlaceBelongsToOneVideo()` fails if a video starts somewhere in its middle, because the

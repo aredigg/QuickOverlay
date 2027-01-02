@@ -4,6 +4,7 @@
 
 public import Foundation
 public import Observation
+public import OverlayFoundation
 import Synchronization
 
 /// `OverlayProject` is the project that the user works on in one window.
@@ -32,6 +33,11 @@ import Synchronization
   ///
   /// `[MediaReference.ID: MediaReference]`. States from before do not know them.
   @ObservationIgnored private var relocated: [MediaReference.ID: MediaReference] = [:]
+
+  /// `hasNewPlaces` tells if the user has seen something else since the project was opened.
+  ///
+  /// `Bool`. This alone is no reason to save the project at once. It is enough when it is closed.
+  public private(set) var hasNewPlaces = false
 
   /// `snapshot` is the current state.
   ///
@@ -69,6 +75,21 @@ import Synchronization
     noteRelocation()
   }
 
+  /// `note(_:at:)` notes what the user sees, which cannot be undone.
+  ///
+  /// - Parameters:
+  ///   - clip: `ProjectClip.ID`. The recording. Nothing happens if it is not there any more.
+  ///   - place: `VideoTime`. When the picture appears.
+  public func note(_ clip: ProjectClip.ID, at place: VideoTime) {
+    var next = snapshot
+    guard let index = next.clips.firstIndex(where: { $0.id == clip }) else { return }
+    next.clips[index].place = place.nanoseconds > 0 ? place : nil
+    next.seen = index > 0 ? clip : nil
+    guard next != snapshot else { return }
+    restore(next)
+    hasNewPlaces = true
+  }
+
   /// `change(_:_:)` changes the project.
   ///
   /// The user can undo it in one step, however much it is. If nothing is different afterwards,
@@ -98,6 +119,7 @@ import Synchronization
     let previous = snapshot
     var next = next
     next.replace(relocated)
+    next.keepPlaces(of: previous)
     let groupsByEvent = undoManager.groupsByEvent
     undoManager.groupsByEvent = false
     undoManager.beginUndoGrouping()

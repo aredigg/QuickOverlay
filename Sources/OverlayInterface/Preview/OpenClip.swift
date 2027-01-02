@@ -3,6 +3,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import MediaPipeline
+import MovieContainer
+import OverlayFoundation
 import OverlayRendering
 
 /// `OpenClip` is a recording that can be played.
@@ -41,6 +43,12 @@ import OverlayRendering
   ///
   /// `TelemetryReading`. It can come later than the first picture.
   let telemetry: TelemetryReading
+
+  /// `time` is when the picture appears that is seen.
+  ///
+  /// `VideoTime`. In the whole recording. If the player is on its way to another picture, this is
+  /// the time of that one.
+  var time: VideoTime { player.times.starts[screen.number ?? player.target] }
 
   /// `id` tells two of them apart, even if it is the same recording.
   ///

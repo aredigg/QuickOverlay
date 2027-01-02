@@ -69,17 +69,19 @@ public import Telemetry
   public init(_ project: OverlayProject, loader: VideoLoader = VideoLoader()) {
     self.project = project
     media = ProjectMedia(of: project, loader: loader)
-    preview = ProjectPreview(of: media)
+    preview = ProjectPreview(of: media, in: project)
     playback = Playback(of: preview)
   }
 
   /// `shown` is the recording that shall be seen.
   ///
   /// `ProjectClip?`. One of those that are selected, or one of all if none is. The one that is seen
-  /// already stays if it is among them. Otherwise, it is the first. `nil` if the project is empty.
+  /// already stays if it is among them, and so does the one that was seen when the project was
+  /// closed. Otherwise, it is the first. `nil` if the project is empty.
   var shown: ProjectClip? {
     let candidates = selected.isEmpty ? project.snapshot.clips : selected.clips
-    return candidates.first { $0.id == preview.clip } ?? candidates.first
+    let seen = preview.clip ?? project.snapshot.seen
+    return candidates.first { $0.id == seen } ?? candidates.first
   }
 
   /// `request` tells when this recording must be opened again.
@@ -125,6 +127,11 @@ public import Telemetry
     isExpectingFiles = false
     media.add(places)
   }
+
+  /// `notePlace()` lets the project remember which picture is seen now.
+  ///
+  /// Do this before the project is saved.
+  public func notePlace() { preview.notePlace() }
 
   /// `letGo(of:)` closes all files on a disk, so that it can be ejected.
   ///

@@ -236,6 +236,37 @@ import Testing
     #expect(stage.clips.count == 2 && workspace.shown?.name == "0")
   }
 
+  /// `everyVideoStaysAtItsPlace()` fails if the user has to look for the place in a video again,
+  /// after another one was seen or after the project was opened again, or if another video is seen
+  /// then.
+  @Test func everyVideoStaysAtItsPlace() async throws {
+    let (stage, workspace) = try await list([40, 30, 50])
+    let (preview, playback) = (workspace.preview, workspace.playback)
+    let places = [0: 7, 2: 20]
+    for (number, place) in places.sorted(by: <) {
+      workspace.selection = [stage.clips[number].id]
+      for await name in Observations({ preview.visible?.name }) where name == "\(number)" { break }
+      playback.step(by: place)
+      try #require(preview.visible?.player.target == place)
+    }
+    workspace.selection = [stage.clips[0].id]
+    for await name in Observations({ preview.visible?.name }) where name == "0" { break }
+    #expect(preview.visible?.player.target == 7 && !playback.isPlaying)
+    workspace.selection = [stage.clips[2].id]
+    for await name in Observations({ preview.visible?.name }) where name == "2" { break }
+    workspace.notePlace()
+    let project = OverlayProject()
+    project.restore(workspace.project.snapshot)
+    let reopened = ProjectWorkspace(project)
+    reopened.media.open()
+    for await isOpen in Observations({ reopened.media.progress == nil }) where isOpen { break }
+    #expect(reopened.shown?.name == "2" && reopened.selection.isEmpty)
+    let work = Task.immediate { await reopened.preview.show(reopened.shown) }
+    while reopened.preview.next == nil { try await Task.sleep(for: .milliseconds(1)) }
+    #expect(reopened.preview.next?.player.target == 20)
+    work.cancel()
+  }
+
   /// `nothingHappensWithoutAVideo()` fails if a key stops the app, or seems to do something,
   /// although there is nothing to play.
   @Test func nothingHappensWithoutAVideo() async throws {

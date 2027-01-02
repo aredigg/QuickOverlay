@@ -10,8 +10,10 @@
 /// timeline is a part of the type, so the compiler stops code that confuses the time of a video
 /// with the time of anything else.
 ///
+/// In a file, it is written as its number of nanoseconds.
+///
 /// The type parameter `Timeline` only names the timeline. No value of it is ever created.
-public struct TimePoint<Timeline>: InstantProtocol {
+public struct TimePoint<Timeline>: InstantProtocol, Codable {
   /// `nanoseconds` tells where on the timeline the moment is.
   ///
   /// `Int64`. Counted from the start of the timeline, and negative before it. Reaches 292 years in

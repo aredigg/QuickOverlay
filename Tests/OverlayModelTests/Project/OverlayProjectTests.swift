@@ -5,6 +5,7 @@
 import Foundation
 import MovieContainer
 import Observation
+import OverlayFoundation
 import OverlayModel
 import Synchronization
 import Testing
@@ -75,6 +76,29 @@ import Testing
     #expect(steps == 1 && project.undoManager.groupingLevel == 0)
     #expect(project.undoManager.groupsByEvent)
     NotificationCenter.default.removeObserver(observer)
+  }
+
+  /// `placesAreNoChanges()` fails if watching a video is something that the user could undo, if the
+  /// place in a video is lost because something else is undone, or if a project seems to have new
+  /// places although nothing was seen.
+  @Test func placesAreNoChanges() {
+    let project = OverlayProject()
+    let clips = [clip("a.mp4"), clip("b.mp4")]
+    let (start, later) = (VideoTime(nanoseconds: 0), VideoTime(nanoseconds: 5))
+    project.change("First") { $0.clips = clips }
+    project.change("Second") { $0.clips.reverse() }
+    project.note(clips[1].id, at: start)
+    project.note(clip("c.mp4").id, at: later)
+    #expect(!project.hasNewPlaces && project.snapshot.seen == nil)
+    project.note(clips[0].id, at: later)
+    #expect(project.hasNewPlaces && project.undoManager.undoActionName == "Second")
+    for change in [project.undoManager.undo, project.undoManager.redo] {
+      change()
+      let places = project.snapshot.clips.sorted { $0.name < $1.name }.map(\.place)
+      #expect(places == [later, nil] && project.snapshot.seen == clips[0].id)
+    }
+    project.note(clips[0].id, at: start)
+    #expect(project.snapshot.clips.allSatisfy { $0.place == nil })
   }
 
   /// `nothingToUndoWithoutAChange()` fails if the user must undo several times before anything

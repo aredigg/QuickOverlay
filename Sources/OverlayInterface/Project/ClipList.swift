@@ -30,8 +30,8 @@ struct ClipList: View {
   /// is not. On an iPad, recordings are removed with the menu.
   var body: some View {
     ScrollViewReader { list in
-      rows.onChange(of: workspace.shown?.id) { _, clip in
-        if let clip { list.scrollTo(clip) }
+      rows.onChange(of: [workspace.shown?.id, workspace.preview.visible?.request.clip]) {
+        show(in: list)
       }
     }
     .contextMenu(forSelectionType: ProjectClip.ID.self) { ids in
@@ -40,6 +40,16 @@ struct ClipList: View {
     #if os(macOS)
       .onDeleteCommand(perform: removal)
     #endif
+  }
+
+  /// `show(in:)` scrolls to the recording that is seen.
+  ///
+  /// This happens when the recording is chosen, and once more when its first picture is there. If a
+  /// project has just been opened, the rows do not have their places before that.
+  ///
+  /// - Parameter list: `ScrollViewProxy`. Scrolls the list.
+  private func show(in list: ScrollViewProxy) {
+    if let clip = workspace.shown?.id { list.scrollTo(clip) }
   }
 
   /// `rows` are the recordings, in the order of the project.

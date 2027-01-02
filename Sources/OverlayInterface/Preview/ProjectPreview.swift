@@ -138,12 +138,6 @@ import Telemetry
     set { wish = newValue.map { Wish(clip: clip, speed: $0) } }
   }
 
-  /// `lost` is where a recording stood when one of its files was gone.
-  ///
-  /// `(clip: ProjectClip.ID?, moment: VideoTime)?`. It is seen there again as soon as the file is
-  /// back. `nil` if this has not happened, or if another recording has been seen since.
-  private var lost: (clip: ProjectClip.ID?, moment: VideoTime)?
-
   /// `error` tells why the recording cannot be opened.
   ///
   /// `(any ExplainedError)?`. `nil` if nothing is wrong. Missing files are not mentioned here.
@@ -153,6 +147,11 @@ import Telemetry
   ///
   /// `Bool`. Nothing is opened any more then.
   private var isClosed = false
+
+  /// `project` remembers where each recording stood.
+  ///
+  /// `OverlayProject`. The one that is open in the window.
+  private let project: OverlayProject
 
   /// `media` holds the open files.
   ///
@@ -170,11 +169,14 @@ import Telemetry
   /// `Task<Void, Never>?`. Ends together with the preview.
   @ObservationIgnored private var attention: Task<Void, Never>?
 
-  /// `init(of:)` creates a preview in which nothing is seen yet.
+  /// `init(of:in:)` creates a preview in which nothing is seen yet.
   ///
-  /// - Parameter media: `ProjectMedia`. Holds the open files of the project.
-  init(of media: ProjectMedia) {
+  /// - Parameters:
+  ///   - media: `ProjectMedia`. Holds the open files of the project.
+  ///   - project: `OverlayProject`. The project.
+  init(of media: ProjectMedia, in project: OverlayProject) {
     self.media = media
+    self.project = project
     let needs = Observations { [weak self] in self?.needsDisk }
     attention = Task { [weak self] in
       for await _ in needs { self?.shareDisk() }
@@ -232,7 +234,7 @@ import Telemetry
     self.clip = clip?.id
     if wish?.clip != clip?.id { wish = nil }
     error = nil
-    if let visible, visible.request != request { leave(visible, for: request) }
+    if visible?.request != request { leave() }
     guard let clip, request.isPossible, visible?.request != request, !isClosed else {
       if visible?.request != request { visible = nil }
       (next, opening, wish, isOpening) = (nil, nil, nil, false)
@@ -249,18 +251,17 @@ import Telemetry
     }
   }
 
-  /// `leave(_:for:)` stops the recording that is seen, because another one takes its place.
+  /// `leave()` stops the recording that is seen, and remembers its place.
+  private func leave() {
+    visible?.player.stop()
+    notePlace()
+  }
+
+  /// `notePlace()` lets the project remember what is seen now.
   ///
-  /// - Parameters:
-  ///   - clip: `OpenClip`. The recording that is seen.
-  ///   - request: `Request`. What will be seen. If it is the same recording, one of its files has
-  ///     changed. Then its place is remembered.
-  private func leave(_ clip: OpenClip, for request: Request) {
-    let player = clip.player
-    player.stop()
-    if clip.request.clip == request.clip {
-      lost = (request.clip, player.times.starts[player.target])
-    }
+  /// The recording is seen there again when the user returns to it, or opens the project again.
+  func notePlace() {
+    if let visible, let clip = visible.request.clip { project.note(clip, at: visible.time) }
   }
 
   /// `letGo()` gives up all recordings of which a file was closed.
@@ -272,7 +273,7 @@ import Telemetry
       !request.files.allSatisfy { $0.map(media.isOpen) == true }
     }
     if let visible, isGone(visible.request) {
-      leave(visible, for: visible.request)
+      leave()
       self.visible = nil
     }
     if let opening, isGone(opening.request) {
@@ -326,7 +327,8 @@ import Telemetry
     guard opening?.request == request else { return nil }
     switch (player, screen, size) {
     case (.success(let player?), .success(let processor), let size?):
-      if let lost, lost.clip == clip.id { player.go(to: player.times.index(at: lost.moment)) }
+      let place = project.snapshot.clips.first { $0.id == clip.id }?.place
+      if let place { player.go(to: player.times.index(at: place)) }
       let screen = PreviewScreen(of: player.pictures, on: processor)
       telemetry.show(on: screen)
       return .ready(
@@ -365,6 +367,6 @@ import Telemetry
     for await isDecided in states where isDecided { break }
     guard !Task.isCancelled, next?.id == clip.id else { return }
     if let speedAfterOpening { clip.player.play(at: speedAfterOpening) }
-    (visible, next, opening, wish, lost, isOpening) = (clip, nil, nil, nil, nil, false)
+    (visible, next, opening, wish, isOpening) = (clip, nil, nil, nil, false)
   }
 }

@@ -67,7 +67,7 @@ Select an item to change its size, colours, font and units in the panel on the r
 
 ### 4. Watch the result
 
-Press Space to play. A video stops at its end. To play another one, select it in the list.
+Press Space to play. A video stops at its end. To play another one, select it in the list. Each video stays where you left it, also when you open the project again.
 
 Choose **View > Enter Full Screen** to see the video with its overlay on the whole screen, without making a file.
 

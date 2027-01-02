@@ -22,19 +22,26 @@ import Testing
 
   /// `aProjectComesBackAsItWas()` fails if something is lost or mixed up between saving and
   /// opening.
-  @Test func aProjectComesBackAsItWas() async throws {
+  ///
+  /// The places in the videos belong to it too.
+  @Test @MainActor func aProjectComesBackAsItWas() async throws {
     let folder = try TemporaryFolder(with: ["a.mp4": "", "b.mp4": ""])
     let bookmark = try #require(await FileBookmark(folder.place.appending(path: "a.mp4")))
     let identity = MovieIdentity(size: 7, fingerprint: Data([1, 2, 3]))
-    var project = ProjectSnapshot()
-    project.clips = [("a.mp4", bookmark), ("Øvre Årdal 100%.mp4", nil)].map { name, bookmark in
+    let work = OverlayProject()
+    let clips = [("a.mp4", bookmark), ("Øvre Årdal 100%.mp4", nil)].map { name, bookmark in
       ProjectClip(
         MediaReference(folder.place.appending(path: name), bookmark: bookmark, identity: identity))
     }
+    work.change("Add") { $0.clips = clips }
+    for (number, clip) in clips.enumerated() {
+      work.note(clip.id, at: VideoTime(nanoseconds: 3_600_000_000_001 + Int64(number)))
+    }
+    let project = work.snapshot
     let place = folder.place.appending(path: "Trip.quickoverlay")
     try ProjectFile(project).package().write(to: place, originalContentsURL: nil)
     let saved = try ProjectFile(FileWrapper(url: place, options: .immediate))
-    #expect(saved.project == project)
+    #expect(saved.project == project && saved.project.seen == clips[1].id)
   }
 
   /// `earlierProjectsStayReadable()` fails if a project from an earlier version of the app cannot

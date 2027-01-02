@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 public import Foundation
+public import OverlayFoundation
 
 /// `ProjectClip` is one recording in a project.
 ///
@@ -19,6 +20,11 @@ public struct ProjectClip: Codable, Hashable, Identifiable, Sendable {
   ///
   /// `[MediaReference]`. In the order in which they were recorded. Never empty.
   public internal(set) var files: [MediaReference]
+
+  /// `place` is where the user has seen the recording last.
+  ///
+  /// `VideoTime?`. When this picture appears. `nil` if it is the first one.
+  public internal(set) var place: VideoTime?
 
   /// `name` is what the user calls the recording.
   ///

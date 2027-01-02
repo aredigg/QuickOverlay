@@ -36,7 +36,8 @@ import Testing
   /// `everyCommandDoesSomething()` fails if a command is always dimmed, because nothing in the app
   /// knows it.
   @Test func everyCommandDoesSomething() throws {
-    let document = try #require(NSDocumentController.shared.documents.first)
+    let projects = TestProjects()
+    let document = try projects.openNew()
     let application = NSApplication.shared
     let all = [
       document, document.windowForSheet, NSDocumentController.shared, application,

@@ -167,11 +167,7 @@ import OverlayFoundation
   ///
   /// `VideoTime`. In the whole recording. If the recording is on its way to another picture, this
   /// is the time of that one. The start if there is no recording.
-  var time: VideoTime {
-    guard let clip = preview.visible else { return VideoTime(nanoseconds: 0) }
-    let target = clip.player.target
-    return clip.player.times.starts[clip.screen.number ?? target]
-  }
+  var time: VideoTime { preview.visible?.time ?? VideoTime(nanoseconds: 0) }
 
   /// `place(on:)` is where the knob of a slider belongs.
   ///

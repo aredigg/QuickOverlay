@@ -3,12 +3,13 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import MediaPipeline
 import MovieContainer
 import OverlayFoundation
-import OverlayInterface
 import OverlayModel
 import Testing
 
+@testable import OverlayInterface
 @testable import QuickOverlay
 
 /// `SaveTests` guards the user's work in the finished app, where macOS decides when a project is
@@ -35,6 +36,59 @@ import Testing
     await projects.finish(reopened)
     #expect(projects.names(in: reopened) == ["a", "b"])
     #expect(reopened !== project && !reopened.hasUnautosavedChanges)
+  }
+
+  /// `thePlaceInAVideoComesBack(isQuitting:)` fails if the user has to look for the place in a
+  /// video again after a project was closed, or after the app was quit.
+  ///
+  /// Watching a video alone must not save the project all the time.
+  ///
+  /// - Parameter isQuitting: `Bool`. If `true`, the whole app ends, and not only the project.
+  /// - Throws: `any Error`. If the videos cannot be written, or the project cannot be saved.
+  @Test(arguments: [false, true]) func thePlaceInAVideoComesBack(isQuitting: Bool) async throws {
+    let project = try await projects.make(with: ["a.mp4", "b.mp4"])
+    let window = try await projects.watch(project)
+    let (workspace, place) = (project.workspace, try await projects.save(project))
+    let clip = workspace.project.snapshot.clips[1]
+    workspace.selection = [clip.id]
+    try await projects.wait(in: window) { workspace.preview.visible?.name == "b" }
+    workspace.playback.step(by: 4)
+    try await projects.wait(in: window) { workspace.preview.visible?.screen.number == 4 }
+    #expect(!project.hasUnautosavedChanges)
+    if isQuitting {
+      let delegate = try #require(NSApplication.shared.delegate as? AppDelegate)
+      var isSaved = false
+      #expect(!delegate.savePlaces { isSaved = true })
+      while !isSaved { try await Task.sleep(for: .milliseconds(1)) }
+      project.close()
+    } else {
+      window.performClose(nil)
+      while projects.all.contains(project) { try await Task.sleep(for: .milliseconds(10)) }
+    }
+    let reopened = try await projects.open(place)
+    try await projects.wait(in: try await projects.watch(reopened)) {
+      reopened.workspace.preview.visible?.screen.number == 4
+    }
+    #expect(reopened.workspace.shown?.id == clip.id && !reopened.hasUnautosavedChanges)
+  }
+
+  /// `aLockedProjectIsClosedWithoutAQuestion()` fails if somebody who only watches the videos of a
+  /// locked project has to decide what to do with its changes.
+  @Test func aLockedProjectIsClosedWithoutAQuestion() async throws {
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let place = try await projects.save(project)
+    let files = FileManager.default
+    try files.setAttributes([.immutable: true], ofItemAtPath: place.path())
+    defer { try? files.setAttributes([.immutable: false], ofItemAtPath: place.path()) }
+    project.workspace.playback.step(by: 4)
+    try await projects.wait(in: window) { project.workspace.preview.visible?.screen.number == 4 }
+    window.performClose(nil)
+    while projects.all.contains(project) {
+      try #require(window.attachedSheet == nil)
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(try projects.saved(at: place).clips.allSatisfy { $0.place == nil })
   }
 
   /// `changesAreSavedByThemselves()` fails if the user would have to remember to save, or if macOS

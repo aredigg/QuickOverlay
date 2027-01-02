@@ -14,6 +14,11 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
   /// `[ProjectClip]`. In the order in which they are played. Each file is there only once.
   public var clips: [ProjectClip] = []
 
+  /// `seen` stands for the recording that the user has seen last.
+  ///
+  /// `ProjectClip.ID?`. `nil` if it is the first one.
+  public internal(set) var seen: ProjectClip.ID?
+
   /// `init()` creates an empty project.
   public init() {}
 
@@ -95,6 +100,18 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
       first.files = Array(clip.files.prefix(1))
       return [first] + clip.files.dropFirst().map(ProjectClip.init)
     }
+  }
+
+  /// `keepPlaces(of:)` takes over what was seen last, and where.
+  ///
+  /// - Parameter other: `ProjectSnapshot`. The same project at another moment. What it does not
+  ///   have stays as it is.
+  mutating func keepPlaces(of other: ProjectSnapshot) {
+    let others = Dictionary(other.clips.map { ($0.id, $0) }) { first, _ in first }
+    for index in clips.indices {
+      if let clip = others[clips[index].id] { clips[index].place = clip.place }
+    }
+    seen = other.seen
   }
 
   /// `replace(_:)` exchanges files.

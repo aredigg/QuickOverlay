@@ -151,6 +151,42 @@ final class ProjectDocument: NSDocument {
     super.close()
   }
 
+  /// `canClose(withDelegate:shouldClose:contextInfo:)` saves the places in the videos before the
+  /// project is closed.
+  ///
+  /// - Parameters:
+  ///   - delegate: `Any`. Waits for the answer.
+  ///   - shouldCloseSelector: `Selector?`. What it is told.
+  ///   - contextInfo: `UnsafeMutableRawPointer?`. Something of its own, which it gets back.
+  override func canClose(
+    withDelegate delegate: Any, shouldClose shouldCloseSelector: Selector?,
+    contextInfo: UnsafeMutableRawPointer?
+  ) {
+    savePlaces {
+      unsafe super.canClose(
+        withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo)
+    }
+  }
+
+  /// `savePlaces(_:)` saves where the user was in each video, if this has changed.
+  ///
+  /// Watching a video is no reason to save the project all the time, because macOS holds up the
+  /// window for a moment after that. If the place cannot be saved, for example because the project
+  /// is locked, nobody is asked what to do. It is not important enough.
+  ///
+  /// - Parameter completion: `() -> Void`. Called when this is finished, also if it did not work.
+  func savePlaces(_ completion: @escaping () -> Void) {
+    workspace.notePlace()
+    let target =
+      fileURL.map { ($0, SaveOperationType.autosaveInPlaceOperation) }
+      ?? autosavedContentsFileURL.map { ($0, .autosaveElsewhereOperation) }
+    guard project.hasNewPlaces, let (place, operation) = target, let fileType else {
+      completion()
+      return
+    }
+    save(to: place, ofType: fileType, for: operation) { _ in completion() }
+  }
+
   /// `isUntouched` tells whether nothing has happened in this project since it was created.
   ///
   /// `Bool`. `false` if something could be undone or done again.

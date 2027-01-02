@@ -62,6 +62,39 @@ import OverlayModel
     retryMissingVideos()
   }
 
+  /// `applicationShouldTerminate(_:)` saves the places in the videos before the app ends.
+  ///
+  /// macOS has saved all other changes already. It does not ask the projects again.
+  ///
+  /// - Parameter sender: `NSApplication`. This app.
+  /// - Returns: `NSApplication.TerminateReply`. macOS only has to wait if something is saved.
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    var isWaiting = false
+    let isFinished = savePlaces {
+      if isWaiting { sender.reply(toApplicationShouldTerminate: true) }
+    }
+    isWaiting = !isFinished
+    return isFinished ? .terminateNow : .terminateLater
+  }
+
+  /// `savePlaces(_:)` saves where the user was in each video, in all projects.
+  ///
+  /// This does not use a task. If a task makes the app end, no other one is continued any more, and
+  /// the app would wait forever.
+  ///
+  /// - Parameter completion: `() -> Void`. Called once, when all projects are finished.
+  /// - Returns: `Bool`. `true` if this was so at once.
+  @discardableResult func savePlaces(_ completion: @escaping () -> Void) -> Bool {
+    var count = projects.count + 1
+    let finish = {
+      count -= 1
+      if count == 0 { completion() }
+    }
+    for project in projects { project.savePlaces(finish) }
+    finish()
+    return count == 0
+  }
+
   /// `retryMissingVideos()` opens the videos that are there again, in all projects.
   private func retryMissingVideos() {
     for project in projects { project.workspace.media.retry() }
