@@ -44,6 +44,11 @@ public struct RouteSummary: Sendable {
   /// `Double?`. In meters. `nil` if its position was never known.
   public let distance: Double?
 
+  /// `line` is the way on a map.
+  ///
+  /// `RouteLine?`. `nil` if the position was never known.
+  public let line: RouteLine?
+
   /// `highestSpeed` is the highest speed that was measured and can be true.
   ///
   /// `Double?`. In meters per second. `nil` if no speed was measured.
@@ -93,7 +98,7 @@ public struct RouteSummary: Sendable {
     let way = places.map {
       TravelledDistance(along: $0, speeds: numbers(.spaceSpeed) ?? speeds, dilution: dilutions)
     }
-    distance = way?.meters
+    (distance, line) = (way?.meters, way?.line)
     averageSpeed = way.flatMap {
       $0.duration > .zero ? $0.meters / ($0.duration / .seconds(1)) : nil
     }

@@ -28,6 +28,17 @@ struct SystemAccessRule: ProjectRule {
   private static let internet =
     "The internet is reached through `WebClient` only, so nothing can be sent unnoticed."
 
+  /// `maps` tells who shows maps from Apple.
+  ///
+  /// `String`. The message for all other code that uses them.
+  private static let maps =
+    "Maps from Apple are shown by `AppleMap` only, which waits until the user has agreed."
+
+  /// `mapFile` is the only file that can use maps from Apple.
+  ///
+  /// `String`. They load from the internet by themselves.
+  private static let mapFile = "Sources/OverlayInterface/Information/AppleMap.swift"
+
   /// `time` tells where time comes from.
   ///
   /// `String`. The message for code that asks for the time, or waits, directly.
@@ -41,7 +52,7 @@ struct SystemAccessRule: ProjectRule {
     "FileDescriptor": files, "FileHandle": files, "FileManager": files,
     "InputStream": files, "OutputStream": files,
     "NWConnection": internet, "NetworkConnection": internet, "URLSession": internet,
-    "WKWebView": internet, "WebPage": internet,
+    "WKWebView": internet, "WebPage": internet, "MapKit": maps,
     "ContinuousClock": time, "SuspendingClock": time,
   ]
 
@@ -59,7 +70,8 @@ struct SystemAccessRule: ProjectRule {
       guard !Self.freeFolders.contains(where: file.path.hasPrefix) else { return [] }
       let code = file.source?.code ?? []
       return code.indices.compactMap { index in
-        message(at: index, in: code).map {
+        guard file.path != Self.mapFile || code[index].text != "MapKit" else { return nil }
+        return message(at: index, in: code).map {
           Finding(path: file.path, position: code[index].position, message: $0)
         }
       }

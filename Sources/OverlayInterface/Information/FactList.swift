@@ -24,16 +24,21 @@ struct FactList: View {
 
   /// `body` has the names at the left and the values at the right.
   ///
-  /// `some View`. A note stands below the name.
+  /// `some View`. A note stands below both.
   var body: some View {
     ForEach(facts.indices, id: \.self) { index in
       let fact = facts[index]
-      LabeledContent {
-        Text(verbatim: fact.value).textSelection(.enabled)
-      } label: {
-        Text(verbatim: fact.name)
-        if let note = fact.note { Text(verbatim: note) }
+      VStack(alignment: .leading, spacing: 2) {
+        LabeledContent {
+          Text(verbatim: fact.value).textSelection(.enabled)
+        } label: {
+          Text(verbatim: fact.name)
+        }
+        if let note = fact.note {
+          Text(verbatim: note).font(.caption).foregroundStyle(.secondary)
+        }
       }
+      .accessibilityElement(children: .combine)
     }
   }
 }

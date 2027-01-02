@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+import TelemetryAnalysis
 
 /// `RouteField` tells what the satellites say about the recording that is seen.
 ///
@@ -35,6 +36,7 @@ struct RouteField: View {
       let telemetry = workspace.shownTelemetry
       if let route = telemetry?.route {
         FactList(RouteFacts(of: route).list)
+        if let line = route.line, !line.pieces.isEmpty { RouteMap(of: line) }
       } else if telemetry?.sensors != nil {
         Text(.noPositions).foregroundStyle(.secondary)
       } else if telemetry?.isFinished != true {

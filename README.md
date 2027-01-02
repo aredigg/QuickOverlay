@@ -44,7 +44,7 @@ Beside the video you see three fields:
 | Field | Shows |
 |---|---|
 | **Video** | Camera, settings and what data was found |
-| **GPS** | Signal quality, distance, highest speed and a small map |
+| **GPS** | Signal quality, distance, highest speed and, if you agree, a small map from Apple |
 | **Now** | All values for the picture you are looking at |
 
 Close the fields that you do not need, or hide them all with **View > Hide Information**. The list can be hidden in the same menu.

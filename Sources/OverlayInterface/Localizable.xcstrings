@@ -325,6 +325,18 @@
         }
       }
     },
+    "hideMap" : {
+      "comment" : "Button. Removes the map, and loads nothing more from Apple.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Map"
+          }
+        }
+      }
+    },
     "highestSpeed" : {
       "comment" : "Name of a line about GPS.",
       "extractionState" : "manual",
@@ -441,6 +453,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Looking for videos…"
+          }
+        }
+      }
+    },
+    "mapQuestion" : {
+      "comment" : "Explains what happens before a map is loaded for the first time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A map from Apple can show the route. Apple then learns roughly where this video was recorded."
           }
         }
       }
@@ -1057,6 +1081,18 @@
         }
       }
     },
+    "satellitePictures" : {
+      "comment" : "Switch below the map. Shows pictures from above instead of a drawn map.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satellite pictures"
+          }
+        }
+      }
+    },
     "satellites" : {
       "comment" : "Name of the sensor that receives GPS and other satellites.",
       "extractionState" : "manual",
@@ -1269,6 +1305,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "White balance"
+          }
+        }
+      }
+    },
+    "showMap" : {
+      "comment" : "Button. Loads the map from Apple.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Map"
           }
         }
       }

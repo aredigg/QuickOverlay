@@ -70,6 +70,29 @@ import Testing
     #expect(summary.shareWithFix == 8.0 / 9)
   }
 
+  /// `theLineShowsTheWay()` fails if a map has to draw far too many points, if the line leaves the
+  /// way because of a mistake, if it crosses a gap, or if it does not reach both ends.
+  ///
+  /// - Throws: `any Error`. If there is no summary.
+  @Test func theLineShowsTheWay() throws {
+    var ride = InventedRide(speeds: [Double](repeating: 20, count: 2000))
+    ride.missing = 5000..<6000
+    for reading in 9000..<9010 { ride.mistakes[reading] = 400 }
+    let line = try #require(try summary(of: ride).line)
+    let (first, last) = (try #require(line.pieces.first), try #require(line.pieces.last))
+    #expect(first.count + last.count > 500 && line.pieces.map(\.count).reduce(0, +) < 2100)
+    let way = line.pieces.map { piece in
+      piece.indices.dropFirst().reduce(0) {
+        $0 + Geodesic(from: piece[$1 - 1], to: piece[$1]).distance
+      }
+    }
+    #expect(abs(way.reduce(0, +) - 38_000) < 100, "\(way)")
+    let meters = [first[0], first[first.count - 1], last[last.count - 1]]
+      .map { $0.latitude * 110_574.28 }
+    let ends = [0.0, 10_000, 40_000]
+    #expect(zip(meters, ends).allSatisfy { abs($0 - $1) < 7 }, "\(meters)")
+  }
+
   /// `theGradeIsHonest(dilution:missing:grade:)` fails if bad positions are praised, or if a
   /// receiver that hardly ever knew its position gets the grade of the few good moments.
   ///

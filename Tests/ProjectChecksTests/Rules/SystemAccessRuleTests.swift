@@ -16,6 +16,7 @@ import Testing
     "let session = URLSession.shared",
     "let link = NWConnection(host: \"example.com\", port: 443, using: .tls)",
     "let page = WKWebView()",
+    "import MapKit",
     "let names = try FileManager.default.contentsOfDirectory(atPath: path)",
     "let handle = FileHandle(forReadingAtPath: path)",
     "let file = try FileDescriptor.open(path, .readOnly)",
@@ -74,5 +75,14 @@ import Testing
     for path in ["Sources/OverlayFoundation/A.swift", "Sources/Telemetry/System/A.swift"] {
       #expect(SystemAccessRule().lines(in: code, at: path) == [1], "\(path)")
     }
+  }
+
+  /// `onlyOneFileShowsMaps()` fails if a map from Apple could load from the internet without the
+  /// question before it, or if the file that asks is rejected.
+  @Test func onlyOneFileShowsMaps() {
+    let folder = "Sources/OverlayInterface/Information/"
+    let code = "import MapKit\nlet today = Date()"
+    #expect(SystemAccessRule().lines(in: code, at: folder + "AppleMap.swift") == [2])
+    #expect(SystemAccessRule().lines(in: code, at: folder + "RouteMap.swift") == [1, 2])
   }
 }

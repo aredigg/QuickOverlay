@@ -754,7 +754,7 @@ This is our reading of the published terms, not legal advice.
 The app is for the whole world, so every standard source covers the whole world. Map services for single countries can come later.
 
 - **Exports and overlay items:** OpenFreeMap or an imported file for the map, Mapterhorn for terrain with AWS as second choice, Natural Earth for the globe.
-- **The GPS summary field:** Apple Maps, only on screen and only after permission. It gives a good map early, and it is the one place with satellite pictures.
+- **The GPS summary field:** Apple Maps, only on screen and only after permission. It gives a good map early, and it is the one place with satellite pictures. The field asks before the first map is loaded, and the map can be hidden again at any time. Apple's map loads by itself, without our own way to the internet. So only one file may use it, and the project checks make sure of that.
 
 ### 13.3 Map in 2D
 

@@ -34,6 +34,11 @@ struct TravelledDistance: Sendable {
   /// `Double`. Along the ground.
   let meters: Double
 
+  /// `line` is the way.
+  ///
+  /// `RouteLine`. Through all positions that count.
+  let line: RouteLine
+
   /// `duration` is how much time there is between the first and the last position that count.
   ///
   /// `Duration`. With all stops.
@@ -56,11 +61,13 @@ struct TravelledDistance: Sendable {
     let moments = places.times.moments
     var (meters, explained) = (0.0, 0.0)
     var (first, last, anchor) = (Int?.none, 0, 0)
+    var (pieces, isBroken) = ([[Coordinate]](), false)
     for index in moments.indices {
       let moment = moments[index]
       if let dilution = dilution?.reading(at: moment), dilution > Self.largestDilution { continue }
       guard first != nil else {
         (first, last, anchor) = (index, index, index)
+        pieces.append([places.values[index]])
         continue
       }
       let isNext = last == index - 1 && !places.times.isGap(after: last)
@@ -70,15 +77,19 @@ struct TravelledDistance: Sendable {
         explained += (before + speed) / 2 * (moments[last].duration(to: moment) / .seconds(1))
       } else {
         explained += Geodesic(from: places.values[last], to: places.values[index]).distance
+        isBroken = true
       }
       last = index
       let step = Geodesic(from: places.values[anchor], to: places.values[index]).distance
       guard step >= Self.shortestStep else { continue }
       let isCredible = step <= explained * Self.tolerance.factor + Self.tolerance.rest
       meters += isCredible ? step : explained
-      (anchor, explained) = (index, 0)
+      if isBroken || !isCredible { pieces.append([]) }
+      pieces[pieces.count - 1].append(places.values[index])
+      (anchor, explained, isBroken) = (index, 0, false)
     }
     self.meters = meters
+    line = RouteLine(pieces, lasting: meters)
     duration = first.map { moments[$0].duration(to: moments[last]) } ?? .zero
   }
 }
