@@ -4,6 +4,7 @@
 
 import AppKit
 import OverlayInterface
+import OverlayModel
 
 /// `MenuBar` holds the commands of the app.
 ///
@@ -87,6 +88,12 @@ import OverlayInterface
       .splitIntoFiles, #selector(ProjectDocument.splitVideos(_:)),
       symbol: "arrow.trianglehead.branch")
 
+    let arrange = NSMenu(title: String(localized: .arrangeMenu))
+    for (number, mode) in PlacementMode.allCases.enumerated() {
+      arrange.add(mode.name, #selector(ProjectDocument.changePlacement(_:)), "\(number + 1)")
+      arrange.items.last?.representedObject = mode
+    }
+
     let view = NSMenu(title: String(localized: .viewMenu))
     view.add(
       .showList, #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control])
@@ -106,7 +113,7 @@ import OverlayInterface
     help.add(.guide, #selector(AppDelegate.showGuide(_:)), "?")
 
     let playback = PlaybackMenu(with: Playback.speeds)
-    for menu in [app, file, edit, view, playback, windows, help] { main.add(menu) }
+    for menu in [app, file, edit, arrange, view, playback, windows, help] { main.add(menu) }
   }
 
   /// `install(in:)` shows the menus.

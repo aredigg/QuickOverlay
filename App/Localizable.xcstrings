@@ -25,6 +25,18 @@
         }
       }
     },
+    "arrangeMenu" : {
+      "comment" : "The title of the menu with commands that place the items on the video.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrange"
+          }
+        }
+      }
+    },
     "bringAllToFront" : {
       "comment" : "Command in the Window menu, as in every Mac app.",
       "extractionState" : "manual",

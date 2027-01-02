@@ -171,4 +171,32 @@ import Testing
     #expect(Set(middles()) == [[1704, 954], [1704, 786], [662, 300]])
     #expect(Set(project.items.map(\.id)) == Set(ids) && project.items[1].id == ids[1])
   }
+
+  /// `nothingJumpsWhenTheWayChanges(from:)` fails if an item moves because the user places items in
+  /// another way from now on, or if it jumps when the user takes it out of a stack or off the grid.
+  ///
+  /// - Parameter old: `PlacementMode`. How the item was placed before.
+  /// - Throws: `any Error`. If the item is gone.
+  @Test(arguments: PlacementMode.allCases) func nothingJumpsWhenTheWayChanges(
+    from old: PlacementMode
+  ) throws {
+    let project = project()
+    let (editor, id) = (ItemEditor(of: project, remembering: settings), project.items[0].id)
+    func frame() throws -> ItemFrame {
+      project.layout(in: space).frame(of: try #require(project.items.first { $0.id == id }))
+    }
+    editor.mode = old
+    editor.press(at: [360, 300], in: space, isAdding: false)
+    editor.drag(by: [25, 15], in: space, reach: 0)
+    editor.release()
+    let before = try frame()
+    for mode in PlacementMode.allCases {
+      editor.mode = mode
+      #expect(try frame() == before)
+    }
+    editor.mode = .free
+    editor.press(at: before.low + 10, in: space, isAdding: false)
+    editor.drag(by: [5, 11], in: space, reach: 0)
+    #expect(try frame() == before.moved(by: [5, 11]))
+  }
 }

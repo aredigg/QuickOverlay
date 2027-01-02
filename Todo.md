@@ -168,7 +168,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.11** Place items freely, with snapping and guides. (P3, P6, P9)
 - ☑ ☑ ☑ **5.12** Place items on a grid. (P4)
 - ☑ ☑ ☑ **5.13** Place items in the nine set positions, neatly stacked. (P5)
-- ☐ ☐ ☐ **5.14** Change placement mode without moving the item.
+- ☑ ☑ ☑ **5.14** Change placement mode without moving the item.
 - ☐ ☐ ☐ **5.15** Adapt the layout when the picture changes shape. (P10)
 - ☐ ☐ ☐ **5.16** Resize, rotate, lock, hide, group, order, duplicate, align and distribute items. (P7)
 - ☐ ☐ ☐ **5.17** Move items in small steps with the arrow keys. (P8)

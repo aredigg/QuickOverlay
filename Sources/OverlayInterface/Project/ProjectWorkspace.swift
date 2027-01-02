@@ -64,6 +64,14 @@ public import Telemetry
     didSet { UserDefaults.standard.set(isInformationShown, forKey: Self.informationKey) }
   }
 
+  /// `placement` is how items are placed from now on.
+  ///
+  /// `PlacementMode`. The same as in the toolbar.
+  public var placement: PlacementMode {
+    get { editor.mode }
+    set { editor.mode = newValue }
+  }
+
   /// `areGuidesShown` tells if lines on the video help to place items.
   ///
   /// `Bool`. The app remembers it. The finished video never has them.

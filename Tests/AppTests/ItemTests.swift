@@ -97,7 +97,8 @@ import Testing
     try mouse.hold([])
   }
 
-  /// `theGridIsChosenInTheToolbar()` fails if the user cannot choose the grid in the toolbar, if
+  /// `theGridIsChosenInTheToolbar()` fails if the user cannot choose the grid in the
+  /// toolbar or in the menu, if the menu ticks another way, if
   /// an item that is dragged or added then is between two cells, or if it gets there without being
   /// moved.
   @Test func theGridIsChosenInTheToolbar() async throws {
@@ -121,6 +122,15 @@ import Testing
     #expect(picker.sendAction(picker.action, to: picker.target))
     try await projects.wait(in: window) { editor.mode == .grid }
     #expect(content.snapshot.items.map(\.mode) == [.free])
+    let commands = NSApp.mainMenu?.items.compactMap(\.submenu).flatMap(\.items) ?? []
+    let action = #selector(ProjectDocument.changePlacement(_:))
+    let modes = commands.filter { $0.action == action }
+    #expect(modes.count == PlacementMode.allCases.count)
+    for mode in modes.reversed() + [modes[1]] {
+      #expect(NSApp.sendAction(action, to: project, from: mode))
+      #expect(modes.filter { project.validateUserInterfaceItem($0) && $0.state == .on } == [mode])
+    }
+    #expect(editor.mode == .grid && content.snapshot.items.map(\.mode) == [.free])
     try mouse.drag(from: place(216, 864), to: place(700, 400))
     try await projects.wait(in: window) { content.snapshot.items.map(\.mode) == [.grid] }
     project.workspace.add(ItemTemplate(.height, as: .digits))

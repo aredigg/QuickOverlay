@@ -64,7 +64,8 @@ import Testing
   ///   - key: `String`. The key.
   ///   - modifiers: `NSEvent.ModifierFlags`. The keys to hold down with it.
   @Test(
-    arguments: ["n", "o", "s", "w", "q", "h", "m", "z", "x", "c", "v", "a", "?"].map {
+    arguments: ["n", "o", "s", "w", "q", "h", "m", "z", "x", "c", "v", "a", "?", "1", "2", "3"].map
+    {
       ($0, .command)
     }
       + ["z", "s"].map { ($0, [.command, .shift]) }

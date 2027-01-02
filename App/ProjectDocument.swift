@@ -253,6 +253,25 @@ final class ProjectDocument: NSDocument {
     workspace.areGuidesShown.toggle()
   }
 
+  /// `changePlacement(_:)` decides how items are placed from now on.
+  ///
+  /// Nothing moves because of it.
+  ///
+  /// - Parameter sender: `Any?`. The menu item. Holds the `PlacementMode`.
+  @objc func changePlacement(_ sender: Any?) {
+    guard let mode = (sender as? NSMenuItem)?.representedObject as? PlacementMode else { return }
+    workspace.placement = mode
+  }
+
+  /// `canChangePlacement(with:)` ticks the way in which items are placed now.
+  ///
+  /// - Parameter item: `NSMenuItem?`. The menu item.
+  /// - Returns: `Bool`. `false` if there is no video.
+  private func canChangePlacement(with item: NSMenuItem?) -> Bool {
+    item?.state = item?.representedObject as? PlacementMode == workspace.placement ? .on : .off
+    return !workspace.project.snapshot.clips.isEmpty
+  }
+
   /// `canShowGuides(with:)` tells in the menu what the command for the lines does now.
   ///
   /// - Parameter item: `NSMenuItem?`. The menu item.
@@ -284,6 +303,7 @@ final class ProjectDocument: NSDocument {
     case #selector(joinVideos(_:)): workspace.selected.canBeJoined
     case #selector(splitVideos(_:)): workspace.selected.canBeSplit
     case #selector(showInformation(_:)): canShowInformation(with: item as? NSMenuItem)
+    case #selector(changePlacement(_:)): canChangePlacement(with: item as? NSMenuItem)
     case #selector(showGuides(_:)): canShowGuides(with: item as? NSMenuItem)
     case #selector(playOrPause(_:)), #selector(playForwards(_:)), #selector(playBackwards(_:)),
       #selector(stopPlaying(_:)), #selector(showPreviousFrame(_:)), #selector(showNextFrame(_:)),
