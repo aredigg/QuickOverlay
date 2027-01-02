@@ -482,7 +482,7 @@ Any single measurement can use any suitable style. G1, G2, G3 and G7 are built i
 | L8 | Drawn at the video's own frame rate with motion finer than a pixel | GPStitch | 3 |
 | L9 | A choice for missing data: hide, show a dash, or keep the last value for a while | CamHUD | 10 |
 | L10 | Sensible ranges and tick marks chosen from the data, changeable by hand | CamHUD | 10 |
-| L11 | Slower updates on purpose, for a stepped look | CamHUD | Later |
+| L11 | Numbers that change only as often as people can read them, or more slowly on purpose, for a stepped look | CamHUD, your wish | 5 |
 | L12 | A choice of accent colour, and of dark or light panels | Your wish | 5 |
 | L13 | Variants that look like real instruments, with metal, glass and printed scales (skeuomorphic) | Your wish | 10 |
 
