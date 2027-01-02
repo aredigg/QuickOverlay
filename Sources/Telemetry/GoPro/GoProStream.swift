@@ -111,18 +111,21 @@ public struct GoProStream: Sendable {
     return readings
   }
 
-  /// `measurements(noting:)` reads everything that the app knows how to show.
+  /// `measurements(during:noting:)` reads what the app knows how to show.
   ///
-  /// - Parameter problems: `inout [FileError]`. Damaged pieces are added to it.
+  /// - Parameters:
+  ///   - period: `Range<SourceTime>?`. Only the pieces that start in this time are read, which is
+  ///     much faster. `nil` for everything.
+  ///   - problems: `inout [FileError]`. Damaged pieces are added to it.
   /// - Returns: `[MeasurementKind: MeasurementValues]`. In standard units. Only those of `kinds`,
   ///   and only those that were really measured.
   public func measurements(
-    noting problems: inout [FileError]
+    during period: Range<SourceTime>? = nil, noting problems: inout [FileError]
   ) -> [MeasurementKind: MeasurementValues] {
     guard !kinds.isEmpty, var collector = Self.collector(for: parts[0], from: device) else {
       return [:]
     }
-    visit(noting: &problems) { stream, next, beat throws(FileError) in
+    visit(during: period, noting: &problems) { stream, next, beat throws(FileError) in
       try collector.add(next, from: stream, at: beat)
     }
     return collector.measurements
@@ -140,20 +143,22 @@ public struct GoProStream: Sendable {
     return GoProSatellites(stream) ?? GoProPictures(stream) ?? GoProSensor(stream)
   }
 
-  /// `visit(noting:_:)` reads one piece after the other.
+  /// `visit(during:noting:_:)` reads one piece after the other.
   ///
   /// - Parameters:
+  ///   - period: `Range<SourceTime>?`. Only the pieces that start in this time are read. `nil`
+  ///     for everything.
   ///   - problems: `inout [FileError]`. Damaged pieces are added to it.
   ///   - use: `(GPMFStream, GoProReadings, GoProRhythm.Beat) throws(FileError) -> Void`. Gets each
   ///     piece that is not damaged, with its readings and the time of each picture. All of them
   ///     have the same number of columns.
   private func visit(
-    noting problems: inout [FileError],
+    during period: Range<SourceTime>? = nil, noting problems: inout [FileError],
     _ use: (GPMFStream, GoProReadings, GoProRhythm.Beat) throws(FileError) -> Void
   ) {
     var width: Int?
     var total = 0
-    for (part, beat) in zip(parts, beats) {
+    for (part, beat) in zip(parts, beats) where period?.contains(beat.time(of: 0)) != false {
       do throws(FileError) {
         guard let stream = GPMFStream(part, from: device, noting: &problems) else { continue }
         let columns = try stream.columns()

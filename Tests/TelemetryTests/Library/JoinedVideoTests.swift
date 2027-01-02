@@ -101,6 +101,37 @@ import Testing
     #expect(types.count == 10, "\(types.sorted())")
   }
 
+  /// `aMomentHasTheSameValues(parts:)` fails if a value that is read for one moment differs from
+  /// that in the whole recording, above all where one file ends and the next one starts, or where
+  /// something was cut out.
+  ///
+  /// - Parameter parts: `[Range<UInt32>]`. What each file shows, in milliseconds. Empty for
+  ///   everything.
+  /// - Throws: `any Error`. If an invented video is damaged.
+  @Test(arguments: [[], [500..<1700, 2600..<3900]] as [[Range<UInt32>]])
+  func aMomentHasTheSameValues(parts: [Range<UInt32>]) async throws {
+    var fast = sensor(rate: 197.3) { .gpmf("YAVG", "B", $0.map { UInt8($0 * 20) }) }
+    fast.delays = [0, 0.09, -0.12]
+    var recording = TestRecording()
+    recording.sensors = [clock, halves, fast, .speed]
+    let video = try await join([0..<4, 4..<8, 8..<12].map { recording.file($0, showing: parts) })
+    let kinds = Set(MeasurementKind.allCases)
+    let whole = try await video.measurements(of: kinds).values
+    var count = 0
+    for step in 0..<Int(video.length / .milliseconds(50)) {
+      let moment = VideoTime(nanoseconds: Int64(step) * 50_000_000)
+      let near = try await video.measurements(of: kinds, around: moment)
+      for (kind, values) in whole {
+        let expected = text(values, at: SourceTime(moment))
+        #expect(text(near[kind], at: SourceTime(moment)) == expected, "\(kind) at \(step)")
+        count += expected == nil ? 0 : 1
+      }
+      guard case .numbers(let readings)? = near[.brightness] else { continue }
+      #expect(readings.values.count < 1400)
+    }
+    #expect(count > 1200, "\(count)")
+  }
+
   /// `clock` is a sensor that measures the time.
   ///
   /// `TestStream`. As a camera writes how sensitive it is to light. Its rate is that of a satellite

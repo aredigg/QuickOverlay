@@ -1163,6 +1163,8 @@ Each field can be closed on its own.
 
 **The facts are there at once, and the sensors a little later,** because all telemetry has to be read for them. The receiver for satellites is at the top, since most items need it. Sensors that the app does not know are at the end, with the names that the camera gave them. Settings that it does not know are not shown, because they only have codes.
 
+**"Now" follows the picture.** While a video is played, the numbers change four times in a second, because nobody could read more. Only about four seconds around the picture are unpacked for this, not the tens of millions of readings of a long recording. In a recording of 94 minutes, all 22 values are ready after 0.8 ms. They are the same as in the whole recording, also where one file ends and the next begins. A dash stands where nothing was measured, so the lines do not jump. A closed field does no work.
+
 ### 16.3 Library and dragging
 
 - Each class is a field that opens and closes. Each item is a subfield with a small live picture.

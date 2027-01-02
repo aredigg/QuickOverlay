@@ -30,6 +30,7 @@ struct InformationPanel: View {
     Form {
       VideoField(workspace)
       RouteField(workspace)
+      PresentField(workspace)
     }
     .formStyle(.grouped)
   }

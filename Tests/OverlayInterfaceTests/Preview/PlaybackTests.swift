@@ -63,7 +63,7 @@ import Testing
   }
 
   /// `theTimeBelongsToThePicture()` fails if the time beside the video, or the place of the slider,
-  /// is another one than that of the picture.
+  /// is another one than that of the picture, or if numbers change too fast to be read.
   ///
   /// It also fails if the slider moves for nothing. If the user goes somewhere and plays at once,
   /// the old picture is still seen for a moment. Its time must not come back.
@@ -85,16 +85,22 @@ import Testing
     playback.go(to: times.starts[50].advanced(by: .milliseconds(3)))
     #expect(playback.time == times.starts[50])
     #expect(playback.place(on: 4) == times.starts[50])
+    #expect(playback.readableTime == times.starts[50])
     playback.toggle()
     let point = playback.lastTime.nanoseconds / 4
-    let states = Observations { (playback.time, playback.place(on: 4), playback.isPlaying) }
-    var (seen, places): ([VideoTime], Set<VideoTime>) = ([], [])
-    for await (time, place, isPlaying) in states {
+    let states = Observations {
+      (playback.time, playback.place(on: 4), playback.readableTime, playback.isPlaying)
+    }
+    var (seen, places, readable): ([VideoTime], Set<VideoTime>, Set<VideoTime>) = ([], [], [])
+    for await (time, place, number, isPlaying) in states {
       seen.append(time)
       places.insert(place)
+      if isPlaying { readable.insert(number) }
+      #expect(number <= time && number.duration(to: time) < .milliseconds(250))
       #expect((0..<point).contains(time.nanoseconds - place.nanoseconds))
       if !isPlaying { break }
     }
+    #expect(readable.allSatisfy { $0.nanoseconds % 250_000_000 == 0 } && readable.count > 2)
     #expect(seen == seen.sorted() && Set(seen).count > 5)
     #expect(seen.last == times.starts[119] && places.count <= 5, "\(places.count) of \(seen.count)")
   }

@@ -40,6 +40,11 @@ import TelemetryAnalysis
     let route: RouteSummary?
   }
 
+  /// `recording` is what is read.
+  ///
+  /// `JoinedVideo`. Keeps its telemetry once it was read.
+  let recording: JoinedVideo
+
   /// `progress` tells how much is read.
   ///
   /// `ProgressManager`. From 0 to 1.
@@ -87,6 +92,7 @@ import TelemetryAnalysis
   ///   - size: `PictureSize?`. How large its pictures are. `nil` if it has none.
   ///   - courtesy: `DiskCourtesy`. Lets the player of the window use the disk first.
   init(of recording: JoinedVideo, on size: PictureSize?, courtesy: DiskCourtesy) {
+    self.recording = recording
     overlay = Self.overlay(with: [:], on: size)
     work = Task { [weak self, progress] in
       let result = await Result { () async throws(FileError) in

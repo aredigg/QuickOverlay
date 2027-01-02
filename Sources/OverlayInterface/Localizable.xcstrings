@@ -37,6 +37,30 @@
         }
       }
     },
+    "axesOfDirection" : {
+      "comment" : "Small note below three numbers. It tells their directions, as seen from behind the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up · right · forward"
+          }
+        }
+      }
+    },
+    "axesOfTurn" : {
+      "comment" : "Small note below three numbers. Each is a turn around an axis, as seen from behind the camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Around the axes up · right · forward"
+          }
+        }
+      }
+    },
     "camera" : {
       "comment" : "Name of a line about a video. The value is the model of the camera.",
       "extractionState" : "manual",
@@ -165,6 +189,42 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "fixFlat" : {
+      "comment" : "What the receiver for satellites knows: a place, but not how high it is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2D, without height"
+          }
+        }
+      }
+    },
+    "fixFull" : {
+      "comment" : "What the receiver for satellites knows: a place and its height.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D"
+          }
+        }
+      }
+    },
+    "fixNone" : {
+      "comment" : "What the receiver for satellites knows: nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No position"
           }
         }
       }
@@ -841,6 +901,18 @@
         }
       }
     },
+    "no" : {
+      "comment" : "Something is not true at this moment.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        }
+      }
+    },
     "noPositions" : {
       "comment" : "Stands in the field about GPS if a video has no positions.",
       "extractionState" : "manual",
@@ -1009,6 +1081,18 @@
         }
       }
     },
+    "present" : {
+      "comment" : "Title of a field beside the video. It lists what was measured when the picture was recorded that is seen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        }
+      }
+    },
     "previousFrame" : {
       "comment" : "Button that shows the picture before this one.",
       "extractionState" : "manual",
@@ -1041,6 +1125,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading the telemetry"
+          }
+        }
+      }
+    },
+    "redGreenBlue" : {
+      "comment" : "Small note below three numbers, one for each color.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red · green · blue"
           }
         }
       }
@@ -1101,6 +1197,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GPS"
+          }
+        }
+      }
+    },
+    "sceneBeach" : {
+      "comment" : "What the camera thinks it sees.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beach"
+          }
+        }
+      }
+    },
+    "sceneIndoor" : {
+      "comment" : "What the camera thinks it sees.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indoors"
+          }
+        }
+      }
+    },
+    "sceneSnow" : {
+      "comment" : "What the camera thinks it sees.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow"
+          }
+        }
+      }
+    },
+    "sceneUrban" : {
+      "comment" : "What the camera thinks it sees.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Town"
+          }
+        }
+      }
+    },
+    "sceneVegetation" : {
+      "comment" : "What the camera thinks it sees: a forest, a field or a garden.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nature"
+          }
+        }
+      }
+    },
+    "sceneWater" : {
+      "comment" : "What the camera thinks it sees.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water"
           }
         }
       }
@@ -1437,6 +1605,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Including stops"
+          }
+        }
+      }
+    },
+    "yes" : {
+      "comment" : "Something is true at this moment.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
           }
         }
       }

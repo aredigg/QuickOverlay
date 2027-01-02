@@ -73,11 +73,26 @@ struct FactWriter {
   ///   - decimals: `Int`. How many decimals there are.
   /// - Returns: `String?`. `nil` if it cannot be written in this unit.
   func text(_ value: Double, _ quantity: Quantity, decimals: Int) -> String? {
+    text([value], quantity, decimals: decimals)
+  }
+
+  /// `text(_:_:decimals:)` writes several values with one unit.
+  ///
+  /// - Parameters:
+  ///   - values: `[Double]`. In the standard unit.
+  ///   - quantity: `Quantity`. What they are. The user has a favorite unit for it.
+  ///   - decimals: `Int`. How many decimals there are.
+  /// - Returns: `String?`. `nil` if one of them cannot be written in this unit.
+  func text(_ values: [Double], _ quantity: Quantity, decimals: Int) -> String? {
     let unit = quantity.preferredUnit(for: locale)
     let formatter = ValueFormatter(unit: unit, decimals: decimals, locale: locale)
-    return formatter.text(for: value).map {
-      unit.symbolTouchesNumber ? $0 + formatter.symbol : "\($0) \(formatter.symbol)"
+    let numbers = values.compactMap(formatter.text)
+    guard numbers.count == values.count else { return nil }
+    if unit.symbolTouchesNumber {
+      return numbers.map { $0 + formatter.symbol }.joined(separator: " · ")
     }
+    let text = numbers.joined(separator: " · ")
+    return formatter.symbol.isEmpty ? text : "\(text) \(formatter.symbol)"
   }
 
   /// `text(_:)` writes when something was recorded.
@@ -98,6 +113,17 @@ struct FactWriter {
   func text(_ time: ClockTime, in zone: TimeZone) -> String {
     time.date.formatted(
       Date.FormatStyle(date: .abbreviated, time: .shortened, locale: locale, timeZone: zone))
+  }
+
+  /// `clock(_:in:)` writes a time of day.
+  ///
+  /// - Parameters:
+  ///   - time: `ClockTime`. The moment.
+  ///   - zone: `TimeZone`. Where the clock hangs.
+  /// - Returns: `String`. With seconds, but without the date.
+  func clock(_ time: ClockTime, in zone: TimeZone) -> String {
+    time.date.formatted(
+      Date.FormatStyle(date: .omitted, time: .standard, locale: locale, timeZone: zone))
   }
 
   /// `zone(_:)` writes a time zone.

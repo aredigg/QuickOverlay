@@ -169,6 +169,15 @@ import OverlayFoundation
   /// is the time of that one. The start if there is no recording.
   var time: VideoTime { preview.visible?.time ?? VideoTime(nanoseconds: 0) }
 
+  /// `readableTime` is the time for which numbers are written beside the video.
+  ///
+  /// `VideoTime`. That of the picture, but while a video is played, it only changes four times in a
+  /// second. Nobody could read more, and every change is work.
+  var readableTime: VideoTime {
+    let step: Int64 = isPlaying ? 250_000_000 : 1
+    return VideoTime(nanoseconds: time.nanoseconds / step * step)
+  }
+
   /// `place(on:)` is where the knob of a slider belongs.
   ///
   /// While the recording is played, this changes in steps that can be seen. Moving the knob is more

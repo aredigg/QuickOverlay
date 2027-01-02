@@ -71,20 +71,23 @@ public struct JoinedVideo: Sendable {
       }
     }
 
-    /// `measurements(of:in:)` understands what was measured in this file.
+    /// `measurements(of:in:during:)` understands what was measured in this file.
     ///
     /// - Parameters:
     ///   - kinds: `Set<MeasurementKind>`. What is needed.
     ///   - recording: `GoProRecording`. The telemetry of the file.
+    ///   - period: `Range<SourceTime>?`. Only what was measured near this time. `nil` for
+    ///     everything.
     /// - Returns: `Measurements`. Not complete if the task was cancelled.
     fileprivate func measurements(
-      of kinds: Set<MeasurementKind>, in recording: GoProRecording
+      of kinds: Set<MeasurementKind>, in recording: GoProRecording,
+      during period: Range<SourceTime>? = nil
     ) -> Measurements {
       var found: Measurements = ([:], [])
       for stream in recording.streams where !Task.isCancelled {
         let missing = kinds.subtracting(found.values.keys)
         guard !missing.isDisjoint(with: stream.kinds) else { continue }
-        let measured = stream.measurements(noting: &found.problems)
+        let measured = stream.measurements(during: period, noting: &found.problems)
         for kind in missing { found.values[kind] = measured[kind] }
       }
       return found
@@ -147,6 +150,38 @@ public struct JoinedVideo: Sendable {
         if isNeeded { _ = try await part.video.movie.file.bytes(in: sample.range) }
       }
     }
+  }
+
+  /// `measurements(of:around:)` reads only what was measured near a moment.
+  ///
+  /// A long recording has tens of millions of readings. This unpacks a few hundred of them, and
+  /// finds the same value for this moment.
+  ///
+  /// - Parameters:
+  ///   - kinds: `Set<MeasurementKind>`. What is needed.
+  ///   - moment: `VideoTime`. The moment.
+  /// - Returns: `[MeasurementKind: MeasurementValues]`. The readings of about two seconds before
+  ///   and after it. Without those kinds that were not measured then.
+  /// - Throws: `FileError`. If the disk does not deliver, or if the task was cancelled. The disk is
+  ///   only needed if the telemetry was not read before.
+  @concurrent public func measurements(
+    of kinds: Set<MeasurementKind>, around moment: VideoTime
+  ) async throws(FileError) -> [MeasurementKind: MeasurementValues] {
+    let period = moment.advanced(by: .seconds(-2))..<moment.advanced(by: .seconds(2))
+    var pieces: [MeasurementKind: [MeasurementValues.Piece]] = [:]
+    for part in parts {
+      for segment in part.telemetry where segment.video.overlaps(period) {
+        let recording = try await part.video.telemetry.recording()
+        let ends = [period.lowerBound, period.upperBound].map {
+          SourceTime(nanoseconds: segment.trackTime(of: $0).nanoseconds)
+        }
+        let found = part.measurements(of: kinds, in: recording, during: ends[0]..<ends[1])
+        for (kind, values) in found.values {
+          pieces[kind, default: []].append((values, segment, part.telemetryLength))
+        }
+      }
+    }
+    return pieces.compactMapValues { MeasurementValues(joining: $0) }
   }
 
   /// `sensors(courtesy:)` tells what the camera has measured in any of the files.

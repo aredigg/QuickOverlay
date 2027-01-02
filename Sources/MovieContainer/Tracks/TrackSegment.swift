@@ -36,6 +36,18 @@ public struct TrackSegment: Equatable, Sendable {
     return VideoTime(nanoseconds: Int64(clamping: Int128(video.lowerBound.nanoseconds) + step))
   }
 
+  /// `trackTime(of:)` finds what is shown at a moment of the video.
+  ///
+  /// - Parameter time: `VideoTime`. The moment. It can also lie outside of the segment.
+  /// - Returns: `TrackTime`. The time in the track, as if the segment went on in both directions.
+  public func trackTime(of time: VideoTime) -> TrackTime {
+    let distance = Int128(time.nanoseconds) - Int128(video.lowerBound.nanoseconds)
+    let part = Int128(track.upperBound.nanoseconds) - Int128(track.lowerBound.nanoseconds)
+    let shown = Int128(video.upperBound.nanoseconds) - Int128(video.lowerBound.nanoseconds)
+    let step = part == shown ? distance : shown == 0 ? 0 : distance * part / shown
+    return TrackTime(nanoseconds: Int64(clamping: Int128(track.lowerBound.nanoseconds) + step))
+  }
+
   /// `placed(at:lasting:)` describes the same part in a longer video, of which this one is a piece.
   ///
   /// - Parameters:
