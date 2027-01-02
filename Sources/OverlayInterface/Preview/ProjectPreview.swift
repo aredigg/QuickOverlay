@@ -17,7 +17,7 @@ import Telemetry
 ///
 /// This takes about a tenth of a second, and longer if the disk is slow. The recording before it
 /// stays until the first picture of the new one is really seen. So nothing flashes when the user
-/// goes through the list. If it is known what comes next, this can be prepared in advance.
+/// goes through the list.
 @Observable @MainActor public final class ProjectPreview {
   /// `Request` tells which recording shall be seen, and what is there of it.
   ///
@@ -47,7 +47,7 @@ import Telemetry
   ///
   /// ## Purpose
   ///
-  /// If a recording is opened in advance, the user must not hear of a problem before it is needed.
+  /// The user must not hear of a problem with a recording that nobody waits for any more.
   private enum Outcome {
     /// `ready(_:)` means that the recording can be played.
     ///
@@ -64,7 +64,7 @@ import Telemetry
   ///
   /// ## Purpose
   ///
-  /// If a recording is needed while it is still prepared in advance, nothing has to be done twice.
+  /// If the view asks for a recording once more while it is being opened, nothing is done twice.
   private struct Opening {
     /// `request` tells which recording it is.
     ///
@@ -95,7 +95,7 @@ import Telemetry
 
     /// `display` keeps the display awake already now.
     ///
-    /// `AwakeDisplay`. Otherwise it could go dark between two recordings.
+    /// `AwakeDisplay`. Otherwise it could go dark while a slow disk delivers the recording.
     let display = AwakeDisplay(for: "playback")
   }
 
@@ -144,11 +144,6 @@ import Telemetry
   /// back. `nil` if this has not happened, or if another recording has been seen since.
   private var lost: (clip: ProjectClip.ID?, moment: VideoTime)?
 
-  /// `isPrepared` tells whether another recording was opened in advance.
-  ///
-  /// `Bool`. `true` also if this is not finished yet.
-  var isPrepared: Bool { opening != nil && !isOpening }
-
   /// `error` tells why the recording cannot be opened.
   ///
   /// `(any ExplainedError)?`. `nil` if nothing is wrong. Missing files are not mentioned here.
@@ -166,8 +161,8 @@ import Telemetry
 
   /// `courtesy` lets the player use the disk before the telemetry is read.
   ///
-  /// `DiskCourtesy`. The same for all recordings of the window. One can be prepared while another
-  /// one is played.
+  /// `DiskCourtesy`. The same for all recordings of the window. One can be opened while the one
+  /// before is still seen.
   @ObservationIgnored private let courtesy = DiskCourtesy()
 
   /// `attention` notices when the player needs the disk.
@@ -268,37 +263,6 @@ import Telemetry
     }
   }
 
-  /// `prepare(_:)` opens a recording in advance, because it will probably be needed soon.
-  ///
-  /// If there is nothing to do, nothing here changes. Otherwise, somebody who observes the preview
-  /// to call this would never come to rest.
-  ///
-  /// - Parameter clip: `ProjectClip?`. The recording. `nil` if none is needed soon. What was
-  ///   prepared before is given up then.
-  func prepare(_ clip: ProjectClip?) {
-    guard !isOpening, !isClosed else { return }
-    let request = request(for: clip)
-    if let clip, request.isPossible {
-      _ = open(clip, for: request)
-    } else if opening != nil {
-      (next, opening) = (nil, nil)
-    }
-  }
-
-  /// `goOn(with:at:)` lets another recording follow.
-  ///
-  /// The view calls `show(_:)` a moment later. Until then, the keys count for the new one already.
-  ///
-  /// - Parameters:
-  ///   - clip: `ProjectClip`. The recording. Nothing is played if one of its files is not open.
-  ///   - speed: `Double`. How fast it is played.
-  func goOn(with clip: ProjectClip, at speed: Double) {
-    self.clip = clip.id
-    guard request(for: clip).isPossible else { return }
-    isOpening = true
-    speedAfterOpening = speed
-  }
-
   /// `letGo()` gives up all recordings of which a file was closed.
   ///
   /// Otherwise, the view does this a moment later. But macOS does not wait for it when it ejects a
@@ -357,9 +321,7 @@ import Telemetry
     let recording = JoinedVideo(videos)
     async let processor = Result(catching: GraphicsProcessor.init)
     let telemetry = TelemetryReading(of: recording, on: size, courtesy: courtesy)
-    let player = await player(
-      for: recording, from: clip.files.map(\.place),
-      readyFor: isPrepared ? visible?.player.speed : nil)
+    let player = await player(for: recording, from: clip.files.map(\.place))
     let screen = await processor
     guard opening?.request == request else { return nil }
     switch (player, screen, size) {
@@ -377,20 +339,19 @@ import Telemetry
     }
   }
 
-  /// `player(for:from:readyFor:)` prepares playing a recording.
+  /// `player(for:from:)` prepares playing a recording.
   ///
   /// - Parameters:
   ///   - recording: `JoinedVideo`. The recording.
   ///   - places: `[URL]`. Where its files are.
-  ///   - speed: `Double?`. How fast it will be played soon. `nil` if nobody knows whether it will.
   /// - Returns: `Result<PreviewPlayer?, PlaybackError>`. The player, or why macOS cannot play the
   ///   recording. `nil` if it has no pictures.
   private func player(
-    for recording: JoinedVideo, from places: [URL], readyFor speed: Double?
+    for recording: JoinedVideo, from places: [URL]
   ) async -> Result<PreviewPlayer?, PlaybackError> {
     await Result { () async throws(PlaybackError) in
       guard let playable = try await PlayableRecording(recording, from: places) else { return nil }
-      return try await PreviewPlayer(playable, readyFor: speed)
+      return try await PreviewPlayer(playable)
     }
   }
 

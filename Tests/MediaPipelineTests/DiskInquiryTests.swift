@@ -190,7 +190,7 @@ import Testing
     try await viewer.stand(at: 130)
     viewer.player.play(at: 2)
     try await viewer.waitForTheEnd()
-    #expect(viewer.player.endSpeed == 2 && viewer.player.target == 179)
+    #expect(viewer.player.problem == nil && viewer.player.target == 179)
   }
 
   /// `anOldAnswerDoesNotCount()` fails if a film stops because of a place where it is not any more,
@@ -231,6 +231,6 @@ import Testing
     try #require((110..<140).contains(count))
     player.play(at: 1)
     try await viewer.waitForTheEnd()
-    #expect(player.problem == .incomplete && player.endSpeed == nil)
+    #expect(player.problem == .incomplete && player.speed == 0)
   }
 }

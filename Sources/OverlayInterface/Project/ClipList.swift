@@ -42,7 +42,7 @@ struct ClipList: View {
     #endif
   }
 
-  /// `rows` are the recordings, in the order in which they are played.
+  /// `rows` are the recordings, in the order of the project.
   ///
   /// `some View`. They can be selected and dragged.
   private var rows: some View {

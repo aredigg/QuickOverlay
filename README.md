@@ -37,7 +37,7 @@ Are you a developer? Then see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Drag one or more videos, or a folder with videos, to the window, or choose **File > Add Videos**. Parts of the same GoPro recording are joined automatically.
 
-The videos are played in the order of the list. Drag them to change it. To join or split videos yourself, select them and use the **Edit** menu. Removing a video from the list does not delete its file.
+Drag the videos in the list to change their order. To join or split videos yourself, select them and use the **Edit** menu. Removing a video from the list does not delete its file.
 
 Below the video you see three fields:
 
@@ -67,7 +67,7 @@ Select an item to change its size, colours, font and units in the panel on the r
 
 ### 4. Watch the result
 
-Press Space to play. When a video has ended, the next one in the list follows. To play only some of them, select these first.
+Press Space to play. A video stops at its end. To play another one, select it in the list.
 
 Choose **View > Enter Full Screen** to see the video with its overlay on the whole screen, without making a file.
 

@@ -13,8 +13,6 @@ import Testing
 @Suite(.timeLimit(Projector.patience)) @MainActor struct FailingDiskTests {
   /// `aMissingPartIsExplained()` fails if a film just freezes where a file ends too early, if the
   /// user does not learn why, or if the rest of the film cannot be seen any more.
-  ///
-  /// The next film must not follow, because this one is not over.
   @Test func aMissingPartIsExplained() async throws {
     let disk = try await FilmDisk()
     let viewer = try await disk.open()
@@ -30,7 +28,7 @@ import Testing
       #expect(player.problem == nil)
       player.play(at: speed)
       let seen = try await viewer.watch { _ in player.speed == 0 }.map(\.number)
-      #expect(player.problem == .incomplete && player.endSpeed == nil && !player.isWaiting)
+      #expect(player.problem == .incomplete && player.speed == 0 && !player.isWaiting)
       #expect(seen == seen.sorted() && (count - 4..<count + 2).contains(seen.last ?? 0))
       #expect(player.target == seen.last)
       #expect(try await viewer.watch(for: 0.4).allSatisfy { $0.number == seen.last })
@@ -211,7 +209,7 @@ import Testing
   /// does not learn why.
   ///
   /// The clock of macOS's player comes to the end before anybody has noticed that no pictures come
-  /// any more. The window would go on with the next film.
+  /// any more.
   @Test func aLostEndIsNoEnd() async throws {
     let disk = try await FilmDisk()
     let clock = AlarmClock()
@@ -221,9 +219,9 @@ import Testing
     let count = try await disk.loseTheEnd(from: 0.9)
     player.play(at: 4)
     let last = try await viewer.watch(for: 0.8).last?.number
-    #expect(player.speed == 4 && player.problem == nil && player.endSpeed == nil)
+    #expect(player.speed == 4 && player.problem == nil)
     try await clock.ring { player.problem != nil }
-    #expect(player.problem == .incomplete && player.speed == 0 && player.endSpeed == nil)
+    #expect(player.problem == .incomplete && player.speed == 0)
     #expect(player.target == last && (131..<count + 2).contains(last ?? 0) && count < 170)
   }
 
@@ -238,16 +236,16 @@ import Testing
     file.fallAsleep()
     player.play(at: 4)
     let last = try await viewer.watch { _ in player.isWaiting }.last?.number
-    #expect(player.isWaiting && player.endSpeed == nil && (131..<count + 2).contains(last ?? 0))
+    #expect(player.isWaiting && player.speed == 4 && (131..<count + 2).contains(last ?? 0))
     try disk.repair()
     file.wakeUp()
     let after = Set(try await viewer.watch { $0.number == 179 }.map(\.number))
     try await viewer.waitForTheEnd()
-    #expect(player.endSpeed == 4 && player.target == 179 && after.count > 2)
+    #expect(player.problem == nil && player.target == 179 && after.count > 2)
   }
 
-  /// `aDamagedEndIsAnEnd(speed:)` fails if the next film never follows because the last pictures of
-  /// this one cannot be decoded.
+  /// `aDamagedEndIsAnEnd(speed:)` fails if a film is never over, or if a problem is reported,
+  /// because its last pictures cannot be decoded.
   ///
   /// - Parameter speed: `Double`. How fast the film is played. Backwards, it ends with its first
   ///   pictures.
@@ -260,7 +258,7 @@ import Testing
     try await viewer.stand(at: speed > 0 ? 130 : 80)
     player.play(at: speed)
     try await viewer.waitForTheEnd()
-    #expect(player.endSpeed == speed && player.target == (speed > 0 ? 179 : 0))
+    #expect(player.problem == nil && player.target == (speed > 0 ? 179 : 0))
     #expect(player.problem == nil && !player.isWaiting)
   }
 }

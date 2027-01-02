@@ -35,7 +35,7 @@ public struct ProjectView: View {
   public var body: some View {
     content
       .frame(minWidth: 800, maxWidth: .infinity, minHeight: 500, maxHeight: .infinity)
-      .task(id: workspace.request) { await workspace.showRecordings() }
+      .task(id: workspace.request) { await workspace.preview.show(workspace.shown) }
       .overlay(alignment: .bottom) { OpeningView(workspace.media) }
       .overlay { if isReceiving { DropFrame() } }
       .dropDestination(for: URL.self) { places, _ in workspace.add(places) }

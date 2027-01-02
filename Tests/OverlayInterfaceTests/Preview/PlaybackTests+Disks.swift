@@ -150,7 +150,6 @@ extension PlaybackTests {
     case .unseen: for await isOpen in Observations({ preview.next != nil }) where isOpen { break }
     case .playing, .hidden:
       await work.value
-      preview.prepare(stage.clips[1])
       playback.step(by: 30)
       playback.toggle()
       for await time in Observations({ playback.time.nanoseconds }) where time > 600_000_000 {

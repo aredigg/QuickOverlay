@@ -59,6 +59,25 @@ import Testing
     await opens("b")
   }
 
+  /// `theSeenVideoIsInSight()` fails if the user has to search the list for the video that is seen,
+  /// after the app has chosen it.
+  ///
+  /// This happens if an undone change brings back a video that was selected before, and there are
+  /// more videos than fit into the window.
+  @Test func theSeenVideoIsInSight() async throws {
+    let names = (10..<30).map { "\($0)" }
+    let project = try await projects.make(with: names.map { $0 + ".mp4" })
+    let window = try await projects.watch(project)
+    let (workspace, list) = (project.workspace, try #require(window.list))
+    let last = names.count - 1
+    try await projects.wait(in: window) { workspace.preview.visible?.name == names[0] }
+    try #require(!list.visibleRect.contains(list.rect(ofRow: last)))
+    workspace.selection = [workspace.project.snapshot.clips[last].id]
+    try await projects.wait(in: window) {
+      list.selectedRowIndexes == [last] && list.visibleRect.contains(list.rect(ofRow: last))
+    }
+  }
+
   /// `theListCanBeHidden()` fails if the command in the View menu does not give the whole window to
   /// the video, or if the list does not come back.
   @Test func theListCanBeHidden() async throws {

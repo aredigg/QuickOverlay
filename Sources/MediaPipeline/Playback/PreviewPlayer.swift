@@ -119,20 +119,13 @@ import Telemetry
 
   /// `display` keeps the display awake while the recording is played.
   ///
-  /// `AwakeDisplay?`. `nil` as soon as it stands still, and the last jump is finished. If another
-  /// recording goes on at once, the display does not go dark in between.
+  /// `AwakeDisplay?`. `nil` as soon as it stands still, and the last jump is finished.
   private var display: AwakeDisplay?
 
   /// `nextSpeed` is how fast the recording is played after the jump.
   ///
   /// `Double?`. `nil` if it stands still then, or if there is no jump.
   private var nextSpeed: Double?
-
-  /// `endSpeed` is how fast the recording was played when it came to its end by itself.
-  ///
-  /// `Double?`. Negative if it was played backwards to its beginning. `nil` before that, and as
-  /// soon as it is told to do something else.
-  public private(set) var endSpeed: Double?
 
   /// `recording` knows where each picture is stored.
   ///
@@ -208,24 +201,17 @@ import Telemetry
   /// `VideoTime`. The picture that was drawn last can be a little ahead of it.
   private var clock: VideoTime { VideoTime(player.currentTime()) ?? times.end }
 
-  /// `init(_:readyFor:pace:)` opens a recording, and stands still at its first picture.
+  /// `init(_:pace:)` opens a recording, and stands still at its first picture.
   ///
   /// macOS only decodes pictures if it has somewhere to put them. So the player gets a video
   /// output, but nobody ever asks this one for a picture.
   ///
-  /// If the recording will be played soon, macOS decodes the next pictures already now. Otherwise,
-  /// it only begins with that when the recording is played, and needs up to a tenth of a second.
-  /// This is not offered later. If it happened during a jump, in rare cases no picture would ever
-  /// come again.
-  ///
   /// - Parameters:
   ///   - recording: `PlayableRecording`. The recording.
-  ///   - speed: `Double?`. How fast it will be played soon. `nil` if nobody knows whether it will.
   ///   - pace: `some Clock<Duration>`. Tells when to look if the pictures still come.
   /// - Throws: `PlaybackError`. If macOS cannot play it.
   public init(
-    _ recording: PlayableRecording, readyFor speed: Double? = nil,
-    pace: some Clock<Duration> = .continuous
+    _ recording: PlayableRecording, pace: some Clock<Duration> = .continuous
   ) async throws(PlaybackError) {
     Self.isObservable
     let item = AVPlayerItem(asset: recording.sequence)
@@ -251,9 +237,6 @@ import Telemetry
     }
     await item.whenPrepared()
     if let error = item.error { throw PlaybackError(error) }
-    if let speed, player.status == .readyToPlay {
-      player.preroll(atRate: Float(speed), completionHandler: nil)
-    }
     watch()
   }
 
@@ -264,7 +247,7 @@ import Telemetry
   ///
   /// - Parameter speed: `Double`. How fast, but not 0. Negative numbers go backwards.
   public func play(at speed: Double) {
-    (endSpeed, problem) = (nil, nil)
+    problem = nil
     if direction != nil, direction != speed.sign { stop() }
     let isOver = self.speed == 0 && target == times.starts.count - 1
     if isOver, speed > 0 { jump(to: 0) }
@@ -286,7 +269,7 @@ import Telemetry
   /// of the player's clock. The player goes to exactly this picture. If nobody looks at the
   /// pictures, it stays where its clock is, but not behind the last picture that has come.
   public func stop() {
-    (nextSpeed, endSpeed) = (nil, nil)
+    nextSpeed = nil
     if direction != nil { jump(to: hold()) } else if !isJumping { display = nil }
   }
 
@@ -333,10 +316,9 @@ import Telemetry
 
   /// `finish()` stops at the last picture, because the recording has ended.
   private func finish() {
-    let (end, speed) = (lastNumber, speed)
+    let end = lastNumber
     _ = hold()
     jump(to: end)
-    endSpeed = speed
   }
 
   /// `hold()` stands still, and lets nothing else be seen than now.
@@ -352,7 +334,7 @@ import Telemetry
   /// - Parameter number: `Int`. The picture. It must exist.
   private func jump(to number: Int) {
     pictures.expect(number)
-    (target, endSpeed, repetitions, readAhead) = (number, nil, 0, nil)
+    (target, repetitions, readAhead) = (number, 0, nil)
     (inquiry, supply, isOver, isWaiting, problem) = (nil, nil, false, false, nil)
     jump()
     watch()

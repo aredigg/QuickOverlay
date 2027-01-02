@@ -95,28 +95,6 @@ import Testing
     #expect(project.workspace.preview.visible?.screen === video.screen)
   }
 
-  /// `theListFollowsTheVideo()` fails if the next video is not played when one has ended, or if the
-  /// list shows another one as selected than the one that is seen.
-  ///
-  /// The user must also find it if there are more videos in the list than fit into the window.
-  @Test func theListFollowsTheVideo() async throws {
-    let names = (10..<30).map { "\($0)" }
-    let (project, playback) = try await make(with: names.map { $0 + ".mp4" })
-    let window = try await projects.watch(project)
-    let (workspace, list) = (project.workspace, try #require(window.list))
-    let row = list.rows(in: list.visibleRect).upperBound - 1
-    try #require(row + 1 < names.count)
-    workspace.selection = [workspace.project.snapshot.clips[row].id]
-    try await projects.wait(in: window) { workspace.preview.visible?.name == names[row] }
-    playback.changeSpeed(to: 2)
-    try TestClick(in: window).press(.space)
-    try await projects.wait(in: window) { workspace.preview.visible?.name == names[row + 1] }
-    #expect(playback.speed == 2)
-    try await projects.wait(in: window) {
-      list.selectedRowIndexes == [row + 1] && list.visibleRect.contains(list.rect(ofRow: row + 1))
-    }
-  }
-
   /// `theButtonsReachTheVideo()` fails if a button below the video does something else than it
   /// shows.
   @Test func theButtonsReachTheVideo() async throws {

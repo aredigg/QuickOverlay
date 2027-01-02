@@ -215,142 +215,25 @@ import Testing
     return (stage, workspace)
   }
 
-  /// `theListIsPlayedInItsOrder(selected:played:)` fails if a video stays at its end although
-  /// another one follows, if this one is played at another speed, or if the wrong one follows.
+  /// `aVideoStopsAtItsEnd(selected:)` fails if another video is seen or played because one has
+  /// ended, or if the button still shows afterwards that something is played.
   ///
-  /// If several videos are selected, only these are played. If it is one, the selection moves on
-  /// with the video.
+  /// The videos of a project can be different rides, or several views of the same one. So only the
+  /// user decides what comes next.
   ///
-  /// - Parameters:
-  ///   - selected: `[Int]`. The videos that are selected, counted from zero.
-  ///   - played: `[Int]`. The videos that are seen, in this order.
+  /// - Parameter selected: `[Int]`. The videos that are selected, counted from zero. The first one
+  ///   of these is played.
   /// - Throws: `any Error`. If this Mac cannot write or play the videos.
-  @Test(arguments: [([0], [0, 1, 2]), ([], [0, 1, 2]), ([0, 2], [0, 2]), ([2], [2])])
-  func theListIsPlayedInItsOrder(selected: [Int], played: [Int]) async throws {
-    let (stage, workspace) = try await list([40, 30, 50], selecting: selected)
+  @Test(arguments: [[0], [], [0, 1]]) func aVideoStopsAtItsEnd(selected: [Int]) async throws {
+    let (stage, workspace) = try await list([40, 30], selecting: selected)
     let (preview, playback) = (workspace.preview, workspace.playback)
+    let (video, selection) = (try #require(preview.visible), workspace.selection)
     playback.playForwards()
-    playback.playForwards()
-    var seen: [String] = []
-    for await (name, speed) in Observations({ (preview.visible?.name, playback.speed) }) {
-      if let name, name != seen.last { seen.append(name) }
-      if speed == 0 { break }
-      #expect(speed == 2)
-    }
-    #expect(seen == played.map { "\($0)" })
-    #expect(playback.time == playback.lastTime)
-    let last = selected.count == 1 ? [2] : selected
-    #expect(workspace.selection == Set(last.map { stage.clips[$0].id }))
-  }
-
-  /// `theButtonStaysTheSameBetweenVideos()` fails if the button shows for a moment that nothing is
-  /// played, although the next video follows at once, or if it does not show this after the last
-  /// one.
-  @Test func theButtonStaysTheSameBetweenVideos() async throws {
-    let (stage, playback) = try await stage([30, 40])
-    let preview = stage.workspace.preview
-    preview.prepare(stage.clips[1])
-    playback.toggle()
-    for await isOver in Observations({ playback.endSpeed != nil }) where isOver { break }
-    #expect(playback.speed == 1)
-    preview.prepare(nil)
-    #expect(playback.speed == 0)
-  }
-
-  /// `nothingFollowsUnlessAVideoIsOver()` fails if another video is seen although the user has only
-  /// gone to the end of this one, or has played it backwards to its beginning.
-  @Test func nothingFollowsUnlessAVideoIsOver() async throws {
-    let (stage, workspace) = try await list([40, 30, 50], selecting: [1])
-    let playback = workspace.playback
-    playback.toggle()
-    playback.goToEnd()
-    for direction in [1, -1] {
-      while playback.isPlaying { try await Task.sleep(for: .milliseconds(1)) }
-      try await Task.sleep(for: .milliseconds(200))
-      #expect(workspace.shown?.name == "1" && workspace.preview.visible?.name == "1")
-      #expect(!playback.isPlaying && !workspace.preview.isOpening, "\(direction)")
-      if direction > 0 { playback.playBackwards() }
-    }
-    #expect(playback.time.nanoseconds == 0)
-    withExtendedLifetime(stage) {}
-  }
-
-  /// `theNextVideoIsReady()` fails if the user has to wait between two videos, or if a video is
-  /// kept ready although it is not needed soon.
-  ///
-  /// The first one takes four seconds, but only one if it is played fast.
-  @Test func theNextVideoIsReady() async throws {
-    let (stage, workspace) = try await list([240, 30, 50])
-    let (preview, playback) = (workspace.preview, workspace.playback)
-    playback.changeSpeed(to: 4)
-    playback.toggle()
-    for await isPrepared in Observations({ preview.isPrepared }) where isPrepared { break }
-    #expect(playback.time.nanoseconds < 2_000_000_000)
-    playback.goToStart()
-    playback.changeSpeed(to: 1)
-    while preview.isPrepared { try await Task.sleep(for: .milliseconds(1)) }
-    while playback.time.nanoseconds < 1_000_000_000 {
-      #expect(preview.next == nil)
-      try await Task.sleep(for: .milliseconds(5))
-    }
-    for name in ["1", "2"] {
-      while preview.next?.screen.state != .showing { try await Task.sleep(for: .milliseconds(5)) }
-      #expect(preview.next?.name == name && preview.visible?.name == "0" && !preview.isOpening)
-      if name == "1" { workspace.moveClips(at: RangeSet(1..<2), to: 3) }
-      while preview.next?.name == "1" { try await Task.sleep(for: .milliseconds(5)) }
-    }
-    playback.stop()
-    while preview.next != nil { try await Task.sleep(for: .milliseconds(5)) }
-    playback.toggle()
-    while preview.next?.screen.state != .showing { try await Task.sleep(for: .milliseconds(5)) }
-    let next = try #require(preview.next)
-    while !next.player.pictures.isMoreComing { try await Task.sleep(for: .milliseconds(1)) }
-    #expect(preview.next?.id == next.id)
-    for await visible in Observations({ preview.visible }) where visible?.name != "0" {
-      #expect(visible?.name == "2" && visible?.id == next.id && playback.isPlaying)
-      break
-    }
-    withExtendedLifetime(stage) {}
-  }
-
-  /// `theListStopsAtAProblem(isMissing:)` fails if the window tells nothing when the next video
-  /// cannot be played, or if the user hears of this before it is needed.
-  ///
-  /// The button may only change once, when the video before it has ended.
-  ///
-  /// - Parameter isMissing: `Bool`. If `true`, the file of this video is gone. If `false`, it is
-  ///   stored in a way that nobody knows.
-  /// - Throws: `any Error`. If this Mac cannot write the videos, or play the first one.
-  @Test(arguments: [false, true]) func theListStopsAtAProblem(isMissing: Bool) async throws {
-    let (stage, workspace) = try await list([60])
-    let (preview, playback) = (workspace.preview, workspace.playback)
-    let folder = try TemporaryFolder()
-    let place = folder.place.appending(path: "strange.mov")
-    if isMissing {
-      let identity = MovieIdentity(size: 1, fingerprint: Data())
-      let file = MediaReference(place, bookmark: nil, identity: identity)
-      workspace.project.change("Add") { $0.clips.append(ProjectClip(file)) }
-    } else {
-      var video = TestVideo()
-      video.add([[1]], lasting: 1000, as: .pictures(width: 320, height: 180))
-      try Data(video.bytes).write(to: place)
-      workspace.add([place])
-      for await isOpen in Observations({ workspace.media.progress == nil }) where isOpen { break }
-    }
-    playback.toggle()
-    let states = Observations {
-      (playback.isPlaying, preview.visible != nil, preview.problem != nil)
-    }
-    var changes: [Bool] = []
-    for await (isPlaying, isVisible, isExplained) in states {
-      if isPlaying != changes.last { changes.append(isPlaying) }
-      if !isVisible { break }
-      #expect(!isExplained)
-    }
-    #expect(changes == [true, false] && !preview.isOpening && !playback.isPossible)
-    #expect(workspace.selection == [stage.clips[1].id] && workspace.shown?.name == "strange")
-    #expect((preview.problem == nil) == isMissing)
-    while !WakefulReasons.now().isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+    while playback.isPlaying { try await Task.sleep(for: .milliseconds(1)) }
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(preview.visible?.id == video.id && !preview.isOpening && !playback.isPlaying)
+    #expect(playback.time == playback.lastTime && workspace.selection == selection)
+    #expect(stage.clips.count == 2 && workspace.shown?.name == "0")
   }
 
   /// `nothingHappensWithoutAVideo()` fails if a key stops the app, or seems to do something,

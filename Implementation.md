@@ -157,7 +157,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `PlaybackMenu` | Class, only on the Mac | The commands for playing. Knows when a key belongs to a text or to another window, and takes care of keys that are held down |
 | `ProjectWorkspace` | Observable class on the main actor | Everything that belongs to one window: the project, its open videos, and what the user is choosing |
 | `ClipSelection` | Value on the main actor | Some recordings of a project, and what can be done with them: move, join, split and remove |
-| `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window, and the next one in advance. The one before stays until the new one has something to show |
+| `ProjectPreview`, `OpenClip` | Observable class and value on the main actor | Open the recording that is seen in the window. The one before stays until the new one has something to show |
 | `TelemetryReading`, `TelemetrySign` | Observable class on the main actor, and a view | Put the dial on a video as soon as its telemetry is read, and show how far that is |
 | `Playback` | Observable class on the main actor | What the menu bar, the keys and the buttons do with this recording, so that all of them agree |
 | `OverlayProject` | Observable class on the main actor | What the user works on: clips, sources, items and settings, with undo |
@@ -849,7 +849,6 @@ The player itself makes mistakes. Each of them was seen in our trials, most of t
 | At the end, the last picture is left out. | Now and then | The player goes to the last picture |
 | A video has ended, and is started again somewhere else. It stops at once. | 1 of 3000 | macOS may not stop at the end. We do this |
 | A player is given up before it has prepared its video, because the user goes through the list quickly. Then the whole app crashes. | 1 of 3000 | We always wait until it is prepared, even if nobody needs it any more |
-| It is asked to decode pictures in advance (14.5) while it jumps. Then no picture ever comes. | 1 of 200 | It is only asked when the recording is opened, before it can be moved |
 | A disk does not answer, or is gone. The pictures stay away, but the clock goes on, and nobody is told. | Always | We notice it, and ask the disk ourselves (14.6) |
 
 The user sees nothing of all this, because the picture before stays until the right one is there. While a video is played, one of 60,000 pictures was an old one. It is not shown, and the next one follows at once.
@@ -929,18 +928,9 @@ Measured in the finished form of the app, with a video in 3840×2160 at 60 pictu
 | From the first note to the first picture that is seen | 22 to 35 ms |
 | Memory while playing, with 1280, 2560 and 3840 pixels across | 125, 217 and 370 MB |
 
-### 14.5 From one recording to the next
+### 14.5 At the end of a recording
 
-When a recording has ended, the next one in the list follows ([16.14](#1614-playing)). Opening it takes 0.08 s or more, so this happens in advance. During the last two seconds that the user sees, the next recording is opened behind the one that is played. It has a player, a queue and a screen of its own, and its first picture is drawn already. If the user stops, or changes the list, it is given up again.
-
-An open recording does not start at once either. The player only begins to decode the next pictures when it is played, and with 3840×2160 this takes up to 0.1 s. So it is asked to do this in advance as well.
-
-| From the last picture of a recording to the second one of the next | 320×180 | 3840×2160 |
-|---|---|---|
-| Opened in advance | 50 to 135 ms | 133 to 149 ms, once 416 ms |
-| The next pictures are decoded in advance too | 49 to 87 ms | 50 to 88 ms, once 133 ms |
-
-So the video stands still for about 0.07 s. It takes 11 ms until macOS says that the recording has ended, and about 10 ms until the next one is played. The drawing works about 35 ms ahead, so two or three pictures are due at once then. They are still seen, a little late. An export reads all pictures one after the other, and never leaves out any.
+When a recording has ended, its last picture stays ([16.14](#1614-playing)). In phase 4, the next one in the list followed by itself, with a pause of about 0.07 s. To make the pause so short, it was opened in advance, and macOS had to decode its first pictures already. The user does not want this, because the videos of a project can be different rides, or several views of the same one. So all of it was taken out again. If it is ever wanted as a choice, it is in the history of the project (4.27).
 
 ### 14.6 When a disk does not deliver
 
@@ -954,7 +944,7 @@ So the app looks four times in a second if the pictures still come. If one is du
 | It says that a part of the file cannot be read | The video stops at the picture that is seen, and the reason stands in its place. Everything that can be read can still be reached |
 | It delivers everything | The player is left alone, because the reason is another one. A picture can be damaged, or the Mac is busy |
 
-A recording is only over when its last picture has come. If this picture is missing when the clock comes to the end, the disk has to answer first. Otherwise, the next recording would follow although the end of this one was never seen.
+A recording is only over when its last picture has come. If this picture is missing when the clock comes to the end, the disk has to answer first. Otherwise, the recording would seem to be over although its end was never seen.
 
 macOS also tells when a disk is gone. Then the app reads the last byte of each open file. If this fails, the file is closed, and the list shows the warning ([16.11](#1611-missing-videos)). Each file is asked on its own, so nobody waits for a disk that does not answer.
 
@@ -1008,7 +998,7 @@ The rest is read while the video can be seen already. But a hard disk serves who
 | It opens a recording, plays, jumps, waits for the disk, or reads in advance (14.9) | 1 |
 | It stands still | 8 |
 
-This changes at once, also in the middle of a recording. It counts for the recording that is seen, and for one that is opened in advance.
+This changes at once, also in the middle of a recording. It counts for the recording that is seen, and for one that is being opened.
 
 | Other ways that were tried | Why not |
 |---|---|
@@ -1039,7 +1029,7 @@ Tried with two long recordings on an external hard disk, from which another prog
 | One second is read in advance | 0.09 to 1.5 s | Not tried |
 | Three seconds are read in advance | 0.08 to 0.11 s | 0.08 to 0.13 s |
 
-- The way of Apple is a little faster if all goes well. But it holds decoded pictures in memory, which the app would have to throw away before each jump. If it happens during a jump, in rare cases no picture ever comes again. And it was slower in its worst cases. It is still used for the next recording in the list, which begins right after its preparation.
+- The way of Apple is a little faster if all goes well. But it holds decoded pictures in memory, which the app would have to throw away before each jump. If it happens during a jump, in rare cases no picture ever comes again. And it was slower in its worst cases. So it is not used.
 - The app only reads when nothing was missing at the last look, which is up to a quarter of a second after a jump. So a disk has nothing more to do while the user drags the slider.
 - When the user goes somewhere else, it stops. If something cannot be read, nobody hears of it before the video is really played.
 
@@ -1214,7 +1204,7 @@ Every error in the app follows the protocol `ExplainedError`, which asks for all
 
 ### 16.12 Changing the list
 
-- The recordings are played in the order of the list, one after the other ([16.14](#1614-playing)). The user drags rows to another place, or uses "Move Up" and "Move Down" in the Edit menu, which have the keys ⌃⌘↑ and ⌃⌘↓. If several rows are selected, they come together.
+- The user decides the order of the list. Each recording is played on its own ([16.14](#1614-playing)). The user drags rows to another place, or uses "Move Up" and "Move Down" in the Edit menu, which have the keys ⌃⌘↑ and ⌃⌘↓. If several rows are selected, they come together.
 - Backspace, or "Delete" in the Edit menu, takes the selected recordings out of the project. **Their files stay on the disk**, so the app does not ask first.
 - "Join Videos" and "Split into Files" are in the Edit menu too. A joined recording has the name and the place of its first part. When a recording is split, each file gets a row of its own, also if a camera has divided it.
 - **Only videos with equally large pictures can be joined.** An overlay that fits one of them would not fit the others. A missing video must be found first.
@@ -1254,9 +1244,7 @@ The bar below the video has buttons, the time, a slider, the length and the spee
 - **The speeds are 0.25, 0.5, 1, 2 and 4.** The choice counts for all recordings of the window.
 - **Each press of an arrow key counts**, also if the picture before is not on the screen yet. If the key is held down, the pictures go by as fast as the key is repeated.
 - While the user holds the slider, the video stands still and follows it. Then it goes on as before.
-- **When a recording has ended, the next one in the list follows**, at the same speed. If one is selected, the selection moves along. If several are selected, only these are played. After the last one, its last picture stays, and the command "Play" starts it from its beginning.
-- If the next recording cannot be played, for example because its file is missing, the reason stands in its place, and nothing is played any more.
-- Nothing follows if the user goes to the end by hand, or plays backwards to the beginning.
+- **When a recording has ended, its last picture stays.** Nothing else is played by itself, because only the user knows which videos of a project belong together ([D13](#28-decisions)). The command "Play" starts the recording from its beginning.
 - **If the disk of a video has to wake up, nothing gets lost.** The last picture stays, and a wheel turns. All commands work meanwhile. Then the video goes on with the next picture ([14.6](#146-when-a-disk-does-not-deliver)).
 - When the user selects another recording, the one before stops. A key that is pressed while the new one is being opened is not lost: it is played as soon as it is seen.
 - When a window is closed, its sound stops at once.

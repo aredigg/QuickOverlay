@@ -82,15 +82,6 @@ public import Telemetry
     return candidates.first { $0.id == preview.clip } ?? candidates.first
   }
 
-  /// `following` is the recording that is played after this one.
-  ///
-  /// `ProjectClip?`. The next one in the list. If several are selected, it is the next one of
-  /// these. `nil` if there is none.
-  var following: ProjectClip? {
-    let clips = selected.clips.count > 1 ? selected.clips : project.snapshot.clips
-    return clips.firstIndex { $0.id == shown?.id }.flatMap { clips.dropFirst($0 + 1).first }
-  }
-
   /// `request` tells when this recording must be opened again.
   ///
   /// `ProjectPreview.Request`. Changes when another recording shall be seen, and when one of its
@@ -102,26 +93,6 @@ public import Telemetry
   /// `Bool`. `false` also while the first videos are being opened, and as soon as they are dropped.
   public var isUnused: Bool {
     project.snapshot.clips.isEmpty && media.progress == nil && !isExpectingFiles
-  }
-
-  /// `showRecordings()` shows the recording that shall be seen, and lets the next one follow.
-  ///
-  /// The next one is prepared shortly before this one ends, so that nobody has to wait. This never
-  /// ends by itself if there is no other recording. Whenever `request` changes, cancel it, and call
-  /// it again.
-  func showRecordings() async {
-    await preview.show(shown)
-    let steps = Observations { [playback] in
-      (next: playback.isAlmostOver ? self.following : nil, speed: playback.endSpeed)
-    }
-    for await (next, speed) in steps {
-      guard let next, let speed else {
-        preview.prepare(next)
-        continue
-      }
-      if selected.clips.count == 1 { selection = [next.id] }
-      return preview.goOn(with: next, at: speed)
-    }
   }
 
   /// `chooseVideos(for:)` opens the panel with files.

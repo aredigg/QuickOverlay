@@ -39,7 +39,7 @@ import TestSupport
     /// `some View`. Fills the window.
     var body: some View {
       PreviewArea(workspace).task(id: workspace.request) {
-        if isFollowing { await workspace.showRecordings() }
+        if isFollowing { await workspace.preview.show(workspace.shown) }
       }
     }
   }

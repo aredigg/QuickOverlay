@@ -52,35 +52,29 @@ import Testing
   /// `FrameRenderer`. As the app does it.
   private let renderer: FrameRenderer
 
-  /// `init(_:readyFor:)` opens a recording.
+  /// `init(_:)` opens a recording.
   ///
-  /// - Parameters:
-  ///   - places: `[URL]`. Its files, in the right order.
-  ///   - speed: `Double?`. How fast the test will play it soon. The player is not told if it is
-  ///     left out.
+  /// - Parameter places: `[URL]`. Its files, in the right order.
   /// - Throws: `any Error`. If it cannot be played.
-  convenience init(_ places: [URL], readyFor speed: Double? = nil) async throws {
-    try await self.init(try await Self.video(of: places), from: places, readyFor: speed)
+  convenience init(_ places: [URL]) async throws {
+    try await self.init(try await Self.video(of: places), from: places)
   }
 
-  /// `init(_:from:readyFor:pace:)` opens a recording that the app and macOS read in different ways.
+  /// `init(_:from:pace:)` opens a recording that the app and macOS read in different ways.
   ///
   /// - Parameters:
   ///   - video: `JoinedVideo`. The recording, as the app reads it.
   ///   - places: `[URL]`. Its files, as macOS reads them.
-  ///   - speed: `Double?`. How fast the test will play it soon. The player is not told if it is
-  ///     left out.
   ///   - pace: `some Clock<Duration>`. Tells the player when to look if the pictures still come.
   /// - Throws: `any Error`. If it cannot be played.
   init(
-    _ video: JoinedVideo, from places: [URL], readyFor speed: Double? = nil,
-    pace: some Clock<Duration> = .continuous
+    _ video: JoinedVideo, from places: [URL], pace: some Clock<Duration> = .continuous
   ) async throws {
     renderer = try FrameRenderer(on: try await GraphicsProcessor())
     self.video = video
     let recording = try #require(try await PlayableRecording(video, from: places))
     times = recording.times
-    player = try await PreviewPlayer(recording, readyFor: speed, pace: pace)
+    player = try await PreviewPlayer(recording, pace: pace)
     pictures = player.pictures
   }
 
