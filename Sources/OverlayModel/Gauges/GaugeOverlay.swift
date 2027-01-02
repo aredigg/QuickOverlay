@@ -5,7 +5,6 @@
 public import Foundation
 public import OverlayFoundation
 public import Telemetry
-import TelemetryAnalysis
 
 /// `GaugeOverlay` shows on a video what was measured while it was recorded.
 ///
@@ -13,18 +12,13 @@ import TelemetryAnalysis
 ///
 /// Joins a gauge with its values and its place. The needle follows every picture, because the value
 /// is calculated for exactly the moment of the picture. Where nothing was measured, the gauge shows
-/// 0, so an overlay never has a hole. The number changes less often, because nobody can read it
+/// 0, or silence for a sound, so an overlay never has a hole. The number changes less often, because nobody can read it
 /// otherwise.
 public struct GaugeOverlay: Overlay {
   /// `margin` is how far a gauge stays away from the edges of the picture.
   ///
   /// `Double`. 5 % of the shorter side. Televisions can cut off a little.
   private static let margin = 54.0
-
-  /// `side` is how wide and high the space for a dial is.
-  ///
-  /// `Double`. 30 % of the shorter side. Its numbers can be read, and most of the video stays free.
-  private static let side = 324.0
 
   /// `subject` turns a value into what the gauge shows.
   ///
@@ -93,21 +87,29 @@ public struct GaugeOverlay: Overlay {
   public init(
     speedIn measured: [MeasurementKind: MeasurementValues], space: SIMD2<Double>, locale: Locale
   ) {
-    let numbers = { (kind: MeasurementKind) -> SampleSeries<Double>? in
-      if case .numbers(let series)? = measured[kind] { series } else { nil }
-    }
-    let values = numbers(.groundSpeed) ?? numbers(.spaceSpeed)
-    let peak = values.map { CrediblePeak(of: $0, dilution: numbers(.dilution)).value } ?? 0
-    let unit: MeasurementUnit =
-      locale.measurementSystem == .metric ? .kilometersPerHour : .milesPerHour
-    let subject = GaugeSubject(
-      String(localized: .speed), unit: unit,
-      scale: GaugeScale(upTo: unit.value(fromStandard: peak)), locale: locale)
-    let distance = Self.margin + Self.side / 2
+    let size = GaugeStyle.dial.size
     self.init(
-      of: subject, values: values, changesPerSecond: 4, style: DialGauge.self,
-      size: [Self.side, Self.side],
-      at: [distance, space.y - distance])
+      of: ItemTemplate(.speed, as: .dial), in: measured, size: size,
+      at: [Self.margin + size.x / 2, space.y - Self.margin - size.y / 2], locale: locale)
+  }
+
+  /// `init(of:in:size:at:locale:)` shows an item of the library.
+  ///
+  /// - Parameters:
+  ///   - template: `ItemTemplate`. What is shown, and how.
+  ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording.
+  ///   - size: `SIMD2<Double>`. The width and height that the gauge may use.
+  ///   - place: `SIMD2<Double>`. Where its middle is, from the top left corner of the picture.
+  ///   - locale: `Locale`. Decides about units, and how numbers are written.
+  public init(
+    of template: ItemTemplate, in measured: [MeasurementKind: MeasurementValues],
+    size: SIMD2<Double>, at place: SIMD2<Double>, locale: Locale
+  ) {
+    let values = template.measure.values(in: measured)
+    self.init(
+      of: template.measure.subject(for: values, in: measured, locale: locale), values: values,
+      changesPerSecond: template.measure.changesPerSecond, style: template.style.gauge, size: size,
+      at: place)
   }
 
   /// `list(at:with:)` returns the gauge with the value of a moment.
@@ -128,10 +130,10 @@ public struct GaugeOverlay: Overlay {
   /// `value(at:)` tells what was measured at a moment.
   ///
   /// - Parameter moment: `VideoTime`. In the whole recording.
-  /// - Returns: `Double`. In the standard unit. 0 if nothing was measured.
+  /// - Returns: `Double`. In the standard unit. ``GaugeSubject/rest`` if nothing was measured.
   private func value(at moment: VideoTime) -> Double {
     let value = values?.value(at: SourceTime(moment)) ?? .nan
-    return value.isNaN ? 0 : value
+    return value.isNaN ? subject.rest : value
   }
 
   /// `lastChange(before:)` tells since when the number has been the same.

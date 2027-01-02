@@ -90,12 +90,32 @@ public struct GaugeScale: Sendable, Hashable {
   /// - Parameter value: `Double`. The highest value that is shown, in the unit to show. Above a
   ///   million, or if it is not a number, the scale does not depend on it.
   public init(upTo value: Double) {
-    let value = value.isNaN ? 10 : min(max(value, 10), 1_000_000)
-    let power = pow(10, log10(value / 8).rounded(.down))
-    let (size, parts) = [(1, 5), (2, 4), (5, 5)].first { value <= 8 * $0.0 * power } ?? (10, 5)
+    self.init(covering: 0...(value.isNaN ? 10 : min(max(value, 10), 1_000_000)), atLeast: 10)
+  }
+
+  /// `init(covering:atLeast:)` creates a scale with round ends and numbers.
+  ///
+  /// There are about four to eight steps, so the numbers have enough room on a dial.
+  ///
+  /// - Parameters:
+  ///   - range: `ClosedRange<Double>`. What is shown, in the unit to show. What is beyond a million
+  ///     is left out.
+  ///   - least: `Double`. How long the scale is at least, so that the needle does not dance while
+  ///     nothing happens.
+  init(covering range: ClosedRange<Double>, atLeast least: Double) {
+    let limit = 1_000_000.0
+    let start = min(max(range.lowerBound, -limit), limit)
+    let end = min(max(range.upperBound, -limit), limit)
+    let missing = max(0, least - (end - start)) / 2
+    let (low, high) =
+      start >= 0 && start < missing
+      ? (0, max(end, least)) : (start - missing, end + missing)
+    let length = high - low
+    let power = pow(10, log10(length / 8).rounded(.down))
+    let (size, parts) = [(1, 5), (2, 4), (5, 5)].first { length <= 8 * $0.0 * power } ?? (10, 5)
     step = size * power
-    lowest = 0
-    highest = (value / step).rounded(.up) * step
+    lowest = (low / step + Self.tolerance).rounded(.down) * step
+    highest = (high / step - Self.tolerance).rounded(.up) * step
     self.parts = parts
   }
 

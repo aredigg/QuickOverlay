@@ -61,6 +61,210 @@
         }
       }
     },
+    "classAircraft" : {
+      "comment" : "Title of a field in the library: the instruments of aircraft and drones.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aircraft and Drone"
+          }
+        }
+      }
+    },
+    "classBody" : {
+      "comment" : "Title of a field in the library. It holds items about what the body does, such as the heart rate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body"
+          }
+        }
+      }
+    },
+    "classCamera" : {
+      "comment" : "Title of a field in the library. It holds items about how the camera was set by itself.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
+    "classCharts" : {
+      "comment" : "Title of a field in the library: values over time or distance.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charts"
+          }
+        }
+      }
+    },
+    "classCustom" : {
+      "comment" : "Title of a field in the library. It holds items about everything that the app does not know.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        }
+      }
+    },
+    "classDirection" : {
+      "comment" : "Title of a field in the library. It holds items about where it goes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction"
+          }
+        }
+      }
+    },
+    "classDistance" : {
+      "comment" : "Title of a field in the library. It holds items about how far it has moved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance"
+          }
+        }
+      }
+    },
+    "classHeight" : {
+      "comment" : "Title of a field in the library. It holds items about how high it is, and how steep.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height"
+          }
+        }
+      }
+    },
+    "classLaps" : {
+      "comment" : "Title of a field in the library: lap times and sectors.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laps"
+          }
+        }
+      }
+    },
+    "classMaps" : {
+      "comment" : "Title of a field in the library: where it is on a map or a globe.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maps"
+          }
+        }
+      }
+    },
+    "classMotion" : {
+      "comment" : "Title of a field in the library. It holds items about how it is pushed, turned and tilted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motion"
+          }
+        }
+      }
+    },
+    "classPictures" : {
+      "comment" : "Title of a field in the library: titles, logos and shapes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text and Pictures"
+          }
+        }
+      }
+    },
+    "classPosition" : {
+      "comment" : "Title of a field in the library. It holds items about where it is, and how exact that is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        }
+      }
+    },
+    "classSpeed" : {
+      "comment" : "Title of a field in the library. It holds items about how fast something moves.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed"
+          }
+        }
+      }
+    },
+    "classTime" : {
+      "comment" : "Title of a field in the library: clocks and timers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        }
+      }
+    },
+    "classVehicle" : {
+      "comment" : "Title of a field in the library. It holds items about what a car or a bike does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vehicle"
+          }
+        }
+      }
+    },
+    "classWater" : {
+      "comment" : "Title of a field in the library: diving and sailing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water and Wind"
+          }
+        }
+      }
+    },
     "closedFolderAdvice" : {
       "comment" : "What to do about “The folder cannot be opened.”",
       "extractionState" : "manual",
@@ -165,6 +369,174 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "QuickOverlay closed it so that its disk can be ejected."
+          }
+        }
+      }
+    },
+    "itemBrightness" : {
+      "comment" : "Name of an item, in the library and on the video: how bright the picture is. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brightness"
+          }
+        }
+      }
+    },
+    "itemCameraTemperature" : {
+      "comment" : "Name of an item, in the library and on the video: how warm the camera is inside. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperature"
+          }
+        }
+      }
+    },
+    "itemColorTemperature" : {
+      "comment" : "Name of an item, in the library and on the video: the color of the light. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White Balance"
+          }
+        }
+      }
+    },
+    "itemDilution" : {
+      "comment" : "Name of an item, in the library and on the video: how badly the satellites are spread over the sky. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DOP"
+          }
+        }
+      }
+    },
+    "itemExposureTime" : {
+      "comment" : "Name of an item, in the library and on the video: how long each picture is exposed. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shutter"
+          }
+        }
+      }
+    },
+    "itemForwardAcceleration" : {
+      "comment" : "Name of an item, in the library and on the video: how strongly it is pushed forward. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "G Forward"
+          }
+        }
+      }
+    },
+    "itemHeight" : {
+      "comment" : "Name of an item, in the library and on the video: how high it is. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height"
+          }
+        }
+      }
+    },
+    "itemRotation" : {
+      "comment" : "Name of an item, in the library and on the video: how fast it turns. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotation"
+          }
+        }
+      }
+    },
+    "itemSensitivity" : {
+      "comment" : "Name of an item, in the library and on the video: how much the camera amplifies the light. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO"
+          }
+        }
+      }
+    },
+    "itemSideAcceleration" : {
+      "comment" : "Name of an item, in the library and on the video: how strongly it is pushed to the right. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "G Sideways"
+          }
+        }
+      }
+    },
+    "itemSoundLevel" : {
+      "comment" : "Name of an item, in the library and on the video: how loud it is. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound"
+          }
+        }
+      }
+    },
+    "itemSpeedInSpace" : {
+      "comment" : "Name of an item, in the library and on the video: the speed in all directions, also up and down. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D Speed"
+          }
+        }
+      }
+    },
+    "itemTotalAcceleration" : {
+      "comment" : "Name of an item, in the library and on the video: how strongly it is pushed in all directions together. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "G Total"
+          }
+        }
+      }
+    },
+    "itemUpAcceleration" : {
+      "comment" : "Name of an item, in the library and on the video: how strongly it is pushed up. It is 1 while nothing moves. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "G Up"
           }
         }
       }

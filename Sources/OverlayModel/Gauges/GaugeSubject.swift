@@ -38,6 +38,17 @@ public struct GaugeSubject: Sendable {
   /// `Bool`. A gauge has more room for the number if there is not.
   var isNamed: Bool { icon != nil || !label.isEmpty }
 
+  /// `rest` is the value of a gauge while there is nothing to show.
+  ///
+  /// `Double`. In the standard unit. This is 0 in the unit that is shown, because 0 kelvins would
+  /// be −273 °C. 0 decibels are the loudest sound that can be recorded, so the lower end of the
+  /// scale is used for them. It is 0 in the standard unit if the unit has no finite value for 0, as
+  /// for the pace of somebody who stands still.
+  var rest: Double {
+    let value = unit.standardValue(from: unit == .decibels ? scale.lowest : 0)
+    return value.isFinite ? value : 0
+  }
+
   /// `unit` decides what the numbers mean.
   ///
   /// `MeasurementUnit`. The unit that is shown.

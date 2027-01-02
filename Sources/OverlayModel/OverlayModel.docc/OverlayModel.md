@@ -17,5 +17,6 @@ This module decides what the overlay shows and where. An item returns a list of 
 | Gauges | ``Gauge``, ``GaugeSubject``, ``GaugeScale``, ``GaugeReading``, ``GaugeLook`` |
 | Styles of gauges | ``DigitGauge``, ``DialGauge``, ``BarGauge`` |
 | Gauges on a video | ``GaugeOverlay`` |
+| What can be put on a video | ``ItemCatalog``, ``ItemClass``, ``ItemTemplate``, ``ItemMeasure``, ``GaugeStyle`` |
 
 **May import:** OverlayFoundation, MovieContainer, Telemetry and TelemetryAnalysis.

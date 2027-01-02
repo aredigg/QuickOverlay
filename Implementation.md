@@ -215,8 +215,11 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `JoinedVideo` | Immutable value | A whole recording, in however many files it is: one timeline, and everything that was measured |
 | `TelemetryLibrary` | Actor | Loads sources and keeps them in memory |
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
-| `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
-| `ItemCatalog` | Value | All item classes and items; fills the library |
+| `OverlayItem` | Value | One item in a project: what it shows, its style, its place and its settings. It is stored with the project |
+| `ItemCatalog` | Value | Everything that can be put on a video, sorted into classes; fills the library |
+| `ItemClass` | Enumeration | The 17 classes |
+| `ItemMeasure` | Enumeration | What an item shows, where the values come from, and how far its scale reaches |
+| `ItemTemplate`, `GaugeStyle` | Value and enumeration | A measurement in one style, as it is offered in the library, and the styles |
 | `RouteSummary` | Value | What the satellites tell about a whole recording in a few numbers: quality, times, distance and speeds |
 | `CrediblePeak` | Value | The highest speed that a receiver has probably really reached. Decides how far the scale of a dial reaches |
 | `Gauge` | Protocol | One style. It fills the space that it gets, and can show any measurement. |
@@ -598,6 +601,8 @@ With all quality figures wrong by a factor of two, the chosen method still gave 
 
 Items are sorted into 17 classes: Speed, Distance, Height, Position, Direction, Motion, Maps, Time, Body, Vehicle, Aircraft and drone, Water and wind, Camera, Laps, Charts, Text and pictures, and Custom. The full list of items is in [Inspiration.md, 6.8](Inspiration.md#68-overlay-items-by-class).
 
+All classes are in the library from the start. The items of some of them come with later phases, and the library says so.
+
 ### 11.2 Measurement, style and look
 
 An item has three independent parts:
@@ -622,7 +627,8 @@ Looks are collected in design families. One choice changes the whole overlay, an
 - **Items of the same size match.** Only the shape of the space decides where the texts go, not what they say. In a space that is less than 1.6 times as wide as high, the unit goes below the number.
 - **Numbers on a scale never touch.** If there is too little room, only every second, fifth or tenth is shown, so those that are left are still round.
 - **A needle never hides the name, the number or the unit.** These have the lower third of the dial for themselves.
-- **A bar begins at zero.** A slope downhill therefore goes the other way than one uphill.
+- **A bar begins at zero.** A slope downhill therefore goes the other way than one uphill. Sound is the exception: 0 decibels are the loudest sound that can be recorded, so its bar begins at the quiet end.
+- **A scale suits the whole recording.** It has round ends and never changes while the video is played. One reading in a thousand may lie beyond each end, so that a single mistake does not decide. Speeds are checked more closely ([9.3](#93-calculated-values)).
 - **Everything can be read in front of any picture.** This is tested in front of white, the most difficult one. The contrast is at least 4.5 for texts, and at least 3 for needles and bars.
 
 ### 11.3 Placement
@@ -641,7 +647,7 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 
 ### 11.4 Missing data
 
-Where nothing was measured, a gauge stays where it is and shows 0. The user decided this ([D13](#28-decisions)), so that an overlay never has a hole in it. An item can also be set to disappear, to show a dash, or to keep its last value for a chosen time. With a dash, a dial has no needle and a bar is empty. The library shows which items the loaded data can fill, so nobody has to guess if a 0 was measured.
+Where nothing was measured, a gauge stays where it is and shows 0. The user decided this ([D13](#28-decisions)), so that an overlay never has a hole in it. This is 0 in the unit that is shown, and not the absolute zero of temperature. A sound shows the quiet end of its scale. An item can also be set to disappear, to show a dash, or to keep its last value for a chosen time. With a dash, a dial has no needle and a bar is empty. The library shows which items the loaded data can fill, so nobody has to guess if a 0 was measured.
 
 ### 11.5 Timing
 

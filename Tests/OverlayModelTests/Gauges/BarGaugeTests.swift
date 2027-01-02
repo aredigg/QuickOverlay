@@ -9,21 +9,22 @@ import Testing
 
 /// `BarGaugeTests` guards the style that fills a bar.
 @Suite struct BarGaugeTests {
-  /// `parts(from:to:value:)` draws a bar.
+  /// `parts(from:to:value:unit:)` draws a bar.
   ///
   /// - Parameters:
   ///   - lowest: `Double`. The lower end of the scale.
   ///   - highest: `Double`. The upper end of the scale.
   ///   - value: `Double`. The value to show.
+  ///   - unit: `MeasurementUnit`. What the numbers mean.
   /// - Returns: `(bars: [PlacedPart], texts: [PlacedPart])`. The bar, which lies in front of its
   ///   empty track, and all texts.
   /// - Throws: `any Error`. If the scale is refused.
   private func parts(
-    from lowest: Double, to highest: Double, value: Double
+    from lowest: Double, to highest: Double, value: Double, unit: MeasurementUnit = .unitless
   ) throws -> (bars: [PlacedPart], texts: [PlacedPart]) {
     let typesetter = Typesetter()
     let subject = GaugeSubject(
-      "", unit: .unitless, scale: try #require(GaugeScale(from: lowest, to: highest, step: 10)),
+      "", unit: unit, scale: try #require(GaugeScale(from: lowest, to: highest, step: 10)),
       locale: Locale(identifier: "en_US"))
     let gauge = BarGauge(of: subject, size: [900, 150], typesetter: typesetter)
     let parts = PlacedPart.parts(of: gauge.list(for: subject.reading(of: value), with: typesetter))
@@ -63,6 +64,20 @@ import Testing
       let start = try #require(above.map(\.low.x).min())
       let end = try #require(above.map(\.high.x).max())
       #expect(abs(start - bar.low.x) < 3 && abs(end - bar.high.x) < 3, "\(subject.label)")
+    }
+  }
+
+  /// `aLoudSoundHasALongBar()` fails if the bar gets shorter while the sound gets louder.
+  ///
+  /// - Throws: `any Error`. If the scale is refused, or if a bar is missing.
+  @Test func aLoudSoundHasALongBar() throws {
+    for end in [0.0, -10] {
+      let lengths = try [-35.0, -15].map { value in
+        try parts(from: -45, to: end, value: value, unit: .decibels).bars.map {
+          $0.high.x - $0.low.x
+        }
+      }
+      #expect(lengths[0][0] < lengths[1][0], "\(end)")
     }
   }
 

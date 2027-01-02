@@ -149,6 +149,23 @@ import Testing
     #expect(Set(texts).count == numbers)
   }
 
+  /// `nothingIsNotCold()` fails if a gauge without values shows the absolute zero of temperature, or
+  /// the loudest sound that there is.
+  @Test func nothingIsNotCold() throws {
+    let scale = try #require(GaugeScale(from: -40, to: 50, step: 10))
+    let typesetter = Typesetter()
+    let units = [MeasurementUnit.celsius, .fahrenheit, .decibels, .kilometersPerHour]
+    let numbers = units.map { unit in
+      let subject = GaugeSubject(
+        "", unit: unit, scale: scale, locale: Locale(identifier: "en_US"))
+      let gauge = GaugeOverlay(
+        of: subject, values: nil, changesPerSecond: 4, style: DigitGauge.self, size: [300, 200],
+        at: [0, 0])
+      return text(in: gauge.list(at: VideoTime(nanoseconds: 0), with: typesetter)).last
+    }
+    #expect(numbers == ["0", "0", "-40", "0"])
+  }
+
   /// `aDialWithoutSpeedIsReadable()` fails if the scale of a dial that only shows 0 reaches to a
   /// speed that nothing explains.
   @Test func aDialWithoutSpeedIsReadable() {
