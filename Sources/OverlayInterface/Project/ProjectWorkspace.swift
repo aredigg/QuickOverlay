@@ -6,6 +6,7 @@ public import Foundation
 public import Observation
 public import OverlayFoundation
 public import OverlayModel
+import SwiftUI
 public import Telemetry
 
 /// `ProjectWorkspace` is everything that belongs to one window.
@@ -40,6 +41,18 @@ public import Telemetry
   /// `Bool`. The panel itself sets it back when it is closed.
   public internal(set) var isChoosingVideos = false
 
+  /// `isInformationShown` tells whether the panel beside the video is there.
+  ///
+  /// `Bool`. Each window has its own. The app remembers the last choice for new windows.
+  public internal(set) var isInformationShown: Bool {
+    didSet { UserDefaults.standard.set(isInformationShown, forKey: Self.informationKey) }
+  }
+
+  /// `informationKey` is the name under which this choice is stored.
+  ///
+  /// `String`. In the settings of the app.
+  private static let informationKey = "isInformationShown"
+
   /// `wanted` is the missing video that the user looks for in the panel with files.
   ///
   /// `MediaReference?`. `nil` if the user chooses videos to add.
@@ -68,6 +81,7 @@ public import Telemetry
   ///   - loader: `VideoLoader`. Opens the videos. Leave it out, except in tests.
   public init(_ project: OverlayProject, loader: VideoLoader = VideoLoader()) {
     self.project = project
+    isInformationShown = UserDefaults.standard.object(forKey: Self.informationKey) as? Bool ?? true
     media = ProjectMedia(of: project, loader: loader)
     preview = ProjectPreview(of: media, in: project)
     playback = Playback(of: preview)
@@ -82,6 +96,25 @@ public import Telemetry
     let candidates = selected.isEmpty ? project.snapshot.clips : selected.clips
     let seen = preview.clip ?? project.snapshot.seen
     return candidates.first { $0.id == seen } ?? candidates.first
+  }
+
+  /// `switchInformation()` shows or hides the panel beside the video.
+  ///
+  /// It happens at once. While a panel slides, SwiftUI still tells about the time before, and that
+  /// would undo a second press of the key within a quarter of a second.
+  public func switchInformation() {
+    var change = Transaction(animation: nil)
+    change.disablesAnimations = true
+    withTransaction(change) { isInformationShown.toggle() }
+  }
+
+  /// `shownVideo` is what the files of this recording contain.
+  ///
+  /// `JoinedVideo?`. `nil` if there is no recording, or if one of its files is not open.
+  var shownVideo: JoinedVideo? {
+    guard let shown else { return nil }
+    let videos = shown.files.compactMap(media.video)
+    return videos.count == shown.files.count ? JoinedVideo(videos) : nil
   }
 
   /// `request` tells when this recording must be opened again.

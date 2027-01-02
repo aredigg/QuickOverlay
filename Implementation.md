@@ -1113,32 +1113,37 @@ GPX, TCX, KML, KMZ, GeoJSON and CSV, with a choice of source, part, rate and con
 
 ```
 ┌────────────────────────────── toolbar ───────────────────────────────┐
-│ LIBRARY      │                                        │ SETTINGS     │
-│ ▾ Speed      │                                        │              │
-│   [dial]     │                                        │ for the      │
-│   [digits]   │          VIDEO WITH THE OVERLAY        │ selected     │
-│ ▾ Maps       │                                        │ item, or for │
-│   [2D map]   │                                        │ the project  │
-│   [3D map]   │                                        │ when nothing │
-│   [globe]    ├────────────┬────────────┬──────────────┤ is selected  │
-│ ▾ Body       │ METADATA   │ GPS        │ CURRENT      │              │
-│   [heart]    │            │ SUMMARY    │ VALUES       │              │
-├──────────────┴────────────┴────────────┴──────────────┴──────────────┤
+│ RECORDINGS   │                                        │ INFORMATION  │
+│   video 1    │                                        │ ▾ Video      │
+│   video 2    │                                        │ ▾ GPS        │
+│              │          VIDEO WITH THE OVERLAY        │ ▾ Now        │
+│ LIBRARY      │                                        │              │
+│ ▾ Speed      │                                        │ or the       │
+│   [dial]     │                                        │ SETTINGS of  │
+│   [digits]   │                                        │ the selected │
+│ ▾ Maps       ├────────────────────────────────────────┤ item         │
+│   [2D map]   │ bar for playing                        │              │
+├──────────────┴────────────────────────────────────────┴──────────────┤
 │ TIMELINE   video clips · each data source · export range · timecode  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Every part except the video can be hidden and resized, and the window remembers it.
+- **The fields stand beside the video, not below it.** The first sketch had them below. But displays are wide and video needs the height, so every row below it would make the picture smaller. Only the timeline is better wide than high.
+- **Every part except the video can be hidden and resized.** The list has the keys ⌃⌘S, and the information ⌥⌘I, as in other apps. Both also have a button at the top of the window.
+- **The app remembers it.** A new window looks like the one that the user changed last. macOS only restores windows that were open when the app was quit, so the app keeps the widths itself.
+- The information appears and disappears at once, without sliding. In trials, SwiftUI still reported the old state while the panel slid. So a second press within about a quarter of a second was lost.
 
-**The first app has only the video, a bar for playing it, and the list of recordings.** The list stands at the left for now ([16.13](#1613-showing-a-recording)).
+**Built so far** are the video, the bar for playing it, the list of recordings, and the panel for the information.
 
 ### 16.2 Fields
 
+Each field can be closed on its own.
+
 | Field | Content |
 |---|---|
-| **Metadata** | Camera, lens, resolution, frame rate, codec, length, date, timecode, settings, and every stream found with its rate |
-| **GPS summary** | Quality grade, share with fix, DOP, distance, time, highest and average speed, height gain, start and end, and a small map |
-| **Current values** | All values for the shown frame, updated during playback. Click a value to add it as an item. |
+| **Video** | Camera, lens, resolution, frame rate, codec, length, date, timecode, settings, and every stream found with its rate |
+| **GPS** | Quality grade, share with fix, DOP, distance, time, highest and average speed, height gain, start and end, and a small map |
+| **Now** | All values for the shown frame, updated during playback. Click a value to add it as an item. |
 
 ### 16.3 Library and dragging
 

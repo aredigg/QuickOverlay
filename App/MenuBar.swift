@@ -90,6 +90,9 @@ import OverlayInterface
     let view = NSMenu(title: String(localized: .viewMenu))
     view.add(
       .showList, #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control])
+    view.add(
+      .hideInformation, #selector(ProjectDocument.showInformation(_:)), "i",
+      [.command, .option])
     view.addItem(.separator())
     view.add(
       .enterFullScreen, #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])

@@ -193,6 +193,18 @@
         }
       }
     },
+    "hideInformation" : {
+      "comment" : "Command in the View menu. Hides the panel beside the video, which tells about the recording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Information"
+          }
+        }
+      }
+    },
     "hideOthers" : {
       "comment" : "Command in the app menu, as in every Mac app. Hides all other apps.",
       "extractionState" : "manual",
@@ -513,6 +525,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show All"
+          }
+        }
+      }
+    },
+    "showInformation" : {
+      "comment" : "Command in the View menu. Shows or hides the panel beside the video, which tells about the recording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Information"
           }
         }
       }

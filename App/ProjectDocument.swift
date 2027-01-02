@@ -239,6 +239,23 @@ final class ProjectDocument: NSDocument {
     workspace.selected.split()
   }
 
+  /// `showInformation(_:)` shows or hides the panel beside the video.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func showInformation(_ sender: Any?) {
+    workspace.switchInformation()
+  }
+
+  /// `canShowInformation(with:)` tells in the menu what the command for the panel does now.
+  ///
+  /// - Parameter item: `NSMenuItem?`. The menu item.
+  /// - Returns: `Bool`. `false` if there is no video, because then there is no panel either.
+  private func canShowInformation(with item: NSMenuItem?) -> Bool {
+    item?.title = String(
+      localized: workspace.isInformationShown ? .hideInformation : .showInformation)
+    return !workspace.project.snapshot.clips.isEmpty
+  }
+
   /// `validateUserInterfaceItem(_:)` dims commands that have nothing to do at the moment.
   ///
   /// - Parameter item: `any NSValidatedUserInterfaceItem`. The menu item.
@@ -250,6 +267,7 @@ final class ProjectDocument: NSDocument {
     case #selector(moveVideosDown(_:)): workspace.selected.canMoveDown
     case #selector(joinVideos(_:)): workspace.selected.canBeJoined
     case #selector(splitVideos(_:)): workspace.selected.canBeSplit
+    case #selector(showInformation(_:)): canShowInformation(with: item as? NSMenuItem)
     case #selector(playOrPause(_:)), #selector(playForwards(_:)), #selector(playBackwards(_:)),
       #selector(stopPlaying(_:)), #selector(showPreviousFrame(_:)), #selector(showNextFrame(_:)),
       #selector(goToBeginning(_:)), #selector(goToEnd(_:)), #selector(changeSpeed(_:)):

@@ -73,6 +73,18 @@
         }
       }
     },
+    "information" : {
+      "comment" : "Name of the button in the toolbar that shows or hides the panel beside the video. The panel tells about the recording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Information"
+          }
+        }
+      }
+    },
     "itemsNotUsed" : {
       "comment" : "Title of a list with files and folders that the user has chosen, but that do not help.",
       "extractionState" : "manual",
@@ -369,6 +381,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The telemetry could not be read."
+          }
+        }
+      }
+    },
+    "video" : {
+      "comment" : "Title of a field beside the video. It tells about the files: length, picture size, camera.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
           }
         }
       }

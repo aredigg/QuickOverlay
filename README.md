@@ -39,13 +39,15 @@ Drag one or more videos, or a folder with videos, to the window, or choose **Fil
 
 Drag the videos in the list to change their order. To join or split videos yourself, select them and use the **Edit** menu. Removing a video from the list does not delete its file.
 
-Below the video you see three fields:
+Beside the video you see three fields:
 
 | Field | Shows |
 |---|---|
-| **Metadata** | Camera, settings and what data was found |
-| **GPS summary** | Signal quality, distance, highest speed and a small map |
-| **Current values** | All values for the picture you are looking at |
+| **Video** | Camera, settings and what data was found |
+| **GPS** | Signal quality, distance, highest speed and a small map |
+| **Now** | All values for the picture you are looking at |
+
+Close the fields that you do not need, or hide them all with **View > Hide Information**. The list can be hidden in the same menu.
 
 ### 2. Add more data, if you need it
 
@@ -104,6 +106,8 @@ You can keep working while the export runs.
 | Home, End | First or last frame |
 | I, O | Start and end of the part to export |
 | Arrow keys | Move the selected item |
+| Control Command S | Hide or show the list |
+| Option Command I | Hide or show the information |
 | Command Z | Undo |
 
 ---

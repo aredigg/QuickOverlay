@@ -11,8 +11,9 @@ import Testing
 
 /// `WindowTests` guards the windows in which projects are shown.
 ///
-/// The tests run inside the finished app.
-@MainActor @Suite struct WindowTests {
+/// The tests run inside the finished app. They run one after the other, because all windows share
+/// what the user chose last.
+@MainActor @Suite(.serialized) struct WindowTests {
   /// `projects` opens and closes the projects of a test.
   ///
   /// `TestProjects`. Each test has its own.
@@ -44,6 +45,94 @@ import Testing
       try await becomesTrue {
         window.contentMinSize.width >= 800 && window.contentMinSize.height >= 500
       })
+  }
+
+  /// `splitViews(in:)` finds the parts of a window that stand side by side.
+  ///
+  /// - Parameter view: `NSView?`. Where to look.
+  /// - Returns: `[NSSplitViewController]`. The outer one first.
+  private func splitViews(in view: NSView?) -> [NSSplitViewController] {
+    guard let view else { return [] }
+    let own = (view as? NSSplitView)?.delegate as? NSSplitViewController
+    return [own].compactMap(\.self) + view.subviews.flatMap(splitViews)
+  }
+
+  /// `panel(of:)` finds the panel beside the video.
+  ///
+  /// - Parameter project: `ProjectDocument`. The project.
+  /// - Returns: `NSSplitViewItem?`. `nil` as long as there is none.
+  private func panel(of project: ProjectDocument) -> NSSplitViewItem? {
+    splitViews(in: project.windowForSheet?.contentView).flatMap(\.splitViewItems)
+      .first { $0.behavior == .inspector }
+  }
+
+  /// `thePanelCanBeHidden()` fails if the command in the View menu does not hide the panel beside
+  /// the video, if it does not come back, if the menu tells something else, or if a new window does
+  /// not remember this.
+  @Test func thePanelCanBeHidden() async throws {
+    let choices = StoredChoices()
+    defer { choices.restore() }
+    let command = NSMenuItem()
+    command.action = #selector(ProjectDocument.showInformation(_:))
+    #expect(try !projects.openNew().validateUserInterfaceItem(command))
+    let project = try await projects.make(with: ["a.mp4"])
+    project.workspace.isInformationShown = true
+    for (isHidden, title) in [(true, "Hide Information"), (false, "Show Information")] {
+      #expect(project.validateUserInterfaceItem(command) && command.title == title)
+      #expect(
+        NSApp.sendAction(#selector(ProjectDocument.showInformation(_:)), to: project, from: nil))
+      #expect(try await becomesTrue { panel(of: project)?.isCollapsed == isHidden })
+      let other = try await projects.make(with: ["\(isHidden).mp4"])
+      #expect(try await becomesTrue { (panel(of: other)?.isCollapsed ?? true) == isHidden })
+    }
+  }
+
+  /// `aSecondPressCounts(pause:)` fails if the panel stays away when the user presses the key
+  /// twice.
+  ///
+  /// - Parameter pause: `Int`. The time between both presses, in milliseconds.
+  /// - Throws: `CancellationError` if the test is cancelled, or what opening a project throws.
+  @Test(arguments: [0, 60, 200]) func aSecondPressCounts(pause: Int) async throws {
+    let choices = StoredChoices()
+    defer { choices.restore() }
+    let project = try await projects.make(with: ["a.mp4"])
+    project.workspace.isInformationShown = true
+    #expect(try await becomesTrue { panel(of: project)?.isCollapsed == false })
+    project.showInformation(nil)
+    try await Task.sleep(for: .milliseconds(pause))
+    project.showInformation(nil)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(project.workspace.isInformationShown && panel(of: project)?.isCollapsed == false)
+  }
+
+  /// `thePartsKeepTheirWidth()` fails if the list or the panel cannot be made wider, or if a new
+  /// window does not show them as wide as the last one.
+  @Test func thePartsKeepTheirWidth() async throws {
+    let choices = StoredChoices()
+    defer { choices.restore() }
+    let project = try await projects.make(with: ["a.mp4"])
+    project.workspace.isInformationShown = true
+    #expect(try await becomesTrue { panel(of: project)?.isCollapsed == false })
+    let splits = splitViews(in: project.windowForSheet?.contentView).map(\.splitView)
+    try #require(splits.count == 2)
+    for (list, information) in [(260.0, 350.0), (330.0, 240.0)] {
+      splits[0].setPosition(list, ofDividerAt: 0)
+      splits[1].setPosition(splits[1].frame.width - information, ofDividerAt: 0)
+      let wanted = [list, information]
+      #expect(try await becomesTrue { widths(in: project) == wanted })
+      let other = try await projects.make(with: ["\(list).mp4"])
+      #expect(try await becomesTrue { widths(in: other) == wanted })
+    }
+  }
+
+  /// `widths(in:)` measures the list and the panel.
+  ///
+  /// - Parameter project: `ProjectDocument`. The project.
+  /// - Returns: `[Double]`. In points, the list first.
+  private func widths(in project: ProjectDocument) -> [Double] {
+    let items = splitViews(in: project.windowForSheet?.contentView).flatMap(\.splitViewItems)
+    return items.filter { $0.behavior != .default }
+      .map { Double($0.viewController.view.frame.width) }
   }
 
   /// `aClosedProjectLeavesMemory()` fails if anything holds on to a project after its window is

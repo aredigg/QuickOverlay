@@ -45,6 +45,9 @@ public struct ProjectView: View {
       }
       .toolbar {
         Button(.addVideos, systemImage: "plus") { workspace.chooseVideos() }
+        if !workspace.project.snapshot.clips.isEmpty {
+          Button(.information, systemImage: "sidebar.trailing") { workspace.switchInformation() }
+        }
       }
       .fileImporter(
         isPresented: $workspace.isChoosingVideos,
@@ -72,11 +75,15 @@ public struct ProjectView: View {
         .animation(.default.delay(isOpening ? 0.5 : 0), value: isOpening)
     } else {
       NavigationSplitView {
-        ClipList(workspace).navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 400)
+        ClipList(workspace).modifier(RememberedWidth(.list))
       } detail: {
         VStack(spacing: 0) {
           PreviewArea(workspace)
           PlaybackBar(workspace.playback)
+        }
+        .frame(minWidth: 320)
+        .inspector(isPresented: $workspace.isInformationShown) {
+          InformationPanel(workspace).modifier(RememberedWidth(.information))
         }
       }
     }
