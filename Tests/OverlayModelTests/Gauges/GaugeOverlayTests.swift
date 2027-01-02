@@ -22,9 +22,9 @@ import Testing
     return try #require(SampleSeries(times: moments, values: values))
   }
 
-  /// `theDialFollowsTheVideo()` fails if the needle or the number belongs to another moment than
-  /// the picture, if the needle stands still between two readings, or if an old value stays after
-  /// the last reading.
+  /// `theDialFollowsTheVideo()` fails if the needle belongs to another moment than the picture, if
+  /// the number belongs to another one than the start of the present half of a second, if the
+  /// needle stands still between two readings, or if an old value stays after the last reading.
   ///
   /// The user wants to see 0 where nothing was measured, and not a gauge without a needle.
   @Test func theDialFollowsTheVideo() throws {
@@ -33,15 +33,18 @@ import Testing
       "Speed", unit: .kilometersPerHour, scale: GaugeScale(upTo: 40),
       locale: Locale(identifier: "en_US"))
     let overlay = GaugeOverlay(
-      of: subject, values: try series([5, 10, 20, .nan]), style: DialGauge.self, size: [300, 200],
+      of: subject, values: try series([5, 10, 20, .nan]), changesPerSecond: 2,
+      style: DialGauge.self,
+      size: [300, 200],
       at: [400, 700])
     let dial = DialGauge(of: subject, size: [300, 200], typesetter: typesetter)
     let expected =
       [
-        (0, 5), (0.5, 7.5), (1, 10), (1.5, 15), (2, 20), (2.5, 0), (3, 0), (3.5, 0),
-      ] as [(Double, Double)]
-    for (moment, value) in expected {
-      let content = dial.list(for: subject.reading(of: value), with: typesetter)
+        (0, 5, 5), (0.499, 7.495, 5), (0.5, 7.5, 7.5), (0.75, 8.75, 7.5), (1, 10, 10),
+        (1.75, 17.5, 15), (2, 20, 20), (2.25, 0, 20), (2.5, 0, 0), (3, 0, 0), (3.5, 0, 0),
+      ] as [(Double, Double, Double)]
+    for (moment, needle, number) in expected {
+      let content = dial.list(for: subject.reading(of: needle, saying: number), with: typesetter)
       let group = DisplayGroup(content, transform: DisplayTransform(offset: [400, 700]))
       let time = VideoTime(nanoseconds: Int64(moment * 1e9))
       #expect(overlay.list(at: time, with: typesetter) == DisplayList([.group(group)]), "\(moment)")
@@ -103,6 +106,47 @@ import Testing
     #expect(number([.groundSpeed: .numbers(ground), .spaceSpeed: .numbers(space)]) == "36")
     #expect(number([.spaceSpeed: .numbers(space)]) == "72")
     #expect(number([.height: .numbers(space)]) == "0" && number([:]) == "0")
+  }
+
+  /// `theNumberCanBeRead()` fails if the number of the speed changes so often that nobody can read
+  /// it, if it changes too rarely, or if the needle does not move with every picture.
+  ///
+  /// - Throws: `any Error`. If the readings are refused.
+  @Test func theNumberCanBeRead() throws {
+    let (typesetter, speed) = (Typesetter(), try series([0, 20, 40]))
+    let dial = GaugeOverlay(
+      speedIn: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
+      locale: Locale(identifier: "nb_NO"))
+    let lists = (0..<120).map { frame in
+      dial.list(at: VideoTime(nanoseconds: frame * 1_000_000_000 / 60), with: typesetter)
+    }
+    let numbers = lists.compactMap { text(in: $0).last }
+    #expect(Set(numbers) == ["0", "18", "36", "54", "72", "90", "108", "126"])
+    #expect(
+      zip(lists, lists.dropFirst()).allSatisfy(!=) && numbers[14] == "0" && numbers[15] == "18")
+  }
+
+  /// `everyPaceIsPossible(changes:numbers:)` fails if a number stops the app, or stays for another
+  /// time than it should, because a second cannot be divided evenly or because nobody has chosen a
+  /// sensible pace.
+  ///
+  /// - Parameters:
+  ///   - changes: `Int`. How often the number may change in a second.
+  ///   - numbers: `Int`. How many numbers are seen in two seconds.
+  /// - Throws: `any Error`. If the readings are refused.
+  @Test(arguments: [(0, 2), (1, 2), (3, 6), (7, 14), (10, 20)])
+  func everyPaceIsPossible(changes: Int, numbers: Int) throws {
+    let subject = GaugeSubject(
+      "", unit: .kilometersPerHour, scale: GaugeScale(upTo: 1000),
+      locale: Locale(identifier: "en_US"))
+    let gauge = GaugeOverlay(
+      of: subject, values: try series([0, 100, 200]), changesPerSecond: changes,
+      style: DigitGauge.self, size: [300, 200], at: [0, 0])
+    let typesetter = Typesetter()
+    let texts = (0..<400).compactMap { number in
+      text(in: gauge.list(at: VideoTime(nanoseconds: number * 5_000_000), with: typesetter)).last
+    }
+    #expect(Set(texts).count == numbers)
   }
 
   /// `aDialWithoutSpeedIsReadable()` fails if the scale of a dial that only shows 0 reaches to a

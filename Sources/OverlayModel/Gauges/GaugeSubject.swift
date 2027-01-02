@@ -77,15 +77,28 @@ public struct GaugeSubject: Sendable {
     symbol = unit.symbolTouchesNumber ? "" : values.symbol
   }
 
+  /// `reading(of:saying:)` turns two values of the same measurement into what a gauge shows.
+  ///
+  /// The needle can then move with every picture, while the number stays for a while.
+  ///
+  /// - Parameters:
+  ///   - value: `Double?`. Where the needle stands, in the standard unit of its quantity. `nil` or
+  ///     not a number if it is missing.
+  ///   - number: `Double?`. What is written, in the same unit.
+  /// - Returns: `GaugeReading`. A dash instead of a number if there is nothing sensible to show.
+  func reading(of value: Double?, saying number: Double?) -> GaugeReading {
+    GaugeReading(
+      text: text(for: number ?? .nan),
+      position: scale.position(of: unit.value(fromStandard: value ?? .nan)))
+  }
+
   /// `reading(of:)` turns a value into what a gauge shows.
   ///
   /// - Parameter value: `Double?`. The value in the standard unit of its quantity. `nil` or not a
   ///   number if it is missing.
   /// - Returns: `GaugeReading`. A dash instead of a number if there is nothing sensible to show.
   public func reading(of value: Double?) -> GaugeReading {
-    let value = value ?? .nan
-    return GaugeReading(
-      text: text(for: value), position: scale.position(of: unit.value(fromStandard: value)))
+    reading(of: value, saying: value)
   }
 
   /// `text(at:)` writes the number beside a mark.

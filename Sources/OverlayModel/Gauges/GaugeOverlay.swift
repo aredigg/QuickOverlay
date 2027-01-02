@@ -12,7 +12,8 @@ public import Telemetry
 ///
 /// Joins a gauge with its values and its place. The needle follows every picture, because the value
 /// is calculated for exactly the moment of the picture. Where nothing was measured, the gauge shows
-/// 0, so an overlay never has a hole.
+/// 0, so an overlay never has a hole. The number changes less often, because nobody can read it
+/// otherwise.
 public struct GaugeOverlay: Overlay {
   /// `margin` is how far a gauge stays away from the edges of the picture.
   ///
@@ -35,6 +36,11 @@ public struct GaugeOverlay: Overlay {
   /// was measured in the whole recording.
   private let values: SampleSeries<Double>?
 
+  /// `changesPerSecond` is how often the number can change.
+  ///
+  /// `Int`. At least 1.
+  private let changesPerSecond: Int
+
   /// `gauge` draws.
   ///
   /// `any Gauge`. Everything that stays the same is prepared already.
@@ -45,22 +51,26 @@ public struct GaugeOverlay: Overlay {
   /// `SIMD2<Double>`. From the top left corner of the picture.
   private let place: SIMD2<Double>
 
-  /// `init(of:values:style:look:size:at:)` puts a gauge on a video.
+  /// `init(of:values:changesPerSecond:style:look:size:at:)` puts a gauge on a video.
   ///
   /// - Parameters:
   ///   - subject: `GaugeSubject`. What the gauge shows.
   ///   - values: `SampleSeries<Double>?`. What was measured, in standard units. Its times must be
   ///     those of the video. `nil` if there is nothing.
+  ///   - changesPerSecond: `Int`. How often the number can change, in the time of the video. At
+  ///     least once. The needle does not depend on it.
   ///   - style: `any Gauge.Type`. How it is shown.
   ///   - look: `GaugeLook`. The colors.
   ///   - size: `SIMD2<Double>`. The width and height that the gauge may use.
   ///   - place: `SIMD2<Double>`. Where its middle is, from the top left corner of the picture.
   public init(
-    of subject: GaugeSubject, values: SampleSeries<Double>?, style: any Gauge.Type,
+    of subject: GaugeSubject, values: SampleSeries<Double>?, changesPerSecond: Int,
+    style: any Gauge.Type,
     look: GaugeLook = .standard, size: SIMD2<Double>, at place: SIMD2<Double>
   ) {
     self.subject = subject
     self.values = values
+    self.changesPerSecond = max(1, changesPerSecond)
     self.place = place
     gauge = style.init(of: subject, look: look, size: size, typesetter: Typesetter())
   }
@@ -70,7 +80,8 @@ public struct GaugeOverlay: Overlay {
   /// The dial stays at 0 if no speed was measured. The speed along the ground is shown if the
   /// camera knows it, because that is what the speedometer of a vehicle shows. The scale reaches to
   /// the fastest moment of the whole recording, so it never changes while the video is played. If a
-  /// moment was too fast to be true, the needle stays at the end of the scale.
+  /// moment was too fast to be true, the needle stays at the end of the scale. The number changes
+  /// four times a second.
   ///
   /// - Parameters:
   ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording. With
@@ -93,7 +104,8 @@ public struct GaugeOverlay: Overlay {
       scale: GaugeScale(upTo: unit.value(fromStandard: peak)), locale: locale)
     let distance = Self.margin + Self.side / 2
     self.init(
-      of: subject, values: values, style: DialGauge.self, size: [Self.side, Self.side],
+      of: subject, values: values, changesPerSecond: 4, style: DialGauge.self,
+      size: [Self.side, Self.side],
       at: [distance, space.y - distance])
   }
 
@@ -104,10 +116,34 @@ public struct GaugeOverlay: Overlay {
   ///   - typesetter: `Typesetter`. Arranges the number.
   /// - Returns: `DisplayList`. The gauge. It shows 0 if nothing was measured at this moment.
   public func list(at moment: VideoTime, with typesetter: Typesetter) -> DisplayList {
-    let value = values?.value(at: SourceTime(moment)) ?? .nan
-    let content = gauge.list(for: subject.reading(of: value.isNaN ? 0 : value), with: typesetter)
+    let reading = subject.reading(
+      of: value(at: moment), saying: value(at: lastChange(before: moment)))
+    let content = gauge.list(for: reading, with: typesetter)
     return DisplayList([
       .group(DisplayGroup(content, transform: DisplayTransform(offset: place)))
     ])
+  }
+
+  /// `value(at:)` tells what was measured at a moment.
+  ///
+  /// - Parameter moment: `VideoTime`. In the whole recording.
+  /// - Returns: `Double`. In the standard unit. 0 if nothing was measured.
+  private func value(at moment: VideoTime) -> Double {
+    let value = values?.value(at: SourceTime(moment)) ?? .nan
+    return value.isNaN ? 0 : value
+  }
+
+  /// `lastChange(before:)` tells since when the number has been the same.
+  ///
+  /// This only depends on the moment, and not on what was shown before. So the number is the same
+  /// after a jump, and in an export.
+  ///
+  /// - Parameter moment: `VideoTime`. In the whole recording.
+  /// - Returns: `VideoTime`. At the moment or shortly before it.
+  private func lastChange(before moment: VideoTime) -> VideoTime {
+    let (second, rate) = (Int64(1_000_000_000), Int64(changesPerSecond))
+    let part = moment.nanoseconds % second
+    let start = part * rate / second * second / rate
+    return VideoTime(nanoseconds: moment.nanoseconds - part + start)
   }
 }
