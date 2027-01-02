@@ -11,7 +11,7 @@ import Testing
 @testable import OverlayRendering
 
 /// `OutlineEdgeTests` guards how free shapes look, down to single pixels.
-@Suite struct OutlineEdgeTests {
+@Suite(.usesFonts) struct OutlineEdgeTests {
   /// `freeShapesAreExact(turn:scale:limit:)` fails if a curve is cut into cells in the wrong way,
   /// if a hole or a part that overlaps another one is filled wrong, or if anything is placed or
   /// turned wrong.

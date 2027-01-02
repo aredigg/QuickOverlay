@@ -3,10 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import OverlayModel
+import TestSupport
 import Testing
 
 /// `TypesetterTests` guards the way from a text to letters that can be drawn.
-@Suite struct TypesetterTests {
+@Suite(.usesFonts) struct TypesetterTests {
   /// `extent(of:)` finds the space that the ink of a letter takes up.
   ///
   /// - Parameter letter: `TextLine.Letter`. A letter in a line.

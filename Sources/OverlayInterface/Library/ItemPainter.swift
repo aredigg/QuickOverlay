@@ -3,9 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import CoreGraphics
+import Foundation
 import OverlayFoundation
 import OverlayModel
 import OverlayRendering
+import Telemetry
 
 /// `ItemPainter` draws the small pictures in the library.
 ///
@@ -25,6 +27,23 @@ actor ItemPainter {
   ///
   /// `Typesetter`. Keeps what it has arranged, so the next picture is ready sooner.
   private let typesetter = Typesetter()
+
+  /// `overlay(of:in:)` prepares an item for a recording.
+  ///
+  /// This is not done on the main thread, because every value is looked at for the scale. It is
+  /// also not done for several items at once: Core Text can wait forever if it is used by all
+  /// threads that Swift has for its tasks.
+  ///
+  /// - Parameters:
+  ///   - template: `ItemTemplate`. The item.
+  ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured.
+  /// - Returns: `GaugeOverlay`. In a space that is as large as the item.
+  func overlay(
+    of template: ItemTemplate, in measured: [MeasurementKind: MeasurementValues]
+  ) -> GaugeOverlay {
+    let size = template.style.size
+    return GaugeOverlay(of: template, in: measured, size: size, at: size / 2, locale: .current)
+  }
 
   /// `picture(of:at:size:scale:)` draws an item.
   ///

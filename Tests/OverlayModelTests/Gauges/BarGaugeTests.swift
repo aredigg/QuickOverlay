@@ -5,10 +5,11 @@
 import Foundation
 import OverlayFoundation
 import OverlayModel
+import TestSupport
 import Testing
 
 /// `BarGaugeTests` guards the style that fills a bar.
-@Suite struct BarGaugeTests {
+@Suite(.usesFonts) struct BarGaugeTests {
   /// `parts(from:to:value:unit:)` draws a bar.
   ///
   /// - Parameters:

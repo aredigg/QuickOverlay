@@ -4,12 +4,13 @@
 
 import Foundation
 import OverlayFoundation
+import TestSupport
 import Testing
 
 @testable import OverlayModel
 
 /// `ItemOrderTests` guards what is in front, what is hidden, and where copies are.
-@Suite struct ItemOrderTests {
+@Suite(.usesFonts) struct ItemOrderTests {
   /// `wide` is the size of the picture.
   ///
   /// `SIMD2<Double>`. That of a normal video.

@@ -13,7 +13,7 @@ import simd
 @testable import OverlayRendering
 
 /// `PictureElementTests` guards how pictures with their own colors look in the overlay.
-@Suite struct PictureElementTests {
+@Suite(.usesFonts) struct PictureElementTests {
   /// `image(width:height:in:color:)` creates a picture from its colors.
   ///
   /// - Parameters:

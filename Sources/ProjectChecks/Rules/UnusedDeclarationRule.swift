@@ -91,6 +91,8 @@ struct UnusedDeclarationRule: ProjectRule {
       "resetSpringLoading", "slideDraggedImage", "springLoadingHighlight",
     ],
     "NSViewRepresentable": ["makeNSView", "updateNSView"],
+    "SuiteTrait": ["isRecursive"],
+    "TestScoping": ["provideScope", "scopeProvider"],
     "Transferable": ["transferRepresentation"],
     "UIViewRepresentable": ["makeUIView", "updateUIView"],
     "View": ["body"],

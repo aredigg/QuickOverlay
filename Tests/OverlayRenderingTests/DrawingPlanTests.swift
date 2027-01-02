@@ -3,13 +3,14 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import OverlayModel
+import TestSupport
 import Testing
 import simd
 
 @testable import OverlayRendering
 
 /// `DrawingPlanTests` guards the work that is left out because nobody would see it.
-@Suite struct DrawingPlanTests {
+@Suite(.usesFonts) struct DrawingPlanTests {
   /// `circle(at:_:)` describes a small circle.
   ///
   /// - Parameters:

@@ -710,7 +710,7 @@ Averages of many points take time, so smaller copies are prepared as well. A pix
 - In scripts such as Arabic and Hindi, the letters of a word overlap. They are joined into one shape. Otherwise, half-transparent text would have a dark spot wherever two letters meet. This takes up to half a millisecond for a new word, and the word is then kept.
 - Letters are drawn from their outlines. The graphics processor calculates exactly how much of each pixel a letter covers, so text is sharp at every size and angle, and it can move by any fraction of a pixel. Only turned letters are approximated a little: at about 45°, their light changes by up to 2.5 % while they move. Tests compare this with Core Graphics and Core Text. For shapes, no pixel differs by more than 2 %. For whole lines of text it is 3 %, and most of that comes from Core Text, which rounds the places of letters.
 - Each letter is prepared once and reused. Its area is divided into cells of 6 to 12 pixels, so that each pixel only looks at the few curves near it. This takes 10 to 40 µs, and is only done again when the letter is drawn at twice or half the size. Even a frame full of new letters needs only about 1 ms for it. Nobody can see the moment when it happens: a test lets a text grow past it, and no pixel changes by more than 0.2 %.
-- Digits have equal width in every font and script, so nothing moves when a number changes. Many fonts have such digits, but not all. We therefore arrange each text with the widest digit in place of all others, and then put each digit in the middle of its place. A new number no longer needs Core Text, which also makes it faster: 3 µs instead of 6 µs, and 9 µs instead of 135 µs next to Arabic words.
+- Digits have equal width in every font and script, so nothing moves when a number changes. Many fonts have such digits, but not all. We therefore arrange each text with the widest digit in place of all others, and then put each digit in the middle of its place. Zapfino has a single shape for 00, so 40 once looked like 4. A digit that merges with itself is therefore never used for the others, and a test checks every installed font. A new number no longer needs Core Text, which also makes it faster: 3 µs instead of 6 µs, and 9 µs instead of 135 µs next to Arabic words.
 
 Emoji are the exception. Apple's font holds them as pictures, not as outlines, so they are drawn in the way that 12.3 explains. They keep their own colours, and are as transparent as the text around them. The largest pictures in the font have 160 × 160 points. In 4K, this is 7 % of the height, and larger emoji get softer. Couples with two colours of skin come in two halves that both hold the heart between them. They are joined, like connected letters.
 
@@ -1214,12 +1214,13 @@ Select, move, resize, turn, align, distribute, group, lock, hide, order, copy an
 
 Only settings that affect the selected item are shown. The most used are first, and the rest are in groups that can be opened. With several items selected, shared settings are changed together.
 
-The settings are at the top of the panel at the right, above the information about the recording. So far these are: style, size, unit, name, scale, decimals, and how often the number changes. Colours and fonts follow.
+The settings are at the top of the panel at the right, above the information about the recording. So far these are: style, size, unit, name, scale, font, decimals, and how often the number changes. Colours follow.
 
 - **Everything has an automatic choice,** which depends on the recording and on the region. The panel tells what it is, such as "Automatic (km/h)". Only what the user has changed is stored.
 - **A scale keeps its meaning.** If it reaches to 60 km/h and the user chooses miles, it reaches to 40 mph. Its ends are rounded, so that there is a number at both.
 - If the selected items differ in something, the panel says "Mixed". Settings that mean something else for each of them are left out.
 - A slider shows its effect at once, and is one change, however long it is moved. A text is one change too.
+- **Fonts** are in a list in which each name is written in its own font. It has a field to search, and the arrow keys try one font after another while the video shows it. Only fonts that can show numbers are listed, which is 157 of the 176 on our Mac. A project stores the name. If the font is missing on another Mac, the panel says so, and the font of macOS is used instead.
 - **The grid** has its number of cells at the top of the panel, while items are placed on it. It belongs to the project.
 
 ### 16.6 Timeline
@@ -1368,6 +1369,7 @@ The bar below the video has buttons, the time, a slider, the length and the spee
 - Work is limited to the number of fast processor cores, and exports have lower priority than the interface. This also leaves some of Swift's shared threads free.
 - **Work that must start at once does not depend on Swift's shared threads.** When all of them are busy, a concurrent queue does not start new work either, and a continuation does not return to the main thread. Both waited 300 ms in our test, until the threads were free. An actor on a serial queue of its own started and returned within 0.15 ms.
 - **Apple's reader for videos blocks its thread.** `AVAssetReader` waits until a picture is decoded. When 16 videos were read at the same time, all of Swift's shared threads were waiting, macOS could not decode anything, and everything stood still for good. An export therefore reads on a thread of its own.
+- **Text never uses all of Swift's shared threads.** Core Text asks a service of macOS for fonts, and the answer needs one of these threads. On our Mac with ten cores, ten tasks that looked for fonts at once waited forever in 8 of 8 trials, and nine tasks in none of 477. So the pictures of the library are prepared one after another, the overlay on the video has a thread of its own, and tests that use fonts take turns. The export has to follow this rule too.
 - **A Mac app may normally keep only 256 files open.** The app raises this limit to 10,240 when it starts, because one folder can hold more videos than that. A test opens 5,000 files at the same time in the finished app.
 
 ---

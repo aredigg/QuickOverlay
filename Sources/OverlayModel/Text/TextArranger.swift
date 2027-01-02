@@ -172,23 +172,36 @@ struct TextArranger {
     }
   }
 
-  /// `font(for:)` creates the system font in a certain style.
+  /// `font(for:)` creates a font in a certain style.
   ///
   /// Asks for digits of equal width. Apple's fonts for most scripts have them.
   ///
   /// - Parameter style: `TextStyle`. The size and the weight.
-  /// - Returns: `CTFont`. The font that Apple uses for its own texts.
+  /// - Returns: `CTFont`. The font that Apple uses for its own texts, if the one of the style is
+  ///   not installed.
   private static func font(for style: TextStyle) -> CTFont {
     let base =
-      CTFontCreateUIFontForLanguage(.system, style.size, nil)
-      ?? CTFontCreateWithName("Helvetica" as CFString, style.size, nil)
+      style.family.flatMap { FontFamily($0)?.font(weight: style.weight, size: style.size) }
+      ?? systemFont(for: style)
     let digits = [
       kCTFontFeatureTypeIdentifierKey: kNumberSpacingType,
       kCTFontFeatureSelectorIdentifierKey: kMonospacedNumbersSelector,
     ]
+    let wanted: [CFString: Any] = [kCTFontFeatureSettingsAttribute: [digits]]
+    return CTFontCreateCopyWithAttributes(
+      base, style.size, nil, CTFontDescriptorCreateWithAttributes(wanted as CFDictionary))
+  }
+
+  /// `systemFont(for:)` creates the font of macOS in a certain style.
+  ///
+  /// - Parameter style: `TextStyle`. The size and the weight.
+  /// - Returns: `CTFont`. Without anything special for digits.
+  private static func systemFont(for style: TextStyle) -> CTFont {
+    let base =
+      CTFontCreateUIFontForLanguage(.system, style.size, nil)
+      ?? CTFontCreateWithName("Helvetica" as CFString, style.size, nil)
     let wanted: [CFString: Any] = [
-      kCTFontTraitsAttribute: [kCTFontWeightTrait: style.weight.strength],
-      kCTFontFeatureSettingsAttribute: [digits],
+      kCTFontTraitsAttribute: [kCTFontWeightTrait: style.weight.strength]
     ]
     return CTFontCreateCopyWithAttributes(
       base, style.size, nil, CTFontDescriptorCreateWithAttributes(wanted as CFDictionary))

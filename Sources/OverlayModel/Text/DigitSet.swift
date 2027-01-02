@@ -46,7 +46,9 @@ struct DigitSet {
 
   /// `widest` is the digit that needs most space.
   ///
-  /// `Character`. Stands in for all others while a text is arranged.
+  /// `Character`. Stands in for all others while a text is arranged. A font can have a single shape
+  /// for a pair of digits, such as 00 in Zapfino. Such a digit is never chosen, because one of the
+  /// two would be lost.
   let widest: Character
 
   /// `letters` holds the shapes of all digits.
@@ -63,8 +65,13 @@ struct DigitSet {
   init(from zero: Unicode.Scalar, arrangedBy arrange: (String) -> TextArranger.Arrangement) {
     let digits = (0..<10).compactMap { Unicode.Scalar(zero.value + $0) }.map(Character.init)
     let arrangements = digits.map { arrange(String($0)) }
-    let width = arrangements.map(\.width).max() ?? 0
-    let place = arrangements.firstIndex { $0.width == width } ?? 0
+    let order = digits.indices.sorted {
+      (-arrangements[$0].width, $0) < (-arrangements[$1].width, $1)
+    }
+    let place =
+      order.first { arrange(String(repeating: digits[$0], count: 2)).letters.count == 2 }
+      ?? order[0]
+    let width = arrangements[place].width
     widest = digits[place]
     letters = arrangements.map { digit in
       digit.letters.first?.moved(by: [(width - digit.width) / 2, 0])

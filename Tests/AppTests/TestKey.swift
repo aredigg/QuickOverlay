@@ -61,6 +61,11 @@ struct TestKey {
   /// `TestKey`. The one that points up.
   static let up = TestKey(.upArrow, code: 126, flags: [.function, .numericPad])
 
+  /// `down` goes to what is below.
+  ///
+  /// `TestKey`. The arrow down.
+  static let down = TestKey(.downArrow, code: 125, flags: [.function, .numericPad])
+
   /// `commandRight` is an arrow that means something else than usual.
   ///
   /// `TestKey`. The one that points to the right, with the command key held down.

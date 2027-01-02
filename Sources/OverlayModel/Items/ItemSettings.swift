@@ -74,6 +74,20 @@ public struct ItemSettings: Codable, Hashable, Sendable {
   /// `Limits?`. `nil` for a scale that suits the whole recording.
   public var limits: Limits?
 
+  /// `font` is the name of the font of all its texts.
+  ///
+  /// `String?`. `nil` for the font of macOS.
+  public var font: String?
+
+  /// `look` is what follows from this for a gauge.
+  ///
+  /// `GaugeLook`. The usual one with the font that the user has chosen.
+  var look: GaugeLook {
+    var look = GaugeLook.standard
+    look.font = font
+    return look
+  }
+
   /// `init()` leaves everything to the app.
   public init() {}
 

@@ -2,12 +2,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import TestSupport
 import Testing
 
 @testable import OverlayModel
 
 /// `GaugeRowTests` guards texts that have less room than they need.
-@Suite struct GaugeRowTests {
+@Suite(.usesFonts) struct GaugeRowTests {
   /// `rowsFitIntoTheirRoom(room:)` fails if a text is wider than its room, if it is upside down
   /// because there is less than nothing, or if it moves away from its place.
   ///

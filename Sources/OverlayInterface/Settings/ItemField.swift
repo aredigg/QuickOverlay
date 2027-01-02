@@ -44,6 +44,7 @@ struct ItemField: View {
       SizeSetting(of: items)
       if !items.units.isEmpty { units }
       TitleSetting(of: items)
+      FontSetting(of: items)
       if items.hasScale, let unit = items.unit { ScaleSetting(of: items, in: unit) }
       decimals
       pace

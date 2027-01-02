@@ -44,6 +44,11 @@ public struct GaugeLook: Sendable, Hashable {
   /// `Double`. In units of 1/1080 of the picture's shorter side. Small panels have smaller corners.
   public let cornerRadius: Double
 
+  /// `font` is the name of the font of all texts.
+  ///
+  /// `String?`. `nil` for the font of macOS.
+  public var font: String?
+
   /// `init(panel:text:detail:accent:cornerRadius:)` creates a look.
   ///
   /// - Parameters:
@@ -61,5 +66,15 @@ public struct GaugeLook: Sendable, Hashable {
     self.detail = detail
     self.accent = accent
     self.cornerRadius = cornerRadius
+  }
+
+  /// `style(size:weight:)` is the style of a text in this look.
+  ///
+  /// - Parameters:
+  ///   - size: `Double`. The size of the letters.
+  ///   - weight: `TextStyle.Weight`. How bold they are.
+  /// - Returns: `TextStyle`. With the font of the look.
+  func style(size: Double, weight: TextStyle.Weight) -> TextStyle {
+    TextStyle(size: size, weight: weight, family: font)
   }
 }

@@ -66,7 +66,7 @@ public struct DialGauge: Gauge {
     front = Self.front(of: subject, look: look, radius: radius, typesetter: typesetter)
     let rooms = (name: 0.64 * radius, number: 1.16 * radius, unit: 0.7 * radius)
     let height = GaugeSpace([rooms.number, 0.4 * radius]).height { size in
-      subject.longestNumber(in: TextStyle(size: size, weight: .bold), with: typesetter)
+      subject.longestNumber(in: look.style(size: size, weight: .bold), with: typesetter)
     }
     let column = ValueColumn(
       of: subject, look: look, size: height, foot: [0, 0.71 * radius], rooms: rooms,
@@ -146,7 +146,7 @@ public struct DialGauge: Gauge {
     of subject: GaugeSubject, look: GaugeLook, radius: Double, typesetter: Typesetter
   ) -> DisplayGroup {
     let numbers = MarkNumbers(
-      of: subject, style: TextStyle(size: 0.16 * radius, weight: .semibold), color: look.detail,
+      of: subject, style: look.style(size: 0.16 * radius, weight: .semibold), color: look.detail,
       widest: 0.34 * radius, typesetter: typesetter
     ) { position, size in
       let direction = direction(at: position)

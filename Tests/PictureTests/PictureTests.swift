@@ -5,13 +5,14 @@
 import CoreGraphics
 import OverlayModel
 import OverlayRendering
+import TestSupport
 import Testing
 
 /// `PictureTests` guards how everything looks.
 ///
 /// Other tests check rules, for example that no text is cut off. If something looks good can only
 /// be judged by a person. These tests compare with pictures that a person has approved.
-@Suite struct PictureTests {
+@Suite(.usesFonts) struct PictureTests {
   /// `gaugesLookAsApproved(sheet:)` fails if a gauge looks different from the approved picture, or
   /// if there is none yet.
   ///

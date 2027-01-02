@@ -67,7 +67,7 @@ struct GaugeRow {
   ///   - size: `Double`. The size of the text. The icon is as high.
   ///   - typesetter: `Typesetter`. Arranges the name.
   init(naming subject: GaugeSubject, look: GaugeLook, size: Double, typesetter: Typesetter) {
-    let line = typesetter.line(subject.label, style: TextStyle(size: size, weight: .medium))
+    let line = typesetter.line(subject.label, style: look.style(size: size, weight: .medium))
     var content = DisplayList()
     var start = 0.0
     if let icon = subject.icon {

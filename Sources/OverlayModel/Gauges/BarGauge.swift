@@ -75,7 +75,7 @@ public struct BarGauge: Gauge {
     self.number = number
     let name = GaugeRow(naming: subject, look: look, size: 0.18 * height, typesetter: typesetter)
     let numbers = MarkNumbers(
-      of: subject, style: TextStyle(size: 0.125 * height, weight: .semibold), color: look.detail,
+      of: subject, style: look.style(size: 0.125 * height, weight: .semibold), color: look.detail,
       widest: 0.3 * edge, typesetter: typesetter
     ) { position, size in
       let reach = edge - size.x / 2

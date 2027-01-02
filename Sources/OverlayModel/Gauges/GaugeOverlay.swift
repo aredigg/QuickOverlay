@@ -84,7 +84,8 @@ public struct GaugeOverlay: Overlay {
       of: template.measure.subject(for: values, in: measured, settings: settings, locale: locale),
       values: values,
       changesPerSecond: settings.changesPerSecond ?? template.measure.changesPerSecond,
-      style: template.style.gauge, size: size,
+      style: template.style.gauge, look: settings.look,
+      size: size,
       at: place)
   }
 

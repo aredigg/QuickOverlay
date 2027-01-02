@@ -5,10 +5,11 @@
 import Foundation
 import OverlayFoundation
 import OverlayModel
+import TestSupport
 import Testing
 
 /// `GaugeTests` guards what all styles have in common.
-@Suite struct GaugeTests {
+@Suite(.usesFonts) struct GaugeTests {
   /// `styles` lists all styles.
   ///
   /// `[any Gauge.Type]`. Every new one belongs here.

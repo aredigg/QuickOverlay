@@ -47,11 +47,11 @@ struct ValueRow {
   ///   - size: `Double`. The size of the number.
   ///   - typesetter: `Typesetter`. Arranges the texts.
   init(of subject: GaugeSubject, look: GaugeLook, size: Double, typesetter: Typesetter) {
-    style = TextStyle(size: size, weight: .bold)
+    style = look.style(size: size, weight: .bold)
     color = look.text
     longest = subject.longestNumber(in: style, with: typesetter)
     let symbol = typesetter.line(
-      subject.symbol, style: TextStyle(size: 0.44 * size, weight: .medium))
+      subject.symbol, style: look.style(size: 0.44 * size, weight: .medium))
     unit = GaugeRow(symbol, in: look.detail)
     unitWidth = unit.width > 0 ? unit.width + 0.13 * size : 0
   }

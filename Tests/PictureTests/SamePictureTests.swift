@@ -12,7 +12,7 @@ import Testing
 ///
 /// Preview and export draw the same moments in another order. They can only look the same if each
 /// picture depends on its own list, and on nothing else.
-@Suite struct SamePictureTests {
+@Suite(.usesFonts) struct SamePictureTests {
   /// `Task` is a picture to draw.
   ///
   /// ## Purpose

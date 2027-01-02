@@ -174,7 +174,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.17** Move items in small steps with the arrow keys. (P8)
 - ☑ ☑ ☑ **5.18** Undo and redo every change, with clear names. (P11)
 - ☑ ☑ ☑ **5.19** Build the settings panel, which shows only relevant settings, and the number of cells of the grid. (H5)
-- ☐ ☐ ☐ **5.20** Choose fonts from a list that shows each in its own look. (L4)
+- ☑ ☑ ☑ **5.20** Choose fonts from a list that shows each in its own look. (L4)
 - ☐ ☐ ☐ **5.21** Build the timeline with clips, sources, zoom and export range. (V7)
 - ☐ ☐ ☐ **5.22** Play in full screen and in a second window. (V4, V5)
 - ☐ ☐ ☐ **5.23** Show the overlay alone on a checked background. (V6)
@@ -187,7 +187,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.30** Change numbers only as often as people can read them: speed 4 times a second, sports times at least 10 times. (L11, D13)
 - ☑ ☑ ☑ **5.31** Show gauges at 0 where data is missing, also if a recording has none at all. (D13)
 - ☑ ☑ ☑ **5.32** Keep Xcode from adding entries of its own to the text catalogues when it builds the app.
-- ☐ ☐ ☐ **5.33** Find out why the test that drags the slider once waited forever. It was fine in 80 further trials.
+- ☐ ☐ ☐ **5.33** Find out why the test that drags the slider once waited forever. It was fine in 80 further trials. Perhaps it was the same as with the fonts in 5.20.
 - ☐ ☐ ☐ **5.34** Find out why a locked project once asked a question when it was closed. It was fine in 133 further trials. The test now tells what the question was.
 - ☐ ☐ ☐ **5.35** Add an item by clicking its value in the field "Now".
 - ☐ ☐ ☐ **5.36** Resize and rotate items with the mouse. (P7)

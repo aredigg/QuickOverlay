@@ -6,12 +6,13 @@ import CoreGraphics
 import CoreText
 import Foundation
 import OverlayModel
+import TestSupport
 import Testing
 
 @testable import OverlayRendering
 
 /// `TextEdgeTests` guards how text looks, down to single pixels.
-@Suite struct TextEdgeTests {
+@Suite(.usesFonts) struct TextEdgeTests {
   /// `textLooksLikeApples(_:size:turn:scale:limit:)` fails if a letter is missing, has the wrong
   /// shape, or stands in the wrong place, also after the text was turned or enlarged.
   ///

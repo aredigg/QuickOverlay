@@ -13,10 +13,10 @@ This module decides what the overlay shows and where. An item returns a list of 
 | Its form on the disk | ``ProjectFile``, ``ProjectFileError`` |
 | What is drawn | ``Overlay``, ``DisplayList``, ``DisplayElement``, ``DisplayGroup``, ``DisplayTransform`` |
 | Shapes and colors | ``DisplayShape``, ``Outline``, ``DisplayColor``, ``ColorPrimaries`` |
-| Text | ``Typesetter``, ``TextLine``, ``TextStyle`` |
+| Text | ``Typesetter``, ``TextLine``, ``TextStyle``, ``FontFamily`` |
 | Gauges | ``Gauge``, ``GaugeSubject``, ``GaugeScale``, ``GaugeReading``, ``GaugeLook`` |
 | Styles of gauges | ``DigitGauge``, ``DialGauge``, ``BarGauge`` |
-| Items on a video | ``OverlayItem``, ``ItemPlace``, ``ItemOverlay`` |
+| Items on a video | ``OverlayItem``, ``ItemPlace``, ``ItemSettings``, ``ItemOverlay`` |
 | Where they are | ``PlacementMode``, ``PlacementGrid``, ``ItemLayout``, ``ItemFrame``, ``SnappedMove``, ``ItemOrder`` |
 | Gauges on a video | ``GaugeOverlay`` |
 | What can be put on a video | ``ItemCatalog``, ``ItemClass``, ``ItemTemplate``, ``ItemMeasure``, ``GaugeStyle`` |

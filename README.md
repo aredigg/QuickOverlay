@@ -74,7 +74,7 @@ Click an item to select it. With Shift or Command, you can select several. The c
 
 Use the arrow keys to move a selected item exactly, and hold Shift for larger steps. Press Esc when you are done. The arrow keys then go through the pictures of the video again.
 
-When an item is selected, its settings are in the panel on the right: style, size, unit, name and scale. If several are selected, all of them change together. Colours and fonts follow in a later version.
+When an item is selected, its settings are in the panel on the right: style, size, unit, name, font and scale. If several are selected, all of them change together. The list of fonts shows each one in its own look. Colours follow in a later version.
 
 ### 4. Watch the result
 

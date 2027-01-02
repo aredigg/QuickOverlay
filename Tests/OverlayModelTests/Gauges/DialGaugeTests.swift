@@ -5,11 +5,12 @@
 import Foundation
 import OverlayFoundation
 import OverlayModel
+import TestSupport
 import Testing
 import simd
 
 /// `DialGaugeTests` guards the style with a needle.
-@Suite struct DialGaugeTests {
+@Suite(.usesFonts) struct DialGaugeTests {
   /// `needle(in:)` finds the needle of a dial.
   ///
   /// - Parameter parts: `[PlacedPart]`. Everything that the dial shows.

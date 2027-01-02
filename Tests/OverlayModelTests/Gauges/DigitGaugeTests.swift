@@ -3,10 +3,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import OverlayModel
+import TestSupport
 import Testing
 
 /// `DigitGaugeTests` guards the style that shows nothing but a number.
-@Suite struct DigitGaugeTests {
+@Suite(.usesFonts) struct DigitGaugeTests {
   /// `lastDigitStays()` fails if a number jumps sideways when it gets one digit more.
   ///
   /// - Throws: `any Error`. If the scale is refused, or if the number is missing.

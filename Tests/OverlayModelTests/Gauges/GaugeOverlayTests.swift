@@ -5,12 +5,13 @@
 import Foundation
 import OverlayFoundation
 import Telemetry
+import TestSupport
 import Testing
 
 @testable import OverlayModel
 
 /// `GaugeOverlayTests` guards that a gauge on a video shows what was measured at each moment.
-@Suite struct GaugeOverlayTests {
+@Suite(.usesFonts) struct GaugeOverlayTests {
   /// `series(_:)` invents readings.
   ///
   /// - Parameter values: `[Double]`. One for each second, in standard units.

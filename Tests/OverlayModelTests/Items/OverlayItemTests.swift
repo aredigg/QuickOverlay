@@ -5,12 +5,13 @@
 import Foundation
 import OverlayFoundation
 import Telemetry
+import TestSupport
 import Testing
 
 @testable import OverlayModel
 
 /// `OverlayItemTests` guards that items are where the user has put them.
-@Suite struct OverlayItemTests {
+@Suite(.usesFonts) struct OverlayItemTests {
   /// `itemsKeepTheirDistance(from:to:)` fails if an item is not where it was dropped, or if it
   /// leaves its edge or the middle when a video has another shape.
   ///

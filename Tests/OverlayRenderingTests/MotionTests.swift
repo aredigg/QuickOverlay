@@ -9,7 +9,7 @@ import Testing
 import simd
 
 /// `MotionTests` guards that everything moves smoothly, by a small part of a pixel at a time.
-@Suite struct MotionTests {
+@Suite(.usesFonts) struct MotionTests {
   /// `shapesMoveEvenly(sample:)` fails if a shape flickers while it moves slowly, or if it waits
   /// and then jumps to the next pixel.
   ///

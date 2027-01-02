@@ -157,7 +157,9 @@ import Testing
     project.workspace.selection = Set(content.snapshot.clips.map(\.id))
     let dial = CGPoint(x: frame.minX + 216 * unit, y: frame.maxY - 864 * unit)
     try mouse.click(dial)
-    try await projects.wait(in: window) { editor.selected.map(\.style) == [.dial] }
+    try await projects.wait(in: window) {
+      editor.selected.map(\.style) == [.dial] && project.workspace.areArrowsForItems
+    }
     func perform(_ action: Selector) -> Bool {
       window.firstResponder?.tryToPerform(action, with: nil) == true
     }
@@ -165,7 +167,9 @@ import Testing
     try mouse.press(.escape)
     try await projects.wait(in: window) { editor.selected.isEmpty }
     try mouse.click(dial)
-    try await projects.wait(in: window) { editor.selected.count == 1 }
+    try await projects.wait(in: window) {
+      editor.selected.count == 1 && project.workspace.areArrowsForItems
+    }
     try mouse.press(.delete)
     try await projects.wait(in: window) { content.snapshot.items.map(\.style) == [.digits] }
     #expect(content.snapshot.clips.count == 1)

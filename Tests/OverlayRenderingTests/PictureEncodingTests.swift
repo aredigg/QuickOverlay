@@ -6,10 +6,11 @@ import CoreGraphics
 import Foundation
 import OverlayModel
 import OverlayRendering
+import TestSupport
 import Testing
 
 /// `PictureEncodingTests` guards the numbers that end up in files.
-@Suite struct PictureEncodingTests {
+@Suite(.usesFonts) struct PictureEncodingTests {
   /// `picture(of:encoding:)` draws a list.
   ///
   /// - Parameters:

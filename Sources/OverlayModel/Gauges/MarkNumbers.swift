@@ -67,12 +67,12 @@ struct MarkNumbers {
   ) {
     let marks = subject.scale.marks.filter { $0.step != nil }
     let size = GaugeSpace([widest, style.size]).height { size in
-      let style = TextStyle(size: size, weight: style.weight)
+      let style = style.sized(size)
       return marks.reduce(0) {
         max($0, typesetter.line(subject.text(at: $1), style: style).width)
       }
     }
-    let style = TextStyle(size: size, weight: style.weight)
+    let style = style.sized(size)
     for interval in Self.intervals {
       let numbers = marks.filter { $0.step?.isMultiple(of: interval) == true }.map { mark in
         let line = typesetter.line(subject.text(at: mark), style: style)

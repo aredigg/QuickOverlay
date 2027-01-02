@@ -37,11 +37,11 @@ struct ValueColumn {
     rooms: (name: Double, number: Double, unit: Double), typesetter: Typesetter
   ) {
     number = GaugeNumber(
-      style: TextStyle(size: size, weight: .bold), color: look.text, anchor: .middle, place: foot,
+      style: look.style(size: size, weight: .bold), color: look.text, anchor: .middle, place: foot,
       room: rooms.number)
     let name = GaugeRow(naming: subject, look: look, size: 0.33 * size, typesetter: typesetter)
     let unit = typesetter.line(
-      subject.symbol, style: TextStyle(size: 0.37 * size, weight: .medium))
+      subject.symbol, style: look.style(size: 0.37 * size, weight: .medium))
     texts = DisplayGroup(
       DisplayList([
         name.element(.middle, at: foot - [0, 0.95 * size], within: rooms.name),

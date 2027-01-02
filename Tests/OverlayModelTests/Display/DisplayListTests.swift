@@ -4,10 +4,11 @@
 
 import CoreGraphics
 import OverlayModel
+import TestSupport
 import Testing
 
 /// `DisplayListTests` guards what may reach the graphics processor.
-@Suite struct DisplayListTests {
+@Suite(.usesFonts) struct DisplayListTests {
   /// `picture()` creates a small picture.
   ///
   /// - Returns: `CGImage`. Two by two pixels.

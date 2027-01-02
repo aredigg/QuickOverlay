@@ -181,6 +181,18 @@
         }
       }
     },
+    "changeFont" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Font"
+          }
+        }
+      }
+    },
     "changeGrid" : {
       "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
       "extractionState" : "manual",
@@ -561,6 +573,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No position"
+          }
+        }
+      }
+    },
+    "font" : {
+      "comment" : "Setting of an item: the font of its texts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font"
           }
         }
       }
@@ -1357,6 +1381,18 @@
         }
       }
     },
+    "missingFont" : {
+      "comment" : "Shown beside the name of a font that an item uses, if this Mac does not have it. The value is its name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%(name)@ (Not Installed)"
+          }
+        }
+      }
+    },
     "mixed" : {
       "comment" : "Shown in the settings if the selected items differ.",
       "extractionState" : "manual",
@@ -1909,6 +1945,18 @@
         }
       }
     },
+    "searchFonts" : {
+      "comment" : "In the field above the list of fonts, as long as it is empty.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
     "sensors" : {
       "comment" : "Title of a part of the field about a video. It lists what the camera has measured, and how often.",
       "extractionState" : "manual",
@@ -2193,6 +2241,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Style"
+          }
+        }
+      }
+    },
+    "systemFont" : {
+      "comment" : "Choice in the list of fonts: the font that macOS uses for its own texts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Font"
           }
         }
       }

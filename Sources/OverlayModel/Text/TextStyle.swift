@@ -54,13 +54,27 @@ public struct TextStyle: Sendable, Hashable {
   /// `Weight`. Used for all letters of the text.
   public let weight: Weight
 
-  /// `init(size:weight:)` creates a style.
+  /// `family` is the name of the font.
+  ///
+  /// `String?`. `nil` for the font of macOS. This is also used if the font is not installed.
+  public let family: String?
+
+  /// `init(size:weight:family:)` describes how a text looks.
   ///
   /// - Parameters:
-  ///   - size: `Double`. The size of the font.
-  ///   - weight: `Weight`. How thick the lines are.
-  public init(size: Double, weight: Weight = .regular) {
-    self.size = size
-    self.weight = weight
+  ///   - size: `Double`. The size of the font, in the units of the overlay.
+  ///   - weight: `Weight`. How bold it is. A font that does not have this weight uses the nearest
+  ///     one.
+  ///   - family: `String?`. The name of the font. `nil` for the font of macOS.
+  public init(size: Double, weight: Weight = .regular, family: String? = nil) {
+    (self.size, self.weight, self.family) = (size, weight, family)
+  }
+
+  /// `sized(_:)` is the same style in another size.
+  ///
+  /// - Parameter size: `Double`. The size of the font.
+  /// - Returns: `TextStyle`. With the same font and weight.
+  func sized(_ size: Double) -> TextStyle {
+    TextStyle(size: size, weight: weight, family: family)
   }
 }

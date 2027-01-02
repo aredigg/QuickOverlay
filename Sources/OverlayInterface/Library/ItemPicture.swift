@@ -6,7 +6,6 @@ import CoreGraphics
 import OverlayFoundation
 import OverlayModel
 import SwiftUI
-import Telemetry
 
 /// `ItemPicture` shows what an item of the library would show on the video that is seen.
 ///
@@ -132,7 +131,7 @@ struct ItemPicture: View {
     let wish = wish
     if prepared?.source != wish.source {
       let measured = workspace.shownTelemetry?.measured ?? [:]
-      let overlay = await Self.overlay(of: template, in: measured)
+      let overlay = await workspace.painter.overlay(of: template, in: measured)
       guard !Task.isCancelled else { return }
       prepared = (wish.source, overlay)
     }
@@ -140,20 +139,5 @@ struct ItemPicture: View {
     let picture = await workspace.painter.picture(
       of: overlay, at: wish.moment, size: template.style.size, scale: wish.scale)
     if !Task.isCancelled { self.picture = picture }
-  }
-
-  /// `overlay(of:in:)` prepares the item for a recording.
-  ///
-  /// This is done beside the main thread, because every value is looked at for the scale.
-  ///
-  /// - Parameters:
-  ///   - template: `ItemTemplate`. The item.
-  ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured.
-  /// - Returns: `GaugeOverlay`. In a space that is as large as the item.
-  @concurrent private static func overlay(
-    of template: ItemTemplate, in measured: [MeasurementKind: MeasurementValues]
-  ) async -> GaugeOverlay {
-    let size = template.style.size
-    return GaugeOverlay(of: template, in: measured, size: size, at: size / 2, locale: .current)
   }
 }

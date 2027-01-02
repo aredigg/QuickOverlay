@@ -107,7 +107,7 @@ public struct DigitGauge: Gauge {
     let below = subject.symbol.isEmpty ? 0 : 0.41
     let share = 1 / (above + below + 0.6)
     let height = space.height { height in
-      let style = TextStyle(size: share * height, weight: .bold)
+      let style = look.style(size: share * height, weight: .bold)
       return subject.longestNumber(in: style, with: typesetter) + 0.6 * style.size
     }
     let size = share * height

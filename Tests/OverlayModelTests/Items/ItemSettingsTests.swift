@@ -5,12 +5,13 @@
 import Foundation
 import OverlayFoundation
 import Telemetry
+import TestSupport
 import Testing
 
 @testable import OverlayModel
 
 /// `ItemSettingsTests` guards that an item shows what the user has decided, and nothing impossible.
-@Suite struct ItemSettingsTests {
+@Suite(.usesFonts) struct ItemSettingsTests {
   /// `wide` is the size of the picture.
   ///
   /// `SIMD2<Double>`. That of a normal video.
@@ -95,12 +96,14 @@ import Testing
     }
   }
 
-  /// `itemsWithOtherSettingsLookDifferent()` fails if two items that show the same look the same
+  /// `itemsWithOtherSettingsLookDifferent(_:)` fails if two items that show the same look the same
   /// although the user has changed one of them, or if a change is not seen at once.
-  @Test func itemsWithOtherSettingsLookDifferent() {
+  ///
+  /// - Parameter isFont: `Bool`. `true` if the font is changed, and `false` if it is the name.
+  @Test(arguments: [true, false]) func itemsWithOtherSettingsLookDifferent(_ isFont: Bool) {
     let first = OverlayItem(ItemTemplate(.speed, as: .digits), at: [300, 300], in: wide)
     var second = first
-    second.settings.title = "Fart"
+    if isFont { second.settings.font = "Futura" } else { second.settings.title = "Fart" }
     let (typesetter, locale) = (Typesetter(), Locale(identifier: "nb_NO"))
     let layout = ItemLayout([first], in: wide)
     func overlay(_ items: [OverlayItem], after earlier: ItemOverlay? = nil) -> ItemOverlay {
@@ -134,5 +137,21 @@ import Testing
     let half = item.resized(to: [162, 162], in: layout)
     let bar = half.styled(as: .bar, in: ItemLayout([half], in: wide))
     #expect(bar.style == .bar && (mode == .grid || bar.size == [216, 72] && bar.zoom == 0.5))
+  }
+
+  /// `theFontReachesEveryText(in:)` fails if a part of a gauge keeps the font of macOS, although
+  /// the user has chosen another one for the item.
+  ///
+  /// - Parameter style: `GaugeStyle`. The gauge.
+  @Test(arguments: GaugeStyle.allCases) func theFontReachesEveryText(in style: GaugeStyle) {
+    var item = OverlayItem(ItemTemplate(.speed, as: style), at: [960, 540], in: wide)
+    item.settings.font = "Futura"
+    let list = ItemOverlay(
+      [item], in: [:], layout: ItemLayout([item], in: wide), locale: Locale(identifier: "nb_NO")
+    ).list(at: VideoTime(nanoseconds: 0), with: Typesetter())
+    let fonts = PlacedPart.parts(of: list).compactMap { part in
+      if case .text(let line, _, _) = part.element { line.style.family ?? "" } else { nil }
+    }
+    #expect(fonts.count > 1 && fonts.allSatisfy { $0 == "Futura" })
   }
 }
