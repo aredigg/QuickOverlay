@@ -9,7 +9,7 @@ The work list for QuickOverlay. The plan behind it is in [Implementation.md](Imp
 Change ☐ to ☑ as the work moves on. When each mark is set is described in [Implementation.md, 22.1](Implementation.md#221-the-three-tick-marks).
 
 - Codes such as T1 or E5 point to the catalogue in [Inspiration.md](Inspiration.md#6-catalogue-everything-worth-adding).
-- Codes D1 to D11 point to the [decisions](Implementation.md#28-decisions).
+- Codes D1 to D13 point to the [decisions](Implementation.md#28-decisions).
 - A phase starts when the one before it is agreed.
 
 **Phases:**
@@ -136,7 +136,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **4.15** Measure start-up time, opening time and memory.
 - ☑ ☑ ☑ **4.16** Try large real recordings.
 - ☑ ☑ ☑ **4.17** Allow thousands of open files, because a Mac app may normally keep only 256 open.
-- ☑ ☐ ☐ **4.18** Get your wishes for the interface, now that there is an app to try. (D13)
+- ☑ ☑ ☑ **4.18** Get your wishes for the interface, now that there is an app to try. (D13)
 - ☑ ☑ ☑ **4.19** Let the user remove recordings, change their order, and join or split them.
 - ☑ ☑ ☑ **4.20** Keep the tests from saving each other's projects, because macOS can then hold up the app for ten seconds.
 - ☑ ☑ ☑ **4.21** Keep an empty window open while files are being dropped on it, also if a saved project is opened meanwhile.
@@ -182,6 +182,11 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **5.25** Test the main tasks from start to finish.
 - ☐ ☐ ☐ **5.26** Compare every screen with Apple's guidelines.
 - ☐ ☐ ☐ **5.27** Choose the accent colour, and dark or light panels. (L12, D12)
+- ☐ ☐ ☐ **5.28** Stop at the end of each recording, instead of playing the next one by itself. (D13)
+- ☐ ☐ ☐ **5.29** Remember in the project which recording was seen, and where each one stood. (D13)
+- ☐ ☐ ☐ **5.30** Change numbers only as often as people can read them: speed 4 times a second, sports times at least 10 times. (L11, D13)
+- ☐ ☐ ☐ **5.31** Show gauges at 0 where data is missing, also if a recording has none at all. (D13)
+- ☐ ☐ ☐ **5.32** Keep Xcode from adding entries of its own to the text catalogues when it builds the app.
 
 ## Phase 6: Export
 
@@ -449,7 +454,6 @@ Ideas kept for after version 1.0. They get marks when they are planned.
 - **Video:** GoPro's small companion files while editing (O11), 360° video (O12), photos along the route (O13)
 - **Data:** Apple Health (S14), drone flight logs (S15), MoTeC and AiM logs (S16), time in the air (C14)
 - **Matching:** movement in the picture against G-force (Y10)
-- **Look:** slower updates on purpose (L11)
 - **Maps:** satellite pictures in exports (Q8), map services for single countries (D10)
 - **Export:** After Effects data (E16), markers for editing programs (E17)
 - **App:** library of all recordings (H8), command line version (H10), more languages (D8), Mac App Store (D4)

@@ -537,6 +537,8 @@ The user can hide chosen places, and the start and end of a route within a radiu
 
 Every item chooses its own source. New items use the project's main source.
 
+Several videos in one project can belong together or not. They may be parts of one ride, several cameras on the same ride, or different rides. So the user decides if their telemetry is combined or stays separate, and the app never assumes it ([D13](#28-decisions)).
+
 ### 10.2 Together
 
 An item can show several sources at once: dots and routes in different colours on one map, several lines in one chart, or two values side by side. The distance and the time gap between two sources are available as measurements.
@@ -625,11 +627,11 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 
 ### 11.4 Missing data
 
-Each item can disappear, show a dash, or keep its last value for a chosen time. With a dash, a dial has no needle and a bar is empty, because a needle at zero would say something else. The library shows which items the loaded data can fill.
+Where nothing was measured, a gauge stays where it is and shows 0. The user decided this ([D13](#28-decisions)), so that an overlay never has a hole in it. An item can also be set to disappear, to show a dash, or to keep its last value for a chosen time. With a dash, a dial has no needle and a bar is empty. The library shows which items the loaded data can fill, so nobody has to guess if a 0 was measured.
 
 ### 11.5 Timing
 
-Items can appear and disappear at chosen times with a fade. Movement follows the video's own frame rate. Numbers can be updated more slowly, so that they are readable.
+Items can appear and disappear at chosen times with a fade. Gauges follow the data and not the picture: if one picture stays for a long time, as in a time-lapse, they go on moving. Needles and bars move with every picture that is drawn. Numbers change less often, so that they can be read. How often depends on what they show: a speed changes 4 times a second, and the time of a sport at least 10 times. Each item can be set differently.
 
 ---
 
@@ -1115,7 +1117,7 @@ GPX, TCX, KML, KMZ, GeoJSON and CSV, with a choice of source, part, rate and con
 
 ## 16. The window
 
-**The interface stays simple.** This section is a proposal. Its details are decided when there is a working app to look at, at the end of phase 4 ([D13](#28-decisions)).
+**The interface stays simple.** The user has tried the first app and agreed to it ([D13](#28-decisions)). The parts that are not built yet are a proposal, and are shown to the user at the end of phase 5.
 
 ### 16.1 Layout
 
@@ -1641,7 +1643,7 @@ Answered on 23, 24 and 25 December 2026.
 | **D10** | Are Norwegian maps from Kartverket offered? | Not now, perhaps later. The app is for the whole world, so the standard map sources must cover the whole world. |
 | **D11** | Where are the letters in versions such as 1.0.0a stored? Apple allows only digits and full stops in its version field, and the App Store refuses anything else. | Apple's field holds the number, such as 1.0.0. A field of our own holds the word that is shown behind it: `Pre-release` before 1.0.0, then `alpha`, `beta`, `release candidate` or `release`. |
 | **D12** | How do the gauges look? | As in the approved pictures: dark panels, with orange as the accent colour. This is the standard. The accent colour can be changed, and light panels can be chosen (5.27). Variants that look like real instruments come later (10.37). |
-| **D13** | When are the details of the interface decided? | At the end of phase 4, when a working app can be tried. The interface is to be simple. |
+| **D13** | When are the details of the interface decided? | Decided at the end of phase 4, with a working app. The window is fine so far, and stays simple. The app is for overlays and not for editing videos, so it has no volume control. Four times the normal speed is enough. A recording stops at its end (5.28), and the project remembers where each one stood (5.29). Numbers change as often as suits what they show (5.30). Gauges show 0 where data is missing (5.31). |
 
 ---
 
