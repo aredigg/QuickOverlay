@@ -114,7 +114,7 @@ import Testing
   /// English only, or if translators can be asked for one that does not exist.
   ///
   /// macOS looks for these texts under the English name, in a catalog of its own. It does not find
-  /// them in the one for the code.
+  /// them in the one for the code. The name of the app belongs there too, or Xcode adds it.
   ///
   /// - Parameters:
   ///   - name: `String`. The name in the catalog.
@@ -124,6 +124,7 @@ import Testing
     arguments: [
       ("Sample Project", "A kind of file.", []), ("Sample Project", "", ["InfoPlist.xcstrings"]),
       ("Sample File", "A kind of file.", ["Info.plist", "InfoPlist.xcstrings"]),
+      ("CFBundleName", "The name of the app.", ["Info.plist"]),
     ] as [(String, String, [String])])
   func kindsOfFilesNeedTexts(_ name: String, _ comment: String, _ expected: [String]) {
     let catalog = """

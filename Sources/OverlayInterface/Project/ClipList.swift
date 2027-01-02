@@ -48,7 +48,7 @@ struct ClipList: View {
   private var rows: some View {
     List(selection: $workspace.selection) {
       ForEach(workspace.project.snapshot.clips) { clip in
-        ClipRow(clip, in: workspace).typeSelectEquivalent("")
+        ClipRow(clip, in: workspace).typeSelectEquivalent(Text(verbatim: ""))
       }
       .onMove { workspace.moveClips(at: RangeSet($0.rangeView), to: $1) }
     }

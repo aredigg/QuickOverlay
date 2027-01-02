@@ -1,6 +1,19 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "CFBundleName" : {
+      "comment" : "The name of the app, as the Finder and the menu bar show it. It is the same in all languages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickOverlay"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
     "QuickOverlay Project" : {
       "comment" : "A kind of file, as the Finder shows it. A project of this app.",
       "extractionState" : "manual",

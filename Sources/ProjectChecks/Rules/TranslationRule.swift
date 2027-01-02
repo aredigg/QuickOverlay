@@ -81,6 +81,9 @@ struct TranslationRule: ProjectRule {
 
   /// `findings(inCatalog:usedBy:)` judges all texts of a module.
   ///
+  /// The catalog for macOS can also hold the name of the app. If it does not, Xcode adds it there
+  /// each time when somebody builds the app.
+  ///
   /// - Parameters:
   ///   - file: `ProjectFile`. The catalog.
   ///   - users: `[ProjectFile]`. All files of the same module.
@@ -93,7 +96,9 @@ struct TranslationRule: ProjectRule {
     let isForMacOS = isCatalogForMacOS(file)
     let used = Set(
       users.flatMap { user in
-        isForMacOS ? kinds(in: user).map(\.name) : membersUsed(in: user.source?.code ?? [])
+        isForMacOS
+          ? ["CFBundleName"] + kinds(in: user).map(\.name)
+          : membersUsed(in: user.source?.code ?? [])
       })
     return catalog.strings.compactMap { name, entry in
       message(
