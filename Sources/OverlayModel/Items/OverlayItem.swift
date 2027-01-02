@@ -56,6 +56,15 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `SIMD2<Double>`. In units of 1/1080 of the shorter side of the picture.
   public var size: SIMD2<Double> { [width, height] }
 
+  /// `size(fitting:)` is how wide and high it can be on a small picture.
+  ///
+  /// - Parameter room: `SIMD2<Double>`. The width and height that there are.
+  /// - Returns: `SIMD2<Double>`. `size` if there is enough room. Otherwise less, but in the same
+  ///   proportion.
+  func size(fitting room: SIMD2<Double>) -> SIMD2<Double> {
+    size * min(1, (room / size).min())
+  }
+
   /// `template` is what stands for it in the library.
   ///
   /// `ItemTemplate`. The same measurement in the same style.
@@ -132,7 +141,8 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   ///   - layout: `ItemLayout`. The picture that the user sees.
   ///   - mode: `PlacementMode`. How it is placed there. On a grid, it gets the nearest cells. A set
   ///     position is the one that belongs to the middle of the space.
-  /// - Returns: `OverlayItem`. The same one at the new place.
+  /// - Returns: `OverlayItem`. The same one at the new place. If it is only smaller because the
+  ///   picture is, it remembers its real size.
   public func placed(
     at frame: ItemFrame, in layout: ItemLayout, as mode: PlacementMode
   ) -> OverlayItem {
@@ -142,7 +152,9 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     var item = self
     let frame = mode == .grid ? layout.grid.cells(nearestTo: frame) : frame
     item.mode = mode
-    (item.width, item.height) = (frame.size.x, frame.size.y)
+    if mode == .grid || frame.size != size(fitting: layout.space) {
+      (item.width, item.height) = (frame.size.x, frame.size.y)
+    }
     item.place = ItemPlace(frame.middle, in: layout.space)
     return item
   }

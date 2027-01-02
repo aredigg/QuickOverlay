@@ -39,7 +39,8 @@ struct ItemStack {
   init(_ items: [OverlayItem], at zone: PlacementZone, in space: SIMD2<Double>) {
     self.zone = zone
     let room = space - 2 * OverlayItem.margin
-    var groups: [[OverlayItem]] = []
+    let items = items.map { (id: $0.id, size: $0.size(fitting: room)) }
+    var groups: [[(id: OverlayItem.ID, size: SIMD2<Double>)]] = []
     var used = 0.0
     for item in items {
       if groups.isEmpty || used + item.size.y > room.y {

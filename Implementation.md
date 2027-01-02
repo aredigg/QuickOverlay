@@ -654,7 +654,7 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 - **An item that comes close to a line is pulled to it:** the middle, the thirds, the edges and the margin of the picture, and the edges and the middle of other items. 7 points are close, in a small window as in a large one. Lines show what it was pulled to. It never leaves the picture.
 - The command "Show Guides" always shows the thirds and the safe margin. The finished video never has these lines.
 - The items belong to the project, and are on all of its videos.
-- When the picture changes from wide to vertical, items keep their set position, grid items find new cells, and free items keep their distance to the nearest edge.
+- When the picture changes from wide to vertical, items keep their set position, grid items find new cells, and free items keep their distance to the nearest edge or to the middle. **Nothing is cut off there:** an item that would be partly outside is moved just enough, and one that is wider or higher than the picture is drawn smaller. Its real size is kept for the other videos.
 - A safe margin of 5 % is on from the start and can be changed.
 
 ### 11.4 Missing data

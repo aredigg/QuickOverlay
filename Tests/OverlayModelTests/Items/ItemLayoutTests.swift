@@ -92,4 +92,35 @@ import Testing
       #expect(frames.dropFirst(number + 1).allSatisfy { $0.overlap(with: frame) == 0 })
     }
   }
+
+  /// `nothingIsCutOffElsewhere(as:in:)` fails if an item that was placed on a wide video is partly
+  /// outside of a picture of another shape, if its proportions change there, or if it stays small
+  /// on the wide video because the user has moved it on the small one.
+  ///
+  /// - Parameters:
+  ///   - mode: `PlacementMode`. How the items are placed.
+  ///   - space: `SIMD2<Double>`. The width and height of the other picture.
+  @Test(
+    arguments: [PlacementMode.free, .position],
+    [[1080, 1920], [1080, 1080], [3840, 1080]] as [SIMD2<Double>])
+  func nothingIsCutOffElsewhere(as mode: PlacementMode, in space: SIMD2<Double>) {
+    let wide = ItemLayout([], in: [1920, 1080])
+    let sizes: [SIMD2<Double>] = [[324, 324], [1500, 300], [500, 1000]]
+    let items = sizes.flatMap { size in
+      stride(from: 0.0, through: 1, by: 0.125).map { part in
+        let frame = ItemFrame(around: part * wide.space, size: size)
+        return OverlayItem(ItemTemplate(.speed, as: .bar), at: .zero, in: wide.space)
+          .placed(at: frame.moved(by: frame.offset(toFitInto: wide.space)), in: wide, as: .free)
+          .placed(at: frame, in: wide, as: mode)
+      }
+    }
+    for item in items {
+      let layout = ItemLayout([item], in: space)
+      let frame = layout.frame(of: item)
+      #expect(frame.offset(toFitInto: space) == .zero && all(frame.size .<= space))
+      #expect(abs(frame.size.x / frame.size.y - item.size.x / item.size.y) < 0.001)
+      let moved = item.placed(at: frame, in: layout, as: mode)
+      #expect(moved.size == item.size)
+    }
+  }
 }

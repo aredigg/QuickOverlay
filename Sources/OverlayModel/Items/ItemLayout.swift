@@ -28,6 +28,9 @@ public struct ItemLayout: Sendable {
 
   /// `init(_:in:cells:)` places the items on a picture.
   ///
+  /// The picture can have another shape than the one that they were placed on. Nothing is cut off:
+  /// items are moved as little as possible, and those that are too large get smaller.
+  ///
   /// - Parameters:
   ///   - items: `[OverlayItem]`. The items.
   ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of 1/1080 of its
@@ -39,7 +42,9 @@ public struct ItemLayout: Sendable {
     let grid = PlacementGrid(dividing: space, into: count)
     (self.space, self.grid) = (space, grid)
     let single = items.filter { $0.mode != .position }.map { item in
-      let frame = ItemFrame(around: item.place.point(in: space), size: item.size)
+      let place = ItemFrame(
+        around: item.place.point(in: space), size: item.size(fitting: space))
+      let frame = place.moved(by: place.offset(toFitInto: space))
       return (item.id, item.mode == .grid ? grid.cells(nearestTo: frame) : frame)
     }
     let zones = Dictionary(grouping: items.filter { $0.zone != nil }, by: \.zone)
