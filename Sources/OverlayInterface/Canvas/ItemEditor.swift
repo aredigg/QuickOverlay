@@ -107,8 +107,15 @@ import OverlayModel
 
   /// `selected` are the selected items.
   ///
+  /// `[OverlayItem]`. From back to front. Hidden ones are left out.
+  var selected: [OverlayItem] {
+    project.items.filter { selection.contains($0.id) && !$0.isHidden }
+  }
+
+  /// `movable` are the selected items that are not locked.
+  ///
   /// `[OverlayItem]`. From back to front.
-  var selected: [OverlayItem] { project.items.filter { selection.contains($0.id) } }
+  private var movable: [OverlayItem] { selected.filter { !$0.isLocked } }
 
   /// `item(at:in:)` finds the item below the mouse.
   ///
@@ -118,7 +125,7 @@ import OverlayModel
   /// - Returns: `OverlayItem?`. The one that is seen there. `nil` if there is none.
   func item(at point: SIMD2<Double>, in space: SIMD2<Double>) -> OverlayItem? {
     let layout = project.layout(in: space)
-    return project.items.last { layout.frame(of: $0).contains(point) }
+    return project.items.last { !$0.isHidden && layout.frame(of: $0).contains(point) }
   }
 
   /// `press(at:in:isAdding:)` selects what is below the mouse.
@@ -142,7 +149,7 @@ import OverlayModel
     }
   }
 
-  /// `drag(by:in:reach:)` moves the selected items.
+  /// `drag(by:in:reach:)` moves the selected items that are not locked.
   ///
   /// At a set position, they jump to where the mouse is. Otherwise, they move as far as the mouse.
   /// If the project changes meanwhile, because the user has pressed ⌘Z for example, the move is
@@ -155,21 +162,22 @@ import OverlayModel
   ///     they shall follow the mouse exactly.
   func drag(by way: SIMD2<Double>, in space: SIMD2<Double>, reach: Double) {
     let layout = move?.layout ?? project.layout(in: space)
-    if move == nil, let frame = ItemFrame(selected.map(layout.frame)) {
+    if move == nil, let frame = ItemFrame(movable.map(layout.frame)) {
       move = Move(items: project.items, layout: layout, start: pressed, frame: frame)
       (project.draft, leaving) = (project.items, nil)
     }
     guard let move, project.draft != nil else { return }
+    let ids = Set(movable.map(\.id))
     guard mode != .position else {
-      project.draft = move.items.stacking(selection, at: move.start + way, in: space)
+      project.draft = move.items.stacking(ids, at: move.start + way, in: space)
       return
     }
-    let others = move.items.filter { !selection.contains($0.id) }.map(layout.frame)
+    let others = move.items.filter { !ids.contains($0.id) && !$0.isHidden }.map(layout.frame)
     let snapped = SnappedMove(
       of: move.frame, by: way, among: others, in: space, reach: mode == .free ? reach : 0)
     guides = snapped.guides
     project.draft = move.items.map {
-      guard selection.contains($0.id) else { return $0 }
+      guard ids.contains($0.id) else { return $0 }
       return $0.placed(at: layout.frame(of: $0).moved(by: snapped.offset), in: layout, as: mode)
     }
   }
@@ -179,7 +187,7 @@ import OverlayModel
     if let leaving { selection.remove(leaving) }
     leaving = nil
     guard move != nil else { return }
-    let (items, moved) = (project.draft, selected)
+    let (items, moved) = (project.draft, movable)
     (move, guides, project.draft) = (nil, [], nil)
     guard let items, let first = moved.first else { return }
     let name: LocalizedStringResource =

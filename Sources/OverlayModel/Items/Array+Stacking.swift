@@ -5,8 +5,7 @@
 extension [OverlayItem] {
   /// `stacking(_:at:in:)` puts some of the items at the set position that belongs to a point.
   ///
-  /// The order of the items decides which one is in front. This stays as it is for all items at
-  /// other places, because only those at the same position change places with each other.
+  /// This does not change which item is in front of another one.
   ///
   /// - Parameters:
   ///   - ids: `Set<OverlayItem.ID>`. Stands for the items to move.
@@ -20,11 +19,41 @@ extension [OverlayItem] {
   ) -> [OverlayItem] {
     let zone = PlacementZone(at: point, in: space)
     var items = map { ids.contains($0.id) ? $0.placed(at: zone) : $0 }
-    let places = items.indices.filter { items[$0].zone == zone }
-    var order = places.map { items[$0] }.filter { !ids.contains($0.id) }
-    let index = ItemStack(order, at: zone, in: space).index(at: point)
-    order.insert(contentsOf: items.filter { ids.contains($0.id) }, at: index)
-    for (place, item) in zip(places, order) { items[place] = item }
+    let members = items.filter { $0.zone == zone }.sorted { $0.row < $1.row }
+    var order = members.filter { !ids.contains($0.id) }
+    let visible = order.filter { !$0.isHidden }
+    let index = ItemStack(visible, at: zone, in: space).index(at: point)
+    let next = index < visible.count ? visible[index].id : nil
+    let place = order.firstIndex { $0.id == next } ?? order.count
+    order.insert(contentsOf: members.filter { ids.contains($0.id) }, at: place)
+    guard order != members || Set(members.map(\.row)).count < members.count else { return items }
+    for (row, member) in order.enumerated() {
+      for index in items.indices where items[index].id == member.id { items[index].row = row }
+    }
     return items
+  }
+
+  /// `duplicating(_:in:)` adds a copy of some of the items.
+  ///
+  /// - Parameters:
+  ///   - ids: `Set<OverlayItem.ID>`. Stands for the items to copy.
+  ///   - layout: `ItemLayout`. Where the items are now.
+  /// - Returns: `(items: [OverlayItem], copies: Set<OverlayItem.ID>)`. All items, and what stands
+  ///   for the new ones. They are in front of all others. In a stack, each comes right after the
+  ///   one that it was made from.
+  public func duplicating(
+    _ ids: Set<OverlayItem.ID>, in layout: ItemLayout
+  ) -> (items: [OverlayItem], copies: Set<OverlayItem.ID>) {
+    var items = self
+    var copies: Set<OverlayItem.ID> = []
+    for id in map(\.id) where ids.contains(id) {
+      guard let item = items.first(where: { $0.id == id }) else { continue }
+      var copy = item.copy(in: layout)
+      for index in items.indices where items[index].row > item.row { items[index].row += 1 }
+      copy.row = item.row + 1
+      items.append(copy)
+      copies.insert(copy.id)
+    }
+    return (items, copies)
   }
 }

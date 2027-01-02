@@ -221,11 +221,20 @@ public import Telemetry
     preview.letGo()
   }
 
+  /// `space` is the width and height of the picture that is seen.
+  ///
+  /// `SIMD2<Double>`. In units of the overlay. That of a normal video if none is seen.
+  var space: SIMD2<Double> { preview.visible?.size.space ?? [1920, 1080] }
+
+  /// `selectedItems` is what the commands for items work with.
+  ///
+  /// `ItemSelection`. Empty if no item is selected.
+  public var selectedItems: ItemSelection { ItemSelection(editor.selection, in: self) }
+
   /// `add(_:)` puts an item of the library on the videos, where there is room for it.
   ///
   /// - Parameter template: `ItemTemplate`. The item.
   func add(_ template: ItemTemplate) {
-    let space = preview.visible?.size.space ?? [1920, 1080]
     let layout = project.layout(in: space)
     let item = OverlayItem(template, beside: project.items, in: layout, as: editor.mode)
     add(item, to: project.items + [item])

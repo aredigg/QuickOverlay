@@ -17,7 +17,7 @@ This module decides what the overlay shows and where. An item returns a list of 
 | Gauges | ``Gauge``, ``GaugeSubject``, ``GaugeScale``, ``GaugeReading``, ``GaugeLook`` |
 | Styles of gauges | ``DigitGauge``, ``DialGauge``, ``BarGauge`` |
 | Items on a video | ``OverlayItem``, ``ItemPlace``, ``ItemOverlay`` |
-| Where they are | ``PlacementMode``, ``PlacementGrid``, ``ItemLayout``, ``ItemFrame``, ``SnappedMove`` |
+| Where they are | ``PlacementMode``, ``PlacementGrid``, ``ItemLayout``, ``ItemFrame``, ``SnappedMove``, ``ItemOrder`` |
 | Gauges on a video | ``GaugeOverlay`` |
 | What can be put on a video | ``ItemCatalog``, ``ItemClass``, ``ItemTemplate``, ``ItemMeasure``, ``GaugeStyle`` |
 

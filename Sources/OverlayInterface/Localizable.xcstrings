@@ -133,6 +133,126 @@
         }
       }
     },
+    "commandBack" : {
+      "comment" : "Command for the selected items on the video. Behind all others.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to Back"
+          }
+        }
+      }
+    },
+    "commandBackward" : {
+      "comment" : "Command for the selected items on the video. Behind the next one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Backward"
+          }
+        }
+      }
+    },
+    "commandDuplicate" : {
+      "comment" : "Command for the selected items on the video. Makes a copy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Selection"
+          }
+        }
+      }
+    },
+    "commandForward" : {
+      "comment" : "Command for the selected items on the video. In front of the next one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring Forward"
+          }
+        }
+      }
+    },
+    "commandFront" : {
+      "comment" : "Command for the selected items on the video. In front of all others.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring to Front"
+          }
+        }
+      }
+    },
+    "commandHide" : {
+      "comment" : "Command for the selected items on the video. Takes them off the video, but not out of the project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
+          }
+        }
+      }
+    },
+    "commandLock" : {
+      "comment" : "Command for the selected items on the video. Protects them, so that they cannot be moved or removed by mistake.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock"
+          }
+        }
+      }
+    },
+    "commandRemove" : {
+      "comment" : "Command for the selected items on the video. Takes them out of the project.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "commandShowAll" : {
+      "comment" : "Command for the selected items on the video. Brings back all items that were hidden.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All Items"
+          }
+        }
+      }
+    },
+    "commandUnlock" : {
+      "comment" : "Command for the selected items on the video. Ends the protection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
+          }
+        }
+      }
+    },
     "date" : {
       "comment" : "Name of a line about a video. The value is when it was recorded.",
       "extractionState" : "manual",
@@ -165,6 +285,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distance"
+          }
+        }
+      }
+    },
+    "duplicateItem" : {
+      "comment" : "What the user did. The menu shows it after “Undo”. The value is the name of an item, such as “Speed Dial”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate %(name)@"
+          }
+        }
+      }
+    },
+    "duplicateItems" : {
+      "comment" : "What the user did with several items on the video. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Duplicate Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Duplicate %1$(count)lld Items"
+                }
+              }
+            }
           }
         }
       }
@@ -421,6 +577,42 @@
         }
       }
     },
+    "hideItem" : {
+      "comment" : "What the user did. The menu shows it after “Undo”. The value is the name of an item, such as “Speed Dial”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide %(name)@"
+          }
+        }
+      }
+    },
+    "hideItems" : {
+      "comment" : "What the user did with several items on the video. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide %1$(count)lld Items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "hideMap" : {
       "comment" : "Button. Removes the map, and loads nothing more from Apple.",
       "extractionState" : "manual",
@@ -573,6 +765,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose “%1$(name)@”, or a folder with all missing videos."
+          }
+        }
+      }
+    },
+    "lockItem" : {
+      "comment" : "What the user did. The menu shows it after “Undo”. The value is the name of an item, such as “Speed Dial”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock %(name)@"
+          }
+        }
+      }
+    },
+    "lockItems" : {
+      "comment" : "What the user did with several items on the video. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lock Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Lock %1$(count)lld Items"
+                }
+              }
+            }
           }
         }
       }
@@ -1273,6 +1501,42 @@
         }
       }
     },
+    "removeItem" : {
+      "comment" : "What the user did. The menu shows it after “Undo”. The value is the name of an item, such as “Speed Dial”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %(name)@"
+          }
+        }
+      }
+    },
+    "removeItems" : {
+      "comment" : "What the user did with several items on the video. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %1$(count)lld Items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "removeVideos" : {
       "comment" : "What the user did. The menu shows it after “Undo”.",
       "extractionState" : "manual",
@@ -1293,6 +1557,18 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "reorderItems" : {
+      "comment" : "What the user did: put items in front of others or behind them. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Order"
           }
         }
       }
@@ -1689,6 +1965,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Time zone unknown"
+          }
+        }
+      }
+    },
+    "unlockItem" : {
+      "comment" : "What the user did. The menu shows it after “Undo”. The value is the name of an item, such as “Speed Dial”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock %(name)@"
+          }
+        }
+      }
+    },
+    "unlockItems" : {
+      "comment" : "What the user did with several items on the video. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unlock %1$(count)lld Items"
+                }
+              }
+            }
           }
         }
       }

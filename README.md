@@ -65,6 +65,13 @@ Choose in the toolbar or in the **Arrange** menu how items are placed. This only
 - **Grid:** in even rows and columns. An item fills the nearest cells, so its size can change a little
 - **Positions:** corners, edges or centre. Several items at the same position are stacked with even spacing, in the order in which you drop them
 
+Click an item to select it. With Shift or Command, you can select several. The commands for them are in the **Arrange** menu, and also open with a right-click:
+
+- **Duplicate** or remove them (⌘D and ⌫)
+- **Bring them to the front** or send them to the back, if they cover each other
+- **Lock** them, so that you do not move them by mistake
+- **Hide** them. **Show All Items** brings them back
+
 Select an item to change its size, colours, font and units in the panel on the right.
 
 ### 4. Watch the result

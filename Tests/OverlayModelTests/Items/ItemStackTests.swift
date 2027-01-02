@@ -93,16 +93,17 @@ import Testing
     ] as [(SIMD2<Double>, [Double])])
   func aFullColumnGetsANeighbor(at point: SIMD2<Double>, lefts: [Double]) {
     let zone = PlacementZone(at: point, in: wide)
-    let items = (0..<5).map { _ in
+    var items = (0..<5).map { _ in
       OverlayItem(ItemTemplate(.speed, as: .dial), at: point, in: wide).placed(at: zone)
     }
+    for index in items.indices { items[index].row = index }
     let layout = ItemLayout(items, in: wide)
     #expect(items.map { layout.frame(of: $0).low.x } == lefts)
     #expect(items.map { layout.frame(of: $0).low.y } == [54, 402, 54, 402, 54])
     let next = OverlayItem(ItemTemplate(.speed, as: .digits), at: point, in: wide)
     let target = layout.frame(of: items[2]).middle + [0, 20]
     let order = (items + [next]).stacking([next.id], at: target, in: wide)
-    #expect(order.map(\.id).firstIndex(of: next.id) == 3)
+    #expect(order.sorted { $0.row < $1.row }.map(\.id).firstIndex(of: next.id) == 3)
     let many = (0..<5).flatMap { _ in
       items.map { OverlayItem($0.template, at: point, in: wide).placed(at: zone) }
     }
@@ -118,20 +119,20 @@ import Testing
     let free = OverlayItem(ItemTemplate(.height, as: .dial), at: [960, 500], in: wide)
     let items = drop([.bar], at: [100, 721], on: first + [free])
     func order(_ items: [OverlayItem]) -> [Int?] {
-      let zone = items.filter { $0.mode == .position }.map(\.id)
+      let zone = items.filter { $0.mode == .position }.sorted { $0.row < $1.row }.map(\.id)
       return zone.map { id in first.firstIndex { $0.id == id } }
     }
-    #expect(order(first) == [0, 1] && order(items) == [0, 1, nil] && items[2] == free)
+    #expect(order(first) == [1, 0] && order(items) == [1, 0, nil] && items[2] == free)
     let bar = items[3].id
     for (height, expected) in [
-      (1060.0, [nil, 0, 1]), (900, [0, nil, 1]), (760, [0, 1, nil]), (721, [0, 1, nil]),
+      (1060.0, [nil, 1, 0]), (900, [1, nil, 0]), (760, [1, 0, nil]), (721, [1, 0, nil]),
     ] as [(Double, [Int?])] {
       let moved = items.stacking([bar], at: [300, height], in: wide)
-      #expect(order(moved) == expected && moved[2] == free, "\(height)")
+      #expect(order(moved) == expected && moved.map(\.id) == items.map(\.id), "\(height)")
       #expect((moved == items) == (height < 800))
     }
-    let up = items.stacking([first[0].id], at: [300, 721], in: wide)
-    #expect(order(up) == [1, nil, 0] && up[2] == free)
+    let up = items.stacking([first[1].id], at: [300, 721], in: wide)
+    #expect(order(up) == [0, nil, 1] && up[2] == free)
   }
 
   /// `newItemsTakeEmptyPositions()` fails if a new item is stacked although a position is empty, if

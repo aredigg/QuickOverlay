@@ -44,7 +44,7 @@ public struct ItemOverlay: Overlay {
   /// `init(_:in:layout:locale:reusing:)` prepares the items for a recording.
   ///
   /// - Parameters:
-  ///   - items: `[OverlayItem]`. From back to front.
+  ///   - items: `[OverlayItem]`. From back to front. Hidden ones are left out.
   ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording.
   ///   - layout: `ItemLayout`. Where the items are on the picture.
   ///   - locale: `Locale`. Decides about units, and how numbers are written.
@@ -55,7 +55,7 @@ public struct ItemOverlay: Overlay {
     layout: ItemLayout, locale: Locale, reusing earlier: ItemOverlay? = nil
   ) {
     var gauges: [Shape: GaugeOverlay] = [:]
-    placed = items.map { item in
+    placed = items.filter { !$0.isHidden }.map { item in
       let frame = layout.frame(of: item)
       let shape = Shape(template: item.template, size: frame.size)
       let gauge =

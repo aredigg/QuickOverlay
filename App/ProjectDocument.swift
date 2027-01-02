@@ -272,6 +272,23 @@ final class ProjectDocument: NSDocument {
     return !workspace.project.snapshot.clips.isEmpty
   }
 
+  /// `changeItems(_:)` does something with the selected items on the video.
+  ///
+  /// - Parameter sender: `Any?`. The menu item. Holds the `ItemCommand`.
+  @objc func changeItems(_ sender: Any?) {
+    guard let command = (sender as? NSMenuItem)?.representedObject as? ItemCommand else { return }
+    workspace.selectedItems.perform(command)
+  }
+
+  /// `canChangeItems(with:)` tells whether a command for items would do something.
+  ///
+  /// - Parameter item: `NSMenuItem?`. The menu item.
+  /// - Returns: `Bool`. `false` also if there is no video, because then there are no items to see.
+  private func canChangeItems(with item: NSMenuItem?) -> Bool {
+    guard let command = item?.representedObject as? ItemCommand else { return false }
+    return !workspace.project.snapshot.clips.isEmpty && workspace.selectedItems.canPerform(command)
+  }
+
   /// `canShowGuides(with:)` tells in the menu what the command for the lines does now.
   ///
   /// - Parameter item: `NSMenuItem?`. The menu item.
@@ -304,6 +321,7 @@ final class ProjectDocument: NSDocument {
     case #selector(splitVideos(_:)): workspace.selected.canBeSplit
     case #selector(showInformation(_:)): canShowInformation(with: item as? NSMenuItem)
     case #selector(changePlacement(_:)): canChangePlacement(with: item as? NSMenuItem)
+    case #selector(changeItems(_:)): canChangeItems(with: item as? NSMenuItem)
     case #selector(showGuides(_:)): canShowGuides(with: item as? NSMenuItem)
     case #selector(playOrPause(_:)), #selector(playForwards(_:)), #selector(playBackwards(_:)),
       #selector(stopPlaying(_:)), #selector(showPreviousFrame(_:)), #selector(showNextFrame(_:)),

@@ -73,6 +73,8 @@ import Testing
             {
               "height" : 324,
               "id" : "7A1D7E2A-8B4F-4E6D-A1C3-9F0E2B7D6A58",
+              "isHidden" : true,
+              "isLocked" : false,
               "measure" : "height",
               "mode" : "grid",
               "place" : {
@@ -81,6 +83,7 @@ import Testing
                 "x" : 216.5,
                 "y" : -216
               },
+              "row" : 3,
               "style" : "dial",
               "width" : 300
             }
@@ -99,7 +102,7 @@ import Testing
     #expect(files.map(\.place) == [URL(filePath: "/videos/GX010001.MP4")])
     #expect(project.items.map(\.measure) == [.height] && project.items.map(\.style) == [.dial])
     #expect(project.items.map(\.size) == [[300, 324]] && project.items.map(\.mode) == [.grid])
-    #expect(project.gridCells == 12)
+    #expect(project.gridCells == 12 && project.items.map(\.isHidden) == [true])
     #expect(project.items.map { $0.place.point(in: [1920, 1080]) } == [[216.5, 864]])
   }
 
@@ -134,7 +137,8 @@ import Testing
     func item(_ numbers: String, _ id: Int) -> String {
       let parts = numbers.split(separator: ", ")
       return """
-        { "id" : "00000000-0000-0000-0000-00000000000\(id)", "measure" : "speed", "mode" : "free",
+        { "id" : "00000000-0000-0000-0000-00000000000\(id)", "measure" : "speed", "mode" : "free", "row" : 0,
+          "isHidden" : false, "isLocked" : true,
           "style" : "bar", "height" : 100, \(parts[0]),
           "place" : { "horizontal" : "start", "vertical" : "end", \(parts[1]), "y" : 1 } }
         """

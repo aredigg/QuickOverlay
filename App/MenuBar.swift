@@ -73,6 +73,7 @@ import OverlayModel
     edit.add(.paste, #selector(NSText.paste(_:)), "v")
     edit.add(.delete, #selector(NSText.delete(_:)))
     edit.add(.selectAll, #selector(NSText.selectAll(_:)), "a")
+    edit.add(.duplicate, "d")
     edit.addItem(.separator())
     edit.add(
       .moveUp, #selector(ProjectDocument.moveVideosUp(_:)),
@@ -93,6 +94,17 @@ import OverlayModel
       arrange.add(mode.name, #selector(ProjectDocument.changePlacement(_:)), "\(number + 1)")
       arrange.items.last?.representedObject = mode
     }
+    arrange.addItem(.separator())
+    arrange.add(.front, "f", [.command, .shift])
+    arrange.add(.forward, "f", [.command, .shift, .option])
+    arrange.add(.backward, "b", [.command, .shift, .option])
+    arrange.add(.back, "b", [.command, .shift])
+    arrange.addItem(.separator())
+    arrange.add(.lock, "l")
+    arrange.add(.unlock, "l", [.command, .option])
+    arrange.addItem(.separator())
+    arrange.add(.hide)
+    arrange.add(.showAll)
 
     let view = NSMenu(title: String(localized: .viewMenu))
     view.add(
@@ -145,6 +157,20 @@ extension NSMenu {
     let item = addItem(withTitle: String(localized: title), action: action, keyEquivalent: key)
     item.keyEquivalentModifierMask = modifiers
     if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
+  }
+
+  /// `add(_:_:_:)` puts a command for the items on the video at the end of the menu.
+  ///
+  /// - Parameters:
+  ///   - command: `ItemCommand`. The command.
+  ///   - key: `String`. The key for it, or nothing.
+  ///   - modifiers: `NSEvent.ModifierFlags`. The keys to hold down with it.
+  func add(
+    _ command: ItemCommand, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command
+  ) {
+    let action = #selector(ProjectDocument.changeItems(_:))
+    add(command.name, action, key, modifiers, symbol: command.symbol)
+    items.last?.representedObject = command
   }
 
   /// `add(_:)` puts a menu inside this one, at the end.

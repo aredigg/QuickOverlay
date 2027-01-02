@@ -21,6 +21,11 @@ struct TestKey {
   /// `TestKey`. The Return key.
   static let enter = TestKey(text: "\r", code: 36)
 
+  /// `escape` gives something up.
+  ///
+  /// `TestKey`. The key at the top left.
+  static let escape = TestKey(text: "\u{1B}", code: 53)
+
   /// `space` is the long key.
   ///
   /// `TestKey`. Writes a space.

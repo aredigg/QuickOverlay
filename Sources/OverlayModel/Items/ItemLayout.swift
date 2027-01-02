@@ -13,7 +13,7 @@ public import Foundation
 public struct ItemLayout: Sendable {
   /// `frames` are the spaces that the items take.
   ///
-  /// `[OverlayItem.ID: ItemFrame]`. One for each item.
+  /// `[OverlayItem.ID: ItemFrame]`. One for each item that is not hidden.
   private let frames: [OverlayItem.ID: ItemFrame]
 
   /// `space` is the width and height of the picture.
@@ -41,6 +41,7 @@ public struct ItemLayout: Sendable {
   ) {
     let grid = PlacementGrid(dividing: space, into: count)
     (self.space, self.grid) = (space, grid)
+    let items = items.filter { !$0.isHidden }
     let single = items.filter { $0.mode != .position }.map { item in
       let place = ItemFrame(
         around: item.place.point(in: space), size: item.size(fitting: space))
@@ -49,7 +50,9 @@ public struct ItemLayout: Sendable {
     }
     let zones = Dictionary(grouping: items.filter { $0.zone != nil }, by: \.zone)
     let stacked = zones.flatMap { zone, items in
-      zone.map { ItemStack(items, at: $0, in: space).columns.flatMap(\.self) } ?? []
+      zone.map {
+        ItemStack(items.sorted { $0.row < $1.row }, at: $0, in: space).columns.flatMap(\.self)
+      } ?? []
     }
     frames = Dictionary(single + stacked.map { ($0.id, $0.frame) }) { first, _ in first }
   }
@@ -65,7 +68,7 @@ public struct ItemLayout: Sendable {
   /// `frame(of:)` tells where an item is.
   ///
   /// - Parameter item: `OverlayItem`. One of those that were placed.
-  /// - Returns: `ItemFrame`. An empty space in the corner if the item is another one.
+  /// - Returns: `ItemFrame`. An empty space in the corner if the item is another one, or hidden.
   public func frame(of item: OverlayItem) -> ItemFrame {
     frames[item.id] ?? ItemFrame(around: .zero, size: .zero)
   }

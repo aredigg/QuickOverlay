@@ -17,15 +17,20 @@ struct ItemCanvas: View {
   /// `Double`. In points, so that it feels the same in a small and in a large window.
   private static let reach = 7.0
 
+  /// `workspace` holds the project.
+  ///
+  /// `ProjectWorkspace`. Knows what can be done with the items.
+  private let workspace: ProjectWorkspace
+
   /// `project` has the items.
   ///
   /// `OverlayProject`. Tells where they are.
-  private let project: OverlayProject
+  private var project: OverlayProject { workspace.project }
 
   /// `editor` knows what is selected.
   ///
   /// `ItemEditor`. Gets everything that happens with the mouse.
-  private let editor: ItemEditor
+  private var editor: ItemEditor { workspace.editor }
 
   /// `areGuidesShown` tells if the lines that help to place items are always seen.
   ///
@@ -64,7 +69,7 @@ struct ItemCanvas: View {
   ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of the overlay.
   ///   - unit: `Double`. How many points such a unit has.
   init(in workspace: ProjectWorkspace, space: SIMD2<Double>, unit: Double) {
-    (project, editor) = (workspace.project, workspace.editor)
+    self.workspace = workspace
     areGuidesShown = workspace.areGuidesShown
     (self.space, self.unit) = (space, unit)
   }
@@ -72,18 +77,24 @@ struct ItemCanvas: View {
   /// `body` is the frames and the lines.
   ///
   /// `some View`. As large as the picture. The mouse also works while another window is at the
-  /// front.
+  /// front. After a click, the keys are for the items.
   var body: some View {
     let layout = project.layout(in: space)
     ZStack(alignment: .topLeading) {
-      Color.clear.contentShape(.rect)
+      Color.clear.contentShape(.rect).contextMenu { ItemMenu([], in: workspace) }
       if areGuidesShown { GuideLines(margin: OverlayItem.margin * unit) }
       if editor.isMoving, editor.mode != .free {
         GridLines(editor.mode == .grid ? layout.grid.counts : [3, 3])
       }
-      ForEach(editor.selected) { item in
+      ForEach(project.items.filter { !$0.isHidden }) { item in
         let frame = layout.frame(of: item)
-        SelectionFrame()
+        let isSelected = editor.selection.contains(item.id)
+        Color.clear
+          .overlay { if isSelected { SelectionFrame(isLocked: item.isLocked) } }
+          .contentShape(.rect)
+          .contextMenu {
+            ItemMenu(isSelected ? editor.selection : [item.id], in: workspace)
+          }
           .frame(width: frame.size.x * unit, height: frame.size.y * unit)
           .offset(x: frame.low.x * unit, y: frame.low.y * unit)
       }
@@ -107,11 +118,26 @@ struct ItemCanvas: View {
         }
     )
     .allowsWindowActivationEvents()
+    .focusable(interactions: .edit)
+    .focusEffectDisabled()
     #if os(macOS)
+      .onDeleteCommand(perform: removal)
+      .onExitCommand { editor.selection = [] }
+      .onCommand(#selector((any StandardCommands).selectAll(_:))) {
+        editor.selection = Set(project.items.map(\.id))
+      }
       .onModifierKeysChanged(mask: [.command, .shift]) { _, keys in
         (isFollowing, isAdding) = (keys.contains(.command), !keys.isEmpty)
       }
     #endif
+  }
+
+  /// `removal` takes the selected items off the video.
+  ///
+  /// `(() -> Void)?`. `nil` if nothing can be removed. macOS then dims the command.
+  private var removal: (() -> Void)? {
+    let items = workspace.selectedItems
+    return items.canPerform(.remove) ? { items.perform(.remove) } : nil
   }
 
   /// `follow(_:)` does what the user wants with the mouse.

@@ -19,7 +19,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `id` tells the item from all others in the project.
   ///
   /// `UUID`. Stays the same as long as the item exists.
-  public let id: UUID
+  public private(set) var id: UUID
 
   /// `measure` is what it shows.
   ///
@@ -50,6 +50,21 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   ///
   /// `PlacementMode`. Decides where it belongs on a picture of another shape.
   public private(set) var mode: PlacementMode
+
+  /// `row` is its place in the stack, if others are at the same set position.
+  ///
+  /// `Int`. The lowest one is at the edge. It says nothing about which item is in front.
+  var row = 0
+
+  /// `isLocked` tells if it is protected.
+  ///
+  /// `Bool`. If `true`, it cannot be moved or removed by mistake.
+  public var isLocked = false
+
+  /// `isHidden` tells if it is left out.
+  ///
+  /// `Bool`. If `true`, it is not on the video, and does not take any space either.
+  public var isHidden = false
 
   /// `size` is how wide and high it is.
   ///
@@ -118,8 +133,9 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     as mode: PlacementMode
   ) {
     let (id, space) = (UUID(), layout.space)
-    let item = OverlayItem(template, at: .zero, in: space, id: id, margin: 0)
-    let choices = Self.corners.map { corner in
+    var item = OverlayItem(template, at: .zero, in: space, id: id, margin: 0)
+    item.row = (others.map(\.row).max() ?? 0) + 1
+    let choices = Self.corners.map { [item] corner in
       let frame = ItemFrame(around: corner * space, size: template.style.size)
       return item.placed(
         at: frame.moved(by: frame.offset(toFitInto: space, margin: Self.margin)), in: layout,
@@ -157,6 +173,22 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     }
     item.place = ItemPlace(frame.middle, in: layout.space)
     return item
+  }
+
+  /// `copy(in:)` is another item that shows the same.
+  ///
+  /// It is a little closer to the middle of the picture, so that both can be seen. On the grid,
+  /// this is one cell. At a set position, it is at the same one.
+  ///
+  /// - Parameter layout: `ItemLayout`. Where the item is now.
+  /// - Returns: `OverlayItem`. It is not locked.
+  func copy(in layout: ItemLayout) -> OverlayItem {
+    var copy = self
+    (copy.id, copy.isLocked) = (UUID(), false)
+    guard mode != .position else { return copy }
+    let (frame, step) = (layout.frame(of: self), mode == .grid ? layout.grid.cell : [24, 24])
+    let way = step.replacing(with: -step, where: frame.middle .> layout.space / 2)
+    return copy.placed(at: frame.moved(by: way), in: layout, as: mode)
   }
 
   /// `placed(at:)` puts the item at one of the nine set positions.

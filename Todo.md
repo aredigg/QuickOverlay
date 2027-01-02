@@ -170,7 +170,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.13** Place items in the nine set positions, neatly stacked. (P5)
 - ☑ ☑ ☑ **5.14** Change placement mode without moving the item.
 - ☑ ☑ ☑ **5.15** Adapt the layout when the picture changes shape. (P10)
-- ☐ ☐ ☐ **5.16** Resize, rotate, lock, hide, group, order, duplicate, align and distribute items. (P7)
+- ☑ ☑ ☑ **5.16** Remove, duplicate, lock, hide and order items. (P7)
 - ☐ ☐ ☐ **5.17** Move items in small steps with the arrow keys. (P8)
 - ☐ ☐ ☐ **5.18** Undo and redo every change, with clear names. (P11)
 - ☐ ☐ ☐ **5.19** Build the settings panel, which shows only relevant settings, and the number of cells of the grid. (H5)
@@ -190,6 +190,8 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **5.33** Find out why the test that drags the slider once waited forever. It was fine in 80 further trials.
 - ☐ ☐ ☐ **5.34** Find out why a locked project once asked a question when it was closed. It was fine in 133 further trials. The test now tells what the question was.
 - ☐ ☐ ☐ **5.35** Add an item by clicking its value in the field "Now".
+- ☐ ☐ ☐ **5.36** Resize and rotate items with the mouse. (P7)
+- ☐ ☐ ☐ **5.37** Group, align and distribute items. (P7)
 
 ## Phase 6: Export
 

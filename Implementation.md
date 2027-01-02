@@ -1200,6 +1200,11 @@ Select, move, resize, turn, align, distribute, group, lock, hide, order, copy an
 
 - **The items on the picture are always the real ones,** also while they are moved. They are drawn by the same program as the finished video. The window only adds the frame around a selected item and the lines.
 - However far an item is moved, it is one change. While it is being moved, nothing is saved.
+- **The commands for items** are in the menus Edit and Arrange, and in the menu that opens at the mouse. The keys are those of other Apple apps: ⌘D, ⌘L, ⇧⌘F and ⇧⌘B. ⌫ removes, ⌘A selects all, and Esc selects nothing. They are for the items after a click on the video, and for the recordings after a click in the list.
+- **One step forward or backward is always seen.** Items that do not touch are skipped. The order has nothing to do with the place in a stack.
+- **A locked item** cannot be moved or removed. It can be selected, and then shows a lock. A copy of it is not locked.
+- **A hidden item** is not on the video, and a stack closes the gap. As there is nothing left to click, "Show All Items" brings back all of them, and selects them.
+- A copy is a little closer to the middle, so that both can be seen. On the grid, this is one cell. In a stack, it is the next one.
 - A click selects the item that is seen there. Shift or Command adds more. Command also switches snapping off, so an item is only taken away from the selection if it is not moved.
 
 

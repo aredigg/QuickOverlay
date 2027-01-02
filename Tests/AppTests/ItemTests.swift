@@ -142,6 +142,44 @@ import Testing
     }
   }
 
+  /// `theKeysAreForTheItems()` fails if the keys and the commands in the Edit menu do not work with
+  /// the items after a click on the video, or if they remove the recording instead.
+  @Test func theKeysAreForTheItems() async throws {
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let (preview, content) = (project.workspace.preview, project.workspace.project)
+    let editor = project.workspace.editor
+    try await projects.wait(in: window) { preview.visible != nil }
+    let screen = try #require(preview.visible?.screen)
+    let frame = try #require(picture(of: screen.layer, in: window.contentView))
+    let (unit, mouse) = (frame.width / 1920, TestClick(in: window))
+    project.workspace.add(ItemTemplate(.height, as: .digits))
+    project.workspace.selection = Set(content.snapshot.clips.map(\.id))
+    let dial = CGPoint(x: frame.minX + 216 * unit, y: frame.maxY - 864 * unit)
+    try mouse.click(dial)
+    try await projects.wait(in: window) { editor.selected.map(\.style) == [.dial] }
+    func perform(_ action: Selector) -> Bool {
+      window.firstResponder?.tryToPerform(action, with: nil) == true
+    }
+    #expect(perform(#selector(NSText.selectAll(_:))) && editor.selected.count == 2)
+    try mouse.press(.escape)
+    try await projects.wait(in: window) { editor.selected.isEmpty }
+    try mouse.click(dial)
+    try await projects.wait(in: window) { editor.selected.count == 1 }
+    try mouse.press(.delete)
+    try await projects.wait(in: window) { content.snapshot.items.map(\.style) == [.digits] }
+    #expect(content.snapshot.clips.count == 1)
+    #expect(project.undoManager?.undoMenuItemTitle == "Undo Remove Speed Dial")
+    let commands = NSApp.mainMenu?.items.compactMap(\.submenu).flatMap(\.items) ?? []
+    let duplicate = try #require(
+      commands.first { $0.representedObject as? ItemCommand == .duplicate })
+    #expect(!project.validateUserInterfaceItem(duplicate))
+    #expect(perform(#selector(NSText.selectAll(_:))))
+    #expect(project.validateUserInterfaceItem(duplicate))
+    #expect(NSApp.sendAction(try #require(duplicate.action), to: project, from: duplicate))
+    #expect(content.snapshot.items.count == 2)
+  }
+
   /// `aDroppedItemIsUnderTheMouse()` fails if nothing happens when the user drops an item of the
   /// library on the video, if it is somewhere else than the mouse, or if the change has no name
   /// that helps the user to undo it.

@@ -23,12 +23,16 @@ import Testing
 
   /// `everyCommandKeepsItsKeys()` fails if two commands have the same keys.
   ///
-  /// macOS then takes them away from one of the two, without a word.
+  /// macOS then takes them away from one of the two, without a word. It can also choose another key
+  /// for a command, if the usual one is hard to reach on this keyboard.
   @Test func everyCommandKeepsItsKeys() {
     let shown = commands(in: NSApplication.shared.mainMenu)
     let lost = commands(in: MenuBar().main).filter { command in
       !command.keyEquivalent.isEmpty
-        && !shown.contains { $0.action == command.action && !$0.keyEquivalent.isEmpty }
+        && !shown.contains {
+          $0.action == command.action && !$0.keyEquivalent.isEmpty
+            && $0.representedObject as? AnyHashable == command.representedObject as? AnyHashable
+        }
     }
     #expect(lost.map(\.title) == [])
   }
