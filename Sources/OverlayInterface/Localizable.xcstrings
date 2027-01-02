@@ -25,6 +25,18 @@
         }
       }
     },
+    "addToVideo" : {
+      "comment" : "A button that puts an item of the library on the video",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Video"
+          }
+        }
+      }
+    },
     "addVideos" : {
       "comment" : "Button that lets the user choose videos.",
       "extractionState" : "manual",

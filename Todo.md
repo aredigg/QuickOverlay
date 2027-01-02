@@ -164,7 +164,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.7** Build the library with one field for each class and one subfield for each item.
 - ☑ ☑ ☑ **5.8** Show which items the loaded data can fill. (H4)
 - ☑ ☑ ☑ **5.9** Drag items from the library to the picture. (P1)
-- ☐ ☐ ☐ **5.10** Add items by double-click, Return or button. (P2)
+- ☑ ☑ ☑ **5.10** Add items by double-click, Return or button. (P2)
 - ☐ ☐ ☐ **5.11** Place items freely, with snapping and guides. (P3, P6, P9)
 - ☐ ☐ ☐ **5.12** Place items on a grid. (P4)
 - ☐ ☐ ☐ **5.13** Place items in the nine set positions, neatly stacked. (P5)
@@ -189,6 +189,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.32** Keep Xcode from adding entries of its own to the text catalogues when it builds the app.
 - ☐ ☐ ☐ **5.33** Find out why the test that drags the slider once waited forever. It was fine in 80 further trials.
 - ☐ ☐ ☐ **5.34** Find out why a locked project once asked a question when it was closed. It was fine in 133 further trials. The test now tells what the question was.
+- ☐ ☐ ☐ **5.35** Add an item by clicking its value in the field "Now".
 
 ## Phase 6: Export
 

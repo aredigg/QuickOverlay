@@ -31,6 +31,31 @@ import Testing
     return view.subviews.lazy.compactMap { picture(of: layer, in: $0) }.first
   }
 
+  /// `draggingIsNotTheOnlyWay()` fails if an item of the library cannot be added with a
+  /// double-click, with Return or with the button in its row.
+  ///
+  /// The fourth row is the speed as a number. The window is not at the front, so macOS only takes
+  /// a click for it if Command is held.
+  @Test func draggingIsNotTheOnlyWay() async throws {
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let content = project.workspace.project
+    let library = try #require(window.lists.last)
+    let row = library.convert(library.rect(ofRow: 3), to: nil)
+    let mouse = TestClick(in: window)
+    let middle = CGPoint(x: row.minX + 180, y: row.midY)
+    try mouse.click(middle, holding: .command)
+    try await projects.wait(in: window) { library.selectedRow == 3 }
+    window.makeFirstResponder(library)
+    try mouse.press(.enter)
+    try await projects.wait(in: window) { content.snapshot.items.count == 2 }
+    try mouse.click(middle, times: 2)
+    try await projects.wait(in: window) { content.snapshot.items.count == 3 }
+    try mouse.click(CGPoint(x: row.maxX - 24, y: row.midY))
+    try await projects.wait(in: window) { content.snapshot.items.count == 4 }
+    #expect(content.snapshot.items.dropFirst().allSatisfy { $0.style == .digits })
+  }
+
   /// `aDroppedItemIsUnderTheMouse()` fails if nothing happens when the user drops an item of the
   /// library on the video, if it is somewhere else than the mouse, or if the change has no name
   /// that helps the user to undo it.

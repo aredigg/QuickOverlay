@@ -16,6 +16,11 @@ struct TestKey {
   /// `TestKey`. The key above the return key.
   static let delete = TestKey(text: "\u{7F}", code: 51)
 
+  /// `enter` confirms something.
+  ///
+  /// `TestKey`. The Return key.
+  static let enter = TestKey(text: "\r", code: 36)
+
   /// `space` is the long key.
   ///
   /// `TestKey`. Writes a space.

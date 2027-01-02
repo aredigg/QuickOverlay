@@ -52,7 +52,7 @@ struct ItemRow: View {
     return !template.measure.isMeasured(in: telemetry.measured)
   }
 
-  /// `body` is the picture with the name beside it.
+  /// `body` is the picture with the name beside it, and a button that adds the item.
   ///
   /// `some View`. All names begin at the same place.
   var body: some View {
@@ -62,6 +62,10 @@ struct ItemRow: View {
         Text(template.measure.name)
         Text(template.style.name).font(.callout).foregroundStyle(.secondary)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      Button(.addToVideo, systemImage: "plus") { workspace.add(template) }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
     }
     .padding(.vertical, 2)
     .opacity(isMissing ? 0.4 : 1)

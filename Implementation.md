@@ -1186,7 +1186,7 @@ Each field can be closed on its own.
 - The library stands below the recordings. The line between them can be moved. SwiftUI's own split view cannot be told where its line shall be, so a new window would not look like the last one. The app therefore has a line of its own.
 - Items the data cannot fill are dimmed, with the reason in the help text. They can still be used. A receiver that never found a satellite has written values too, but they are all missing, so they do not count. Nothing is dimmed while the telemetry is still being read.
 - Drag an item to the picture. While dragging, the nine positions, the grid or the guides light up according to the placement mode.
-- **Dragging is never the only way.** Double-click, Return or the add button places the item in the first free position.
+- **Dragging is never the only way.** Double-click, Return or the add button places the item in the first free position. The corners are tried first, then the middle of each edge, and the middle of the picture last, because that is where the video matters most. If something is everywhere, the item is put where it hides the least.
 - A new item is selected at once, so that it can be adjusted.
 
 ### 16.4 Picture

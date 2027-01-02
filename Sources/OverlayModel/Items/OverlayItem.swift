@@ -54,7 +54,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `template` is what stands for it in the library.
   ///
   /// `ItemTemplate`. The same measurement in the same style.
-  var template: ItemTemplate { ItemTemplate(measure, as: style) }
+  public var template: ItemTemplate { ItemTemplate(measure, as: style) }
 
   /// `speedDial` is the item that every new project begins with.
   ///
@@ -78,6 +78,47 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   ///   - space: `SIMD2<Double>`. The width and height of the picture.
   public init(_ template: ItemTemplate, at point: SIMD2<Double>, in space: SIMD2<Double>) {
     self.init(template, at: point, in: space, id: UUID(), margin: 0)
+  }
+
+  /// `corners` are the places that are tried for a new item, in this order.
+  ///
+  /// `[SIMD2<Double>]`. As parts of the width and height of the picture. The corners come first,
+  /// because the most important part of a video is usually in the middle.
+  private static let corners: [SIMD2<Double>] = [
+    [0, 1], [1, 1], [0, 0], [1, 0], [0.5, 1], [0.5, 0], [0, 0.5], [1, 0.5], [0.5, 0.5],
+  ]
+
+  /// `init(_:beside:in:)` puts an item of the library where there is room for it.
+  ///
+  /// These are the corners, the middle of each edge and the middle of the picture. If something is
+  /// everywhere, it is put where it hides the least.
+  ///
+  /// - Parameters:
+  ///   - template: `ItemTemplate`. What it shows, and how.
+  ///   - others: `[OverlayItem]`. What is on the picture already.
+  ///   - space: `SIMD2<Double>`. The width and height of the picture.
+  public init(_ template: ItemTemplate, beside others: [OverlayItem], in space: SIMD2<Double>) {
+    let id = UUID()
+    let items = Self.corners.map {
+      OverlayItem(template, at: $0 * space, in: space, id: id, margin: Self.margin)
+    }
+    let hidden = items.map { item in others.map { item.overlap(with: $0, in: space) }.reduce(0, +) }
+    let best = hidden.indices.min { hidden[$0] < hidden[$1] } ?? 0
+    self = items[best]
+  }
+
+  /// `overlap(with:in:)` tells how much of two items is at the same place.
+  ///
+  /// - Parameters:
+  ///   - other: `OverlayItem`. The other item.
+  ///   - space: `SIMD2<Double>`. The width and height of the picture.
+  /// - Returns: `Double`. The area, in square units. 0 if they do not touch.
+  private func overlap(with other: OverlayItem, in space: SIMD2<Double>) -> Double {
+    let (middle, second) = (place.point(in: space), other.place.point(in: space))
+    let low = pointwiseMax(middle - size / 2, second - other.size / 2)
+    let high = pointwiseMin(middle + size / 2, second + other.size / 2)
+    let common = pointwiseMax(high - low, .zero)
+    return common.x * common.y
   }
 
   /// `init(_:at:in:id:margin:)` puts an item on a picture, and keeps it away from the edges.

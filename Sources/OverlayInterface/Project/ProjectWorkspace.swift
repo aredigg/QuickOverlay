@@ -6,6 +6,7 @@ public import Foundation
 public import Observation
 public import OverlayFoundation
 public import OverlayModel
+import OverlayRendering
 import SwiftUI
 public import Telemetry
 
@@ -40,6 +41,11 @@ public import Telemetry
   ///
   /// `ItemPainter`. One for all of them.
   let painter = ItemPainter()
+
+  /// `chosenTemplate` is the item that is selected in the library.
+  ///
+  /// `ItemTemplate?`. Return adds it. `nil` if there is none.
+  var chosenTemplate: ItemTemplate?
 
   /// `isChoosingVideos` tells whether the panel with files is open.
   ///
@@ -188,9 +194,15 @@ public import Telemetry
     preview.letGo()
   }
 
-  /// `add(_:at:in:)` puts an item of the library on the videos.
+  /// `add(_:)` puts an item of the library on the videos, where there is room for it.
   ///
-  /// It is in front of all others, so the user can see it.
+  /// - Parameter template: `ItemTemplate`. The item.
+  func add(_ template: ItemTemplate) {
+    let space = preview.visible?.size.space ?? [1920, 1080]
+    add(OverlayItem(template, beside: project.snapshot.items, in: space))
+  }
+
+  /// `add(_:at:in:)` puts an item of the library on the videos.
   ///
   /// - Parameters:
   ///   - template: `ItemTemplate`. The item.
@@ -198,9 +210,14 @@ public import Telemetry
   ///     picture.
   ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of the overlay.
   func add(_ template: ItemTemplate, at point: SIMD2<Double>, in space: SIMD2<Double>) {
-    project.change(.addItem(name: String(localized: template.name))) {
-      $0.items.append(OverlayItem(template, at: point, in: space))
-    }
+    add(OverlayItem(template, at: point, in: space))
+  }
+
+  /// `add(_:)` puts an item on the videos, in front of all others.
+  ///
+  /// - Parameter item: `OverlayItem`. The new item.
+  private func add(_ item: OverlayItem) {
+    project.change(.addItem(name: String(localized: item.template.name))) { $0.items.append(item) }
   }
 
   /// `moveClips(at:to:)` changes the order in which the recordings are played.

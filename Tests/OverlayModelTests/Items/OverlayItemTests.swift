@@ -47,6 +47,27 @@ import Testing
       OverlayItem(template, at: point, in: [200, 100]).place.point(in: [200, 100]) == [100, 50])
   }
 
+  /// `newItemsFindAFreePlace(in:)` fails if a new item hides another one although there is room
+  /// elsewhere, if it is too close to the edge, or if the eleventh item has no place at all.
+  ///
+  /// - Parameter space: `SIMD2<Double>`. The width and height of the picture.
+  @Test(arguments: [[1920, 1080], [1080, 1920]] as [SIMD2<Double>])
+  func newItemsFindAFreePlace(in space: SIMD2<Double>) {
+    var items = [OverlayItem.speedDial]
+    for _ in 0..<10 {
+      items.append(OverlayItem(ItemTemplate(.height, as: .digits), beside: items, in: space))
+    }
+    let places = items.map { $0.place.point(in: space) }
+    #expect(places[1] == space - [162, 72] - 54 && places[2] == [216, 126])
+    for (first, second) in zip(places.prefix(9), places.dropFirst()) {
+      #expect(abs(first.x - second.x) > 243 || abs(first.y - second.y) > 234)
+    }
+    #expect(Set(places.prefix(9)).count == 9 && Set(items.map(\.id)).count == 11)
+    for (item, place) in zip(items, places) {
+      #expect((place - item.size / 2).min() >= 54 && (space - place - item.size / 2).min() >= 54)
+    }
+  }
+
   /// `everyItemIsDrawnInItsPlace()` fails if items hide each other in the wrong order, if two of
   /// the same kind are at the same place, or if moving one of them changes what it shows.
   ///

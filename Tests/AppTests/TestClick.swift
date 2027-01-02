@@ -139,34 +139,42 @@ import Testing
     return list.menu(for: try event(.rightMouseDown, at: place))?.items.map(\.title) ?? []
   }
 
-  /// `click(_:holding:)` clicks.
+  /// `click(_:holding:times:)` clicks.
   ///
   /// - Parameters:
   ///   - place: `CGPoint`. The place in the window.
   ///   - keys: `NSEvent.ModifierFlags`. The keys that are held down.
+  ///   - times: `Int`. How often. 2 for a double-click.
   /// - Throws: `ExpectationFailedError` if macOS cannot make a click.
-  private func click(_ place: CGPoint, holding keys: NSEvent.ModifierFlags = []) throws {
-    for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      NSApplication.shared.postEvent(try event(kind, at: place, holding: keys), atStart: false)
+  func click(
+    _ place: CGPoint, holding keys: NSEvent.ModifierFlags = [], times: Int = 1
+  ) throws {
+    for count in 1...times {
+      for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        NSApplication.shared.postEvent(
+          try event(kind, at: place, holding: keys, count: count), atStart: false)
+      }
     }
   }
 
-  /// `event(_:at:holding:)` is one half of a click.
+  /// `event(_:at:holding:count:)` is one half of a click.
   ///
   /// - Parameters:
   ///   - kind: `NSEvent.EventType`. What happens with the button.
   ///   - place: `CGPoint`. The place in the window.
   ///   - keys: `NSEvent.ModifierFlags`. The keys that are held down.
+  ///   - count: `Int`. Which click of several this is.
   /// - Returns: `NSEvent`. As it would come from a real mouse.
   /// - Throws: `ExpectationFailedError` if macOS cannot make it.
   private func event(
-    _ kind: NSEvent.EventType, at place: CGPoint, holding keys: NSEvent.ModifierFlags = []
+    _ kind: NSEvent.EventType, at place: CGPoint, holding keys: NSEvent.ModifierFlags = [],
+    count: Int = 1
   ) throws -> NSEvent {
     try #require(
       NSEvent.mouseEvent(
         with: kind, location: place, modifierFlags: keys,
         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-        context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        context: nil, eventNumber: 0, clickCount: count, pressure: 1))
   }
 }
 

@@ -15,7 +15,7 @@ struct LibraryList: View {
   /// `workspace` holds the project.
   ///
   /// `ProjectWorkspace`. The pictures of the items follow its video.
-  private let workspace: ProjectWorkspace
+  @Bindable private var workspace: ProjectWorkspace
 
   /// `init(_:)` creates the list.
   ///
@@ -26,13 +26,21 @@ struct LibraryList: View {
 
   /// `body` is one field below the other.
   ///
-  /// `some View`. Can be scrolled.
+  /// `some View`. Can be scrolled. A double-click or Return adds the selected item, and so does the
+  /// menu of the right mouse button.
   var body: some View {
-    List {
+    List(selection: $workspace.chosenTemplate) {
       Section(.library) {
         ForEach(ItemClass.allCases, id: \.self) { LibraryField(of: $0, in: workspace) }
       }
     }
     .listStyle(.sidebar)
+    .contextMenu(forSelectionType: ItemTemplate.self) { templates in
+      if !templates.isEmpty {
+        Button(.addToVideo, systemImage: "plus") { templates.forEach(workspace.add) }
+      }
+    } primaryAction: { templates in
+      templates.forEach(workspace.add)
+    }
   }
 }
