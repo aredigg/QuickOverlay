@@ -58,11 +58,11 @@ import Telemetry
     of project: OverlayProject, with telemetry: TelemetryReading, on screen: PreviewScreen,
     space: SIMD2<Double>
   ) {
-    let first = ItemOverlay(project.snapshot.items, in: [:], space: space, locale: .current)
+    let first = ItemOverlay(project.items, in: [:], space: space, locale: .current)
     screen.show(first)
     let states = Observations {
       State(
-        items: project.snapshot.items, measured: telemetry.measured,
+        items: project.items, measured: telemetry.measured,
         isFinished: telemetry.isFinished)
     }
     work = Task { [weak screen] in

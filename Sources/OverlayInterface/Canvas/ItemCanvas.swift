@@ -1,0 +1,122 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import OverlayModel
+import SwiftUI
+
+/// `ItemCanvas` lies on the video, and lets the user work with its items.
+///
+/// ## Purpose
+///
+/// The items themselves are drawn by the program that also draws the finished video. This only
+/// shows what helps the user: which items are selected, and what they are being pulled to.
+struct ItemCanvas: View {
+  /// `reach` is how close an item must come to a line before it is pulled there.
+  ///
+  /// `Double`. In points, so that it feels the same in a small and in a large window.
+  private static let reach = 7.0
+
+  /// `editor` knows what is selected.
+  ///
+  /// `ItemEditor`. Gets everything that happens with the mouse.
+  private let editor: ItemEditor
+
+  /// `areGuidesShown` tells if the lines that help to place items are always seen.
+  ///
+  /// `Bool`. Otherwise, a line is only seen when an item is pulled to it.
+  private let areGuidesShown: Bool
+
+  /// `space` is the width and height of the picture.
+  ///
+  /// `SIMD2<Double>`. In units of 1/1080 of its shorter side.
+  private let space: SIMD2<Double>
+
+  /// `unit` is how many points a unit has.
+  ///
+  /// `Double`. Depends on the size of the window.
+  private let unit: Double
+
+  /// `isFollowing` tells if items follow the mouse exactly.
+  ///
+  /// `Bool`. `true` while Command is held.
+  @State private var isFollowing = false
+
+  /// `isAdding` tells if a click adds to the selection.
+  ///
+  /// `Bool`. `true` while Shift or Command is held.
+  @State private var isAdding = false
+
+  /// `isPressed` tells if the mouse is down.
+  ///
+  /// `Bool`. Only the first moment of a press selects something.
+  @State private var isPressed = false
+
+  /// `init(in:space:unit:)` creates the canvas.
+  ///
+  /// - Parameters:
+  ///   - workspace: `ProjectWorkspace`. Has the items, and the editor that changes them.
+  ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of the overlay.
+  ///   - unit: `Double`. How many points such a unit has.
+  init(in workspace: ProjectWorkspace, space: SIMD2<Double>, unit: Double) {
+    (editor, areGuidesShown) = (workspace.editor, workspace.areGuidesShown)
+    (self.space, self.unit) = (space, unit)
+  }
+
+  /// `body` is the frames and the lines.
+  ///
+  /// `some View`. As large as the picture. The mouse also works while another window is at the
+  /// front.
+  var body: some View {
+    ZStack(alignment: .topLeading) {
+      Color.clear.contentShape(.rect)
+      if areGuidesShown { GuideLines(margin: OverlayItem.margin * unit) }
+      ForEach(editor.selected) { item in
+        let frame = item.frame(in: space)
+        SelectionFrame()
+          .frame(width: frame.size.x * unit, height: frame.size.y * unit)
+          .offset(x: frame.low.x * unit, y: frame.low.y * unit)
+      }
+      ForEach(editor.guides, id: \.self) { guide in
+        Color.pink
+          .frame(
+            width: guide.isVertical ? 1 : space.x * unit,
+            height: guide.isVertical ? space.y * unit : 1
+          )
+          .offset(
+            x: guide.isVertical ? guide.position * unit - 0.5 : 0,
+            y: guide.isVertical ? 0 : guide.position * unit - 0.5)
+      }
+    }
+    .gesture(
+      DragGesture(minimumDistance: 0)
+        .onChanged(follow)
+        .onEnded { _ in
+          isPressed = false
+          editor.release()
+        }
+    )
+    .allowsWindowActivationEvents()
+    #if os(macOS)
+      .onModifierKeysChanged(mask: [.command, .shift]) { _, keys in
+        (isFollowing, isAdding) = (keys.contains(.command), !keys.isEmpty)
+      }
+    #endif
+  }
+
+  /// `follow(_:)` does what the user wants with the mouse.
+  ///
+  /// A hand is never quite still, so the first few points do not move anything.
+  ///
+  /// - Parameter drag: `DragGesture.Value`. Where the mouse was pressed, and where it is now.
+  private func follow(_ drag: DragGesture.Value) {
+    if !isPressed {
+      let start = SIMD2(drag.startLocation.x, drag.startLocation.y) / unit
+      editor.press(at: start, in: space, isAdding: isAdding)
+      isPressed = true
+    }
+    let way = SIMD2<Double>(drag.translation.width, drag.translation.height)
+    guard editor.isMoving || max(abs(way.x), abs(way.y)) >= 3 else { return }
+    editor.drag(by: way / unit, in: space, reach: isFollowing ? 0 : Self.reach / unit)
+  }
+}

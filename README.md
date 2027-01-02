@@ -57,11 +57,11 @@ Some cameras have no GPS, for example GoPro HERO12. Add a file from a watch or p
 
 ### 3. Add items
 
-The library on the left has one field for each type of item, such as Speed, Maps or Body. Open a field and drag an item to the video, or double-click it.
+The library on the left has one field for each type of item, such as Speed, Maps or Body. Open a field and drag an item to the video, or double-click it. Pale items have no values in the video that you see.
 
 Choose how items are placed:
 
-- **Free:** anywhere you like, with helpful guides
+- **Free:** anywhere you like. An item that comes close to the middle, an edge or another item is pulled there. Hold Command while you drag to switch this off
 - **Grid:** in even rows and columns
 - **Positions:** corners, edges or centre
 
@@ -108,6 +108,7 @@ You can keep working while the export runs.
 | Arrow keys | Move the selected item |
 | Control Command S | Hide or show the list |
 | Option Command I | Hide or show the information |
+| Command ; | Show or hide the guides |
 | Command Z | Undo |
 
 ---

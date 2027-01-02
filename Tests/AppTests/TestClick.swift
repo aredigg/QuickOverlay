@@ -98,6 +98,20 @@ import Testing
     return CGPoint(x: start + (end - start) * place, y: frames[2].midY)
   }
 
+  /// `hold(_:)` holds keys such as Command down, and lets go all others.
+  ///
+  /// - Parameter keys: `NSEvent.ModifierFlags`. The keys. Empty to let go all of them.
+  /// - Throws: `ExpectationFailedError` if macOS cannot make the event.
+  func hold(_ keys: NSEvent.ModifierFlags) throws {
+    NSApplication.shared.postEvent(
+      try #require(
+        NSEvent.keyEvent(
+          with: .flagsChanged, location: .zero, modifierFlags: keys,
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+          context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false,
+          keyCode: 55)), atStart: false)
+  }
+
   /// `press(_:isHeld:)` presses a key.
   ///
   /// The whole app gets it, so it can also choose a command in the menu bar.

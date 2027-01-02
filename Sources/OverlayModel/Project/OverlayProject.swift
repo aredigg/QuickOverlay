@@ -47,6 +47,17 @@ import Synchronization
     return state.withLock(\.self)
   }
 
+  /// `draft` is how the items look while the user is moving something.
+  ///
+  /// `[OverlayItem]?`. Shown, but not saved, and not a step that can be undone. `nil` if nothing is
+  /// being moved.
+  public var draft: [OverlayItem]?
+
+  /// `items` are the items as they are seen now.
+  ///
+  /// `[OverlayItem]`. From back to front.
+  public var items: [OverlayItem] { draft ?? snapshot.items }
+
   /// `init()` creates an empty project.
   public nonisolated init() {}
 
@@ -117,6 +128,7 @@ import Synchronization
   ///   - name: `LocalizedStringResource`. What the user did.
   private func replace(with next: ProjectSnapshot, _ name: LocalizedStringResource) {
     let previous = snapshot
+    draft = nil
     var next = next
     next.replace(relocated)
     next.keepPlaces(of: previous)

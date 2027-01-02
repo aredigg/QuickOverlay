@@ -246,6 +246,22 @@ final class ProjectDocument: NSDocument {
     workspace.switchInformation()
   }
 
+  /// `showGuides(_:)` shows or hides the lines that help to place items.
+  ///
+  /// - Parameter sender: `Any?`. The menu item.
+  @objc func showGuides(_ sender: Any?) {
+    workspace.areGuidesShown.toggle()
+  }
+
+  /// `canShowGuides(with:)` tells in the menu what the command for the lines does now.
+  ///
+  /// - Parameter item: `NSMenuItem?`. The menu item.
+  /// - Returns: `Bool`. `false` if there is no video.
+  private func canShowGuides(with item: NSMenuItem?) -> Bool {
+    item?.title = String(localized: workspace.areGuidesShown ? .hideGuides : .showGuides)
+    return !workspace.project.snapshot.clips.isEmpty
+  }
+
   /// `canShowInformation(with:)` tells in the menu what the command for the panel does now.
   ///
   /// - Parameter item: `NSMenuItem?`. The menu item.
@@ -268,6 +284,7 @@ final class ProjectDocument: NSDocument {
     case #selector(joinVideos(_:)): workspace.selected.canBeJoined
     case #selector(splitVideos(_:)): workspace.selected.canBeSplit
     case #selector(showInformation(_:)): canShowInformation(with: item as? NSMenuItem)
+    case #selector(showGuides(_:)): canShowGuides(with: item as? NSMenuItem)
     case #selector(playOrPause(_:)), #selector(playForwards(_:)), #selector(playBackwards(_:)),
       #selector(stopPlaying(_:)), #selector(showPreviousFrame(_:)), #selector(showNextFrame(_:)),
       #selector(goToBeginning(_:)), #selector(goToEnd(_:)), #selector(changeSpeed(_:)):

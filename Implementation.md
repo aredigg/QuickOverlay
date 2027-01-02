@@ -648,6 +648,8 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 - Changing mode does not move the item.
 - **Places are measured from the nearest edge or from the middle,** in each direction. So an item in a corner stays in its corner on a video of another shape.
 - An item is put where the mouse lets it go. It is only moved if it would be cut off at the edge.
+- **An item that comes close to a line is pulled to it:** the middle, the thirds, the edges and the margin of the picture, and the edges and the middle of other items. 7 points are close, in a small window as in a large one. Lines show what it was pulled to. It never leaves the picture.
+- The command "Show Guides" always shows the thirds and the safe margin. The finished video never has these lines.
 - The items belong to the project, and are on all of its videos.
 - When the picture changes from wide to vertical, items keep their set position, grid items find new cells, and free items keep their distance to the nearest edge.
 - A safe margin of 5 % is on from the start and can be changed.
@@ -1192,6 +1194,11 @@ Each field can be closed on its own.
 ### 16.4 Picture
 
 Select, move, resize, turn, align, distribute, group, lock, hide, order, copy and duplicate. Arrow keys move an item by one unit, or by ten with Shift. Every change can be undone, and the menu names it, for example "Undo Move Speed Dial".
+
+- **The items on the picture are always the real ones,** also while they are moved. They are drawn by the same program as the finished video. The window only adds the frame around a selected item and the lines.
+- However far an item is moved, it is one change. While it is being moved, nothing is saved.
+- A click selects the item that is seen there. Shift or Command adds more. Command also switches snapping off, so an item is only taken away from the selection if it is not moved.
+
 
 ### 16.5 Settings
 

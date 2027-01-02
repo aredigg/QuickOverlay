@@ -37,6 +37,11 @@ public import Telemetry
   /// `Playback`. What the keys and buttons do.
   public let playback: Playback
 
+  /// `editor` lets the user work with the items on the video.
+  ///
+  /// `ItemEditor`. Knows which of them are selected.
+  let editor: ItemEditor
+
   /// `painter` draws the pictures in the library.
   ///
   /// `ItemPainter`. One for all of them.
@@ -58,6 +63,18 @@ public import Telemetry
   public internal(set) var isInformationShown: Bool {
     didSet { UserDefaults.standard.set(isInformationShown, forKey: Self.informationKey) }
   }
+
+  /// `areGuidesShown` tells if lines on the video help to place items.
+  ///
+  /// `Bool`. The app remembers it. The finished video never has them.
+  public var areGuidesShown: Bool {
+    didSet { UserDefaults.standard.set(areGuidesShown, forKey: Self.guidesKey) }
+  }
+
+  /// `guidesKey` is the name under which `areGuidesShown` is stored.
+  ///
+  /// `String`. In the settings of the app.
+  private static let guidesKey = "areGuidesShown"
 
   /// `informationKey` is the name under which this choice is stored.
   ///
@@ -93,6 +110,8 @@ public import Telemetry
   public init(_ project: OverlayProject, loader: VideoLoader = VideoLoader()) {
     self.project = project
     isInformationShown = UserDefaults.standard.object(forKey: Self.informationKey) as? Bool ?? true
+    editor = ItemEditor(of: project)
+    areGuidesShown = UserDefaults.standard.bool(forKey: Self.guidesKey)
     media = ProjectMedia(of: project, loader: loader)
     preview = ProjectPreview(of: media, in: project)
     playback = Playback(of: preview)
@@ -213,11 +232,12 @@ public import Telemetry
     add(OverlayItem(template, at: point, in: space))
   }
 
-  /// `add(_:)` puts an item on the videos, in front of all others.
+  /// `add(_:)` puts an item on the videos, in front of all others, and selects it.
   ///
   /// - Parameter item: `OverlayItem`. The new item.
   private func add(_ item: OverlayItem) {
     project.change(.addItem(name: String(localized: item.template.name))) { $0.items.append(item) }
+    editor.selection = [item.id]
   }
 
   /// `moveClips(at:to:)` changes the order in which the recordings are played.

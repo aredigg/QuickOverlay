@@ -19,26 +19,23 @@ struct ScreenView: View {
   /// `OpenClip`. It is told how large its pictures are.
   private let clip: OpenClip
 
-  /// `add` puts an item on the video.
+  /// `workspace` holds the project.
   ///
-  /// `(ItemTemplate, SIMD2<Double>) -> Void`. Gets the item, and where its middle shall be in units
-  /// of the overlay.
-  private let add: (ItemTemplate, SIMD2<Double>) -> Void
+  /// `ProjectWorkspace`. Its items can be changed here.
+  private let workspace: ProjectWorkspace
 
   /// `scale` is how many pixels of the display are next to each other in a point.
   ///
   /// `CGFloat`. 2 on most Macs. Changes when the window is moved to another display.
   @Environment(\.displayScale) private var scale
 
-  /// `init(_:add:)` creates the view.
+  /// `init(_:in:)` creates the view.
   ///
   /// - Parameters:
   ///   - clip: `OpenClip`. The recording.
-  ///   - add: `(ItemTemplate, SIMD2<Double>) -> Void`. Puts an item on the video, with its middle
-  ///     at a point in units of the overlay.
-  init(_ clip: OpenClip, add: @escaping (ItemTemplate, SIMD2<Double>) -> Void) {
-    self.clip = clip
-    self.add = add
+  ///   - workspace: `ProjectWorkspace`. Holds the project.
+  init(_ clip: OpenClip, in workspace: ProjectWorkspace) {
+    (self.clip, self.workspace) = (clip, workspace)
   }
 
   /// `body` is the video in the middle of a black area.
@@ -50,11 +47,15 @@ struct ScreenView: View {
       let size = PictureSize(width: width, height: height).map(clip.size.fitted)
       LayerView(layer: clip.screen.layer)
         .frame(width: points(size?.width), height: points(size?.height))
-        .contentShape(.rect)
+        .overlay {
+          ItemCanvas(
+            in: workspace, space: clip.size.space,
+            unit: points(size?.width) / clip.size.space.x)
+        }
         .dropDestination(for: ItemTemplate.self) { templates, session in
-          let unit = clip.size.space.x / points(size?.width)
-          let place = SIMD2(session.location.x, session.location.y) * unit
-          for template in templates { add(template, place) }
+          let unit = points(size?.width) / clip.size.space.x
+          let place = SIMD2(session.location.x, session.location.y) / unit
+          for template in templates { workspace.add(template, at: place, in: clip.size.space) }
         }
         .offset(
           x: points(size.map { (width - $0.width) / 2 }),

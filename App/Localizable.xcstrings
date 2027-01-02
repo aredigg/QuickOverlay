@@ -193,6 +193,18 @@
         }
       }
     },
+    "hideGuides" : {
+      "comment" : "Menu item that hides the lines on the video which help to place items",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Guides"
+          }
+        }
+      }
+    },
     "hideInformation" : {
       "comment" : "Command in the View menu. Hides the panel beside the video, which tells about the recording.",
       "extractionState" : "manual",
@@ -525,6 +537,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show All"
+          }
+        }
+      }
+    },
+    "showGuides" : {
+      "comment" : "Menu item that shows lines on the video which help to place items",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Guides"
           }
         }
       }

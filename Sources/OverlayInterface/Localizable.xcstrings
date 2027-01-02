@@ -937,6 +937,42 @@
         }
       }
     },
+    "moveItem" : {
+      "comment" : "What the user did. The menu shows it after “Undo”. The value is the name of an item, such as “Speed Dial”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %(name)@"
+          }
+        }
+      }
+    },
+    "moveItems" : {
+      "comment" : "What the user did: move several items on the video. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %1$(count)lld Items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "moveVideos" : {
       "comment" : "What the user did: change the order. The menu shows it after “Undo”.",
       "extractionState" : "manual",

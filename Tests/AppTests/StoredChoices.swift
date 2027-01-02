@@ -15,7 +15,7 @@ struct StoredChoices {
   ///
   /// `[String]`. In the settings of the app.
   private static let names = [
-    "isInformationShown", "listWidth", "informationWidth", "recordingsHeight",
+    "isInformationShown", "listWidth", "informationWidth", "recordingsHeight", "areGuidesShown",
   ]
 
   /// `values` are the choices before the test.

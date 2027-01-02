@@ -93,6 +93,7 @@ import OverlayInterface
     view.add(
       .hideInformation, #selector(ProjectDocument.showInformation(_:)), "i",
       [.command, .option])
+    view.add(.showGuides, #selector(ProjectDocument.showGuides(_:)), ";")
     view.addItem(.separator())
     view.add(
       .enterFullScreen, #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])

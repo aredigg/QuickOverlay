@@ -165,7 +165,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.8** Show which items the loaded data can fill. (H4)
 - ☑ ☑ ☑ **5.9** Drag items from the library to the picture. (P1)
 - ☑ ☑ ☑ **5.10** Add items by double-click, Return or button. (P2)
-- ☐ ☐ ☐ **5.11** Place items freely, with snapping and guides. (P3, P6, P9)
+- ☑ ☑ ☑ **5.11** Place items freely, with snapping and guides. (P3, P6, P9)
 - ☐ ☐ ☐ **5.12** Place items on a grid. (P4)
 - ☐ ☐ ☐ **5.13** Place items in the nine set positions, neatly stacked. (P5)
 - ☐ ☐ ☐ **5.14** Change placement mode without moving the item.

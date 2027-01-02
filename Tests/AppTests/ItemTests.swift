@@ -56,6 +56,35 @@ import Testing
     #expect(content.snapshot.items.dropFirst().allSatisfy { $0.style == .digits })
   }
 
+  /// `theMouseMovesAnItem()` fails if an item on the video does not follow the mouse, if it is not
+  /// pulled to the middle of the picture, or if Command does not keep it from being pulled.
+  @Test func theMouseMovesAnItem() async throws {
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let (preview, content) = (project.workspace.preview, project.workspace.project)
+    try await projects.wait(in: window) { preview.visible != nil }
+    let (screen, editor) = (try #require(preview.visible?.screen), project.workspace.editor)
+    let frame = try #require(picture(of: screen.layer, in: window.contentView))
+    let (unit, mouse) = (frame.width / 1920, TestClick(in: window))
+    func place(_ x: Double, _ y: Double) -> CGPoint {
+      CGPoint(x: frame.minX + x * unit, y: frame.maxY - y * unit)
+    }
+    func dial() -> SIMD2<Double> {
+      content.snapshot.items.first?.place.point(in: [1920, 1080]) ?? .zero
+    }
+    #expect(dial() == [216, 864])
+    for isFree in [false, true] {
+      try mouse.hold(isFree ? .command : [])
+      try mouse.drag(from: place(dial().x, 864), to: place(500, 500))
+      try await projects.wait(in: window) { dial().y < 600 }
+      try mouse.drag(from: place(dial().x, dial().y), to: place(967, 864))
+      try await projects.wait(in: window) { dial().y > 800 }
+      #expect(abs(dial().x - (isFree ? 967 : 960)) < (isFree ? 3 : 0.001))
+      #expect(editor.selected.map(\.style) == [.dial])
+    }
+    try mouse.hold([])
+  }
+
   /// `aDroppedItemIsUnderTheMouse()` fails if nothing happens when the user drops an item of the
   /// library on the video, if it is somewhere else than the mouse, or if the change has no name
   /// that helps the user to undo it.

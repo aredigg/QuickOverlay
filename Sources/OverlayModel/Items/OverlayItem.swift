@@ -14,7 +14,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `margin` is how far items stay away from the edges, if nobody has decided otherwise.
   ///
   /// `Double`. 5 % of the shorter side. Televisions can cut off a little.
-  private static let margin = 54.0
+  public static let margin = 54.0
 
   /// `id` tells the item from all others in the project.
   ///
@@ -44,7 +44,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `place` is where it is.
   ///
   /// `ItemPlace`. On every video of the project.
-  public let place: ItemPlace
+  public private(set) var place: ItemPlace
 
   /// `size` is how wide and high it is.
   ///
@@ -102,23 +102,32 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     let items = Self.corners.map {
       OverlayItem(template, at: $0 * space, in: space, id: id, margin: Self.margin)
     }
-    let hidden = items.map { item in others.map { item.overlap(with: $0, in: space) }.reduce(0, +) }
+    let frames = others.map { $0.frame(in: space) }
+    let hidden = items.map { item in
+      frames.map { item.frame(in: space).overlap(with: $0) }.reduce(0, +)
+    }
     let best = hidden.indices.min { hidden[$0] < hidden[$1] } ?? 0
     self = items[best]
   }
 
-  /// `overlap(with:in:)` tells how much of two items is at the same place.
+  /// `frame(in:)` is the space that the item takes on a picture.
+  ///
+  /// - Parameter space: `SIMD2<Double>`. The width and height of the picture.
+  /// - Returns: `ItemFrame`. Around its place.
+  public func frame(in space: SIMD2<Double>) -> ItemFrame {
+    ItemFrame(around: place.point(in: space), size: size)
+  }
+
+  /// `moved(by:in:)` puts the item somewhere else.
   ///
   /// - Parameters:
-  ///   - other: `OverlayItem`. The other item.
-  ///   - space: `SIMD2<Double>`. The width and height of the picture.
-  /// - Returns: `Double`. The area, in square units. 0 if they do not touch.
-  private func overlap(with other: OverlayItem, in space: SIMD2<Double>) -> Double {
-    let (middle, second) = (place.point(in: space), other.place.point(in: space))
-    let low = pointwiseMax(middle - size / 2, second - other.size / 2)
-    let high = pointwiseMin(middle + size / 2, second + other.size / 2)
-    let common = pointwiseMax(high - low, .zero)
-    return common.x * common.y
+  ///   - way: `SIMD2<Double>`. How far to the right and down.
+  ///   - space: `SIMD2<Double>`. The width and height of the picture that the user sees.
+  /// - Returns: `OverlayItem`. The same one at the new place.
+  public func moved(by way: SIMD2<Double>, in space: SIMD2<Double>) -> OverlayItem {
+    var item = self
+    item.place = ItemPlace(place.point(in: space) + way, in: space)
+    return item
   }
 
   /// `init(_:at:in:id:margin:)` puts an item on a picture, and keeps it away from the edges.
@@ -137,8 +146,8 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     (measure, style) = (template.measure, template.style)
     let size = template.style.size
     (width, height) = (size.x, size.y)
-    let least = pointwiseMin(size / 2 + margin, space / 2)
-    place = ItemPlace(pointwiseMin(pointwiseMax(point, least), space - least), in: space)
+    let frame = ItemFrame(around: point, size: size)
+    place = ItemPlace(point + frame.offset(toFitInto: space, margin: margin), in: space)
   }
 
   /// `isPossible` tells if the numbers can be used.

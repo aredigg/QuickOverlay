@@ -87,6 +87,22 @@ import Testing
     }
   }
 
+  /// `theGuidesAreRemembered()` fails if the command in the View menu does not show the lines on
+  /// the video, if the menu tells something else, or if a new window does not remember this.
+  @Test func theGuidesAreRemembered() async throws {
+    let choices = StoredChoices()
+    defer { choices.restore() }
+    let (command, action) = (NSMenuItem(), #selector(ProjectDocument.showGuides(_:)))
+    command.action = action
+    let project = try await projects.make(with: ["a.mp4"])
+    project.workspace.areGuidesShown = false
+    for (isShown, title) in [(true, "Show Guides"), (false, "Hide Guides")] {
+      #expect(project.validateUserInterfaceItem(command) && command.title == title)
+      #expect(NSApp.sendAction(action, to: project, from: nil))
+      #expect(try projects.openNew().workspace.areGuidesShown == isShown)
+    }
+  }
+
   /// `aSecondPressCounts(pause:)` fails if the panel stays away when the user presses the key
   /// twice.
   ///
