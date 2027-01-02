@@ -4,6 +4,7 @@
 
 import Foundation
 import MovieContainer
+import OverlayFoundation
 import TestSupport
 import Testing
 
@@ -102,6 +103,25 @@ import Testing
     #expect(names(project.clips) == [["a"], ["1"], ["2"], ["3"], ["b"], ["c", "d"]])
     #expect([0, 1, 4, 5].map { project.clips[$0].id } == [0, 1, 2, 4].map { old[$0].id })
     #expect(project.isPossible)
+  }
+
+  /// `marksStayAtTheirPictures()` fails if something else would be exported than the user has
+  /// marked, because files were added, joined or divided.
+  @Test func marksStayAtTheirPictures() {
+    var part = ChosenPart()
+    part.begin(at: VideoTime(nanoseconds: 5))
+    var marked = clip(["2"])
+    marked.part = part
+    #expect(add(["3"], to: [marked], with: [("2", "3")]).map(\.part) == [part])
+    #expect(add(["1"], to: [marked], with: [("1", "2")]).map(\.part) == [nil])
+    var project = ProjectSnapshot()
+    project.clips = [marked, clip(["3"])]
+    project.split([marked.id])
+    #expect(project.clips.map(\.part) == [part, nil])
+    project.join(Set(project.clips.map(\.id)))
+    #expect(project.clips.map(\.part) == [part])
+    project.split([marked.id])
+    #expect(project.clips.map(\.part) == [nil, nil])
   }
 
   /// `noFileIsEverLost()` fails if any combination of files makes one disappear or appear twice, or

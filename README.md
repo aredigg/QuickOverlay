@@ -76,6 +76,8 @@ Use the arrow keys to move a selected item exactly, and hold Shift for larger st
 
 The timeline below the video shows a curve of the speed, so you find the fast parts and the stops at once. Click it to go there. Zoom with two fingers, or with ⌘+ and ⌘−. ⇧⌘T hides it.
 
+If you only want a part of the video, go to where it should begin and press I, then to where it should end and press O. You can also drag the two handles on the timeline. Press ⌥X to choose the whole video again. With ⇧⌘L, the part is played again and again.
+
 When an item is selected, its settings are in the panel on the right: style, size, unit, name, font and scale. If several are selected, all of them change together. The list of fonts shows each one in its own look. Colours follow in a later version.
 
 ### 4. Watch the result
@@ -116,6 +118,8 @@ You can keep working while the export runs.
 | Left, Right | One frame back or forward, when no item is selected. Hold the key to go on |
 | Home, End | First or last frame |
 | I, O | Start and end of the part to export |
+| Option X | Forget both |
+| Shift Command L | Play the part again and again |
 | Arrow keys | Move the selected item |
 | Control Command S | Hide or show the list |
 | Option Command I | Hide or show the information |

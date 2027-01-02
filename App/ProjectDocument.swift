@@ -328,7 +328,9 @@ final class ProjectDocument: NSDocument {
     case #selector(zoomOut(_:)), #selector(showWholeRecording(_:)): workspace.timeline.canZoomOut
     case #selector(playOrPause(_:)), #selector(playForwards(_:)), #selector(playBackwards(_:)),
       #selector(stopPlaying(_:)), #selector(showPreviousFrame(_:)), #selector(showNextFrame(_:)),
-      #selector(goToBeginning(_:)), #selector(goToEnd(_:)), #selector(changeSpeed(_:)):
+      #selector(goToBeginning(_:)), #selector(goToEnd(_:)), #selector(changeSpeed(_:)),
+      #selector(markStart(_:)), #selector(markEnd(_:)), #selector(clearMarks(_:)),
+      #selector(switchLoop(_:)):
       canPlay(with: item as? NSMenuItem)
     default: super.validateUserInterfaceItem(item)
     }

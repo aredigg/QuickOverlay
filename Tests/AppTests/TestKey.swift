@@ -46,6 +46,16 @@ struct TestKey {
   /// `TestKey`. Without any other key held down.
   static let l = TestKey(text: "l", code: 37)
 
+  /// `i` marks the start of a part.
+  ///
+  /// `TestKey`. A letter.
+  static let i = TestKey(text: "i", code: 34)
+
+  /// `o` marks the end of a part.
+  ///
+  /// `TestKey`. A letter.
+  static let o = TestKey(text: "o", code: 31)
+
   /// `left` is an arrow.
   ///
   /// `TestKey`. The one that points to the left.

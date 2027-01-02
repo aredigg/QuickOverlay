@@ -26,6 +26,11 @@ public struct ProjectClip: Codable, Hashable, Identifiable, Sendable {
   /// `VideoTime?`. When this picture appears. `nil` if it is the first one.
   public internal(set) var place: VideoTime?
 
+  /// `part` is what the user wants to have of the recording.
+  ///
+  /// `ChosenPart?`. `nil` for everything.
+  public var part: ChosenPart?
+
   /// `name` is what the user calls the recording.
   ///
   /// `String`. The name of the first file, without its ending.

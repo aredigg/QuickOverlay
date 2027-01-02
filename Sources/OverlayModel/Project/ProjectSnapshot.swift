@@ -68,18 +68,21 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
 
   /// `isPossible` tells if the app can have made this project.
   ///
-  /// `Bool`. `false` if a recording has no file, if two parts have the same identifier, or if an
+  /// `Bool`. `false` if a recording has no file, if what is marked in it ends before it begins, if
+  /// two parts have the same identifier, or if an
   /// item has a size that cannot be drawn. The rest of the app relies on this.
   var isPossible: Bool {
     let ids = clips.map(\.id) + files.map(\.id) + items.map(\.id)
-    return Set(ids).count == ids.count && clips.allSatisfy { !$0.files.isEmpty }
+    return Set(ids).count == ids.count
+      && clips.allSatisfy { !$0.files.isEmpty && $0.part?.isPossible != false }
       && items.allSatisfy(\.isPossible)
   }
 
   /// `add(_:followers:)` puts new files at the end, or into the recording that they belong to.
   ///
   /// A recording that was there before keeps its place. Two of them only become one if a new file
-  /// is exactly between them, because the user may have divided them on purpose.
+  /// is exactly between them, because the user may have divided them on purpose. What was marked in
+  /// a recording is forgotten if something is put before it, because all times are others then.
   ///
   /// - Parameters:
   ///   - new: `[MediaReference]`. The new files.
@@ -105,6 +108,7 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
       let isOnlySecondOld = first >= clips.count && second < clips.count
       let (kept, gone) = isOnlySecondOld ? (second, first) : (first, second)
       recordings[kept].files = files
+      if isOnlySecondOld { recordings[kept].part = nil }
       recordings[gone].files = []
       (starts[files[0].id], ends[files[files.count - 1].id]) = (kept, kept)
     }
@@ -129,14 +133,16 @@ public struct ProjectSnapshot: Codable, Equatable, Sendable {
 
   /// `split(_:)` makes a recording of each file.
   ///
-  /// The first file goes on standing for the recording that it was in.
+  /// The first file goes on standing for the recording that it was in. What was marked in the
+  /// recording is forgotten, because it can lie in several files.
   ///
   /// - Parameter ids: `Set<ProjectClip.ID>`. The recordings that are divided. Nothing happens to
   ///   those with only one file.
   public mutating func split(_ ids: Set<ProjectClip.ID>) {
     clips = clips.flatMap { clip in
-      guard ids.contains(clip.id) else { return [clip] }
+      guard ids.contains(clip.id), clip.files.count > 1 else { return [clip] }
       var first = clip
+      first.part = nil
       first.files = Array(clip.files.prefix(1))
       return [first] + clip.files.dropFirst().map(ProjectClip.init)
     }

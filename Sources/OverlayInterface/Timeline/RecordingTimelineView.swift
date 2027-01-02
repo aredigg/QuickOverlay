@@ -80,6 +80,7 @@ struct RecordingTimelineView: View {
         if let scale = timeline.scale {
           TimelinePicture(scale: scale, parts: parts, curve: curve, isLong: playback.isLong)
           TimelineScroller(timeline, playing: playback)
+          if let times = playback.visibleTimes { PartMarks(on: scale, of: playback, at: times) }
           Playhead(on: timeline, playing: playback)
         }
       }

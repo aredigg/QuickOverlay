@@ -3,7 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import AppKit
+import MovieContainer
 import OverlayFoundation
+import OverlayModel
 import Testing
 
 @testable import OverlayInterface
@@ -51,6 +53,50 @@ import Testing
     try await projects.wait(in: window) {
       abs(Double(playback.time.nanoseconds - target)) <= picture
     }
+  }
+
+  /// `keysAndHandlesMarkThePart()` fails if I and O do not mark the picture that is seen, or if a
+  /// handle on the timeline cannot be dragged to another picture.
+  ///
+  /// A window in the background needs up to a second until it listens to the mouse there. So it is
+  /// tried several times.
+  ///
+  /// - Throws: `any Error`. If the video does not appear, or if macOS cannot press a key.
+  @Test func keysAndHandlesMarkThePart() async throws {
+    let stored = StoredChoices(named: ["isTimelineShown"])
+    defer { stored.restore() }
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let (timeline, playback) = (project.workspace.timeline, project.workspace.playback)
+    timeline.isShown = true
+    try await projects.wait(in: window) {
+      timeline.scale.map { scroller(in: window.contentView, width: $0.width) != nil } == true
+    }
+    let menus = NSApplication.shared.mainMenu?.items.compactMap(\.submenu) ?? []
+    let commands = menus.flatMap(\.items).filter {
+      [#selector(ProjectDocument.markStart(_:)), #selector(ProjectDocument.markEnd(_:))]
+        .contains($0.action)
+    }
+    for command in commands { command.target = project }
+    defer { for command in commands { command.target = nil } }
+    let times = try #require(playback.visibleTimes?.starts)
+    for (key, steps) in [(TestKey.i, 2), (.o, 4)] {
+      playback.step(by: steps)
+      try TestClick(in: window).press(key)
+    }
+    #expect(playback.visiblePart.first == times[2] && playback.visiblePart.last == times[6])
+    let scale = try #require(timeline.scale)
+    let view = try #require(scroller(in: window.contentView, width: scale.width))
+    let frame = view.convert(view.bounds, to: nil)
+    let y = frame.maxY - TimelinePicture.rulerHeight - TimelinePicture.partHeight / 2
+    let places = [times[2], times[4].advanced(by: .milliseconds(20))].map {
+      CGPoint(x: frame.minX + scale.place(of: $0) + 3, y: y)
+    }
+    while playback.visiblePart.first != times[4] {
+      try TestClick(in: window).drag(from: places[0], to: places[1])
+      try await Task.sleep(for: .milliseconds(100))
+    }
+    #expect(playback.visiblePart.last == times[6] && playback.time == times[4])
   }
 
   /// `theTimelineIsRemembered()` fails if the timeline cannot be hidden, if a new window does not

@@ -192,7 +192,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **5.35** Add an item by clicking its value in the field "Now".
 - ☐ ☐ ☐ **5.36** Resize and rotate items with the mouse. (P7)
 - ☐ ☐ ☐ **5.37** Group, align and distribute items. (P7)
-- ☐ ☐ ☐ **5.38** Mark the part to export on the timeline and with the keys I and O, and play it again and again. (V7)
+- ☑ ☑ ☑ **5.38** Mark the part to export on the timeline and with the keys I and O, and play it again and again. (V7)
 
 ## Phase 6: Export
 

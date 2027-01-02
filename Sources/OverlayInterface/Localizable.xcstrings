@@ -289,6 +289,18 @@
         }
       }
     },
+    "clearMarks" : {
+      "comment" : "What the user did: everything is exported again. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Marks"
+          }
+        }
+      }
+    },
     "commandBack" : {
       "comment" : "Command for the selected items on the video. Behind all others.",
       "extractionState" : "manual",
@@ -513,6 +525,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "End"
+          }
+        }
+      }
+    },
+    "endOfPart" : {
+      "comment" : "Handle on the timeline: where the part to export ends.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End of the Part to Export"
           }
         }
       }
@@ -1053,6 +1077,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A map from Apple can show the route. Apple then learns roughly where this video was recorded."
+          }
+        }
+      }
+    },
+    "markEnd" : {
+      "comment" : "What the user did: the part to export ends at this picture. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark End"
+          }
+        }
+      }
+    },
+    "markStart" : {
+      "comment" : "What the user did: the part to export begins at this picture. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark Start"
           }
         }
       }
@@ -2241,6 +2289,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start"
+          }
+        }
+      }
+    },
+    "startOfPart" : {
+      "comment" : "Handle on the timeline: where the part to export begins.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start of the Part to Export"
           }
         }
       }

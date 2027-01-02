@@ -7,6 +7,7 @@ import MediaPipeline
 import MovieContainer
 public import Observation
 import OverlayFoundation
+import OverlayModel
 
 /// `Playback` plays the recording that is seen in the window.
 ///
@@ -31,12 +32,35 @@ import OverlayFoundation
   /// `preview` has the recording.
   ///
   /// `ProjectPreview`. It also tells if one is being opened.
-  private let preview: ProjectPreview
+  let preview: ProjectPreview
 
   /// `interruptedSpeed` is how fast the recording was played before it was interrupted last.
   ///
   /// `Double`. 0 if it stood still.
   private var interruptedSpeed = 0.0
+
+  /// `isLooping` tells if the marked part is played again and again.
+  ///
+  /// `Bool`. If nothing is marked, this is the whole recording.
+  public var isLooping = false { didSet { followLoop() } }
+
+  /// `loopSpeed` is how fast the user wants the recording to be played.
+  ///
+  /// `Double?`. `nil` after the user has stopped it. So it only starts again if it came to its end.
+  @ObservationIgnored private var loopSpeed: Double? { didSet { loopClip = preview.clip } }
+
+  /// `loopClip` stands for the recording that has this speed.
+  ///
+  /// `ProjectClip.ID?`. Another recording never starts by itself.
+  @ObservationIgnored private var loopClip: ProjectClip.ID?
+
+  /// `loop` goes back to the start of the part each time.
+  ///
+  /// `Task<Void, Never>?`. `nil` if this is not wanted.
+  @ObservationIgnored private var loop: Task<Void, Never>?
+
+  /// `deinit` ends the loop.
+  isolated deinit { loop?.cancel() }
 
   /// `init(of:)` creates the commands for a window.
   ///
@@ -84,6 +108,7 @@ import OverlayFoundation
 
   /// `stop()` stops at the picture that is seen.
   public func stop() {
+    loopSpeed = nil
     preview.speedAfterOpening = nil
     player?.stop()
   }
@@ -111,6 +136,7 @@ import OverlayFoundation
   ///
   /// - Parameter speed: `Double`. How fast, but not 0. Negative numbers go backwards.
   func play(at speed: Double) {
+    loopSpeed = speed
     if let player { player.play(at: speed) } else { preview.speedAfterOpening = speed }
   }
 
@@ -127,7 +153,10 @@ import OverlayFoundation
   /// `step(by:)` stops, and goes on by some pictures.
   ///
   /// - Parameter count: `Int`. How many pictures. Negative numbers go back.
-  public func step(by count: Int) { player?.step(by: count) }
+  public func step(by count: Int) {
+    loopSpeed = nil
+    player?.step(by: count)
+  }
 
   /// `goToStart()` goes to the first picture.
   ///
@@ -136,7 +165,7 @@ import OverlayFoundation
 
   /// `goToEnd()` goes to the last picture, and stops there.
   public func goToEnd() {
-    player?.stop()
+    stop()
     player?.go(to: .max)
   }
 
@@ -145,6 +174,37 @@ import OverlayFoundation
   /// - Parameter moment: `VideoTime`. In the whole recording.
   func go(to moment: VideoTime) {
     if let player { player.go(to: player.times.index(at: moment)) }
+  }
+
+  /// `followLoop()` starts or ends the loop.
+  private func followLoop() {
+    loop?.cancel()
+    loop = nil
+    if !isPlaying { loopSpeed = nil }
+    guard isLooping else { return }
+    let changes = Observations { [weak self] in
+      [self?.time.nanoseconds ?? 0, self?.isPlaying == true ? 1 : 0]
+    }
+    loop = Task { [weak self] in
+      for await _ in changes { self?.goRound() }
+    }
+  }
+
+  /// `goRound()` goes back to the start if the part is over.
+  ///
+  /// If the recording is played backwards, it goes to the end instead. A part with a single picture
+  /// just stays there. So does a recording that stands still, unless it came to its own end.
+  private func goRound() {
+    guard let player, let loopSpeed, loopClip == preview.clip else { return }
+    let (times, part) = (player.times, preview.part)
+    let first = part.first.map(times.index) ?? 0
+    let last = part.last.map(times.index) ?? times.starts.count - 1
+    let number = times.index(at: time)
+    let isOver = loopSpeed > 0 ? number >= last : number <= first
+    guard isPlaying || number == (loopSpeed > 0 ? times.starts.count - 1 : 0) else { return }
+    guard first < last, isOver || !(first...last).contains(number) else { return }
+    player.go(to: loopSpeed > 0 ? first : last)
+    if player.speed == 0 { player.play(at: loopSpeed) }
   }
 
   /// `interrupt(_:)` stops the recording for a while.

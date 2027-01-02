@@ -8,7 +8,7 @@ This module decides what the overlay shows and where. An item returns a list of 
 
 | Subject | Start with |
 |---|---|
-| The project | ``OverlayProject``, ``ProjectSnapshot``, ``ProjectClip``, ``MediaReference`` |
+| The project | ``OverlayProject``, ``ProjectSnapshot``, ``ProjectClip``, ``ChosenPart``, ``MediaReference`` |
 | Its open and missing videos | ``ProjectMedia``, ``RejectedFile``, ``MediaError`` |
 | Its form on the disk | ``ProjectFile``, ``ProjectFileError`` |
 | What is drawn | ``Overlay``, ``DisplayList``, ``DisplayElement``, ``DisplayGroup``, ``DisplayTransform`` |

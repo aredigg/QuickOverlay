@@ -257,6 +257,32 @@ import Telemetry
     notePlace()
   }
 
+  /// `part` is what the user wants to have of the recording that is seen.
+  ///
+  /// `ChosenPart`. The whole recording if nothing is marked.
+  var part: ChosenPart {
+    let clip = visible?.request.clip
+    return project.snapshot.clips.first { $0.id == clip }?.part ?? ChosenPart()
+  }
+
+  /// `mark(_:as:)` changes which part of this recording the user wants to have.
+  ///
+  /// Nothing happens if it is the same as before.
+  ///
+  /// - Parameters:
+  ///   - name: `LocalizedStringResource`. What the user does, for the menu "Edit".
+  ///   - change: `(inout ChosenPart) -> Void`. Marks something.
+  func mark(_ name: LocalizedStringResource, as change: (inout ChosenPart) -> Void) {
+    var part = part
+    change(&part)
+    guard part != self.part, let clip = visible?.request.clip else { return }
+    project.change(name) { project in
+      for index in project.clips.indices where project.clips[index].id == clip {
+        project.clips[index].part = part.isWhole ? nil : part
+      }
+    }
+  }
+
   /// `notePlace()` lets the project remember what is seen now.
   ///
   /// The recording is seen there again when the user returns to it, or opens the project again.

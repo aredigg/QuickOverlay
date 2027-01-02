@@ -49,6 +49,18 @@
         }
       }
     },
+    "clearMarks" : {
+      "comment" : "Menu “Playback”: nothing is marked any more, so everything is exported.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Marks"
+          }
+        }
+      }
+    },
     "close" : {
       "comment" : "Command in the File menu, as in every Mac app. Closes the window.",
       "extractionState" : "manual",
@@ -273,6 +285,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Locate Missing Videos…"
+          }
+        }
+      }
+    },
+    "loop" : {
+      "comment" : "Menu “Playback”, with a check mark: plays the marked part again and again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loop"
+          }
+        }
+      }
+    },
+    "markEnd" : {
+      "comment" : "Menu “Playback”: the part to export ends at the present picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark End"
+          }
+        }
+      }
+    },
+    "markStart" : {
+      "comment" : "Menu “Playback”: the part to export begins at the present picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark Start"
           }
         }
       }

@@ -47,6 +47,12 @@ final class PlaybackMenu: NSMenu {
       .goToEnd, #selector(ProjectDocument.goToEnd(_:)),
       String(NSEvent.SpecialKey.end.unicodeScalar), [], symbol: "forward.end")
     addItem(.separator())
+    add(.markStart, #selector(ProjectDocument.markStart(_:)), "i", [])
+    add(.markEnd, #selector(ProjectDocument.markEnd(_:)), "o", [])
+    add(.clearMarks, #selector(ProjectDocument.clearMarks(_:)), "x", .option)
+    add(
+      .loop, #selector(ProjectDocument.switchLoop(_:)), "l", [.command, .shift], symbol: "repeat")
+    addItem(.separator())
     let speeds = NSMenu(title: String(localized: .speedMenu))
     for speed in choices {
       speeds.addItem(

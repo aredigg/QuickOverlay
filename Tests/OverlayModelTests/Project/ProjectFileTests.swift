@@ -33,7 +33,12 @@ import Testing
       ProjectClip(
         MediaReference(folder.place.appending(path: name), bookmark: bookmark, identity: identity))
     }
-    work.change("Add") { $0.clips = clips }
+    work.change("Add") {
+      $0.clips = clips
+      $0.clips[0].part = ChosenPart()
+      $0.clips[0].part?.begin(at: VideoTime(nanoseconds: 1_000_000_001))
+      $0.clips[0].part?.end(at: VideoTime(nanoseconds: 3_600_000_000_002))
+    }
     for (number, clip) in clips.enumerated() {
       work.note(clip.id, at: VideoTime(nanoseconds: 3_600_000_000_001 + Int64(number)))
     }
@@ -208,6 +213,29 @@ import Testing
       """
     let project = try? ProjectFile(package(text)).project
     #expect(project?.clips.count == (isReadable ? clips.count : nil))
+  }
+
+  /// `damagedMarksAreRefused(_:isReadable:)` fails if a project opens whose marks make no sense, or
+  /// if one with a single mark does not.
+  ///
+  /// - Parameters:
+  ///   - marks: `String`. What the file tells about the part to export.
+  ///   - isReadable: `Bool`. Whether the project should open.
+  @Test(arguments: [
+    ("\"first\" : { \"nanoseconds\" : 5 }", true), ("\"last\" : { \"nanoseconds\" : 5 }", true),
+    ("\"first\" : { \"nanoseconds\" : 5 }, \"last\" : { \"nanoseconds\" : 5 }", true),
+    ("\"first\" : { \"nanoseconds\" : 6 }, \"last\" : { \"nanoseconds\" : 5 }", false),
+    ("\"first\" : { \"nanoseconds\" : -1 }", false),
+  ])
+  func damagedMarksAreRefused(_ marks: String, isReadable: Bool) {
+    let id = "\"id\" : \"00000000-0000-0000-0000-00000000000"
+    let text = """
+      { "version" : 1, "project" : { "clips" : [ { \(id)1", "part" : { \(marks) }, "files" : [
+        { \(id)2", "place" : "file:///videos/1.MP4",
+          "identity" : { "fingerprint" : "AQID", "size" : 1 } } ] } ] } }
+      """
+    let project = try? ProjectFile(package(text)).project
+    #expect((project != nil) == isReadable)
   }
 
   /// `otherFilesAreNoProjects()` fails if the app crashes because a file only has the right ending.

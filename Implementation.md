@@ -1225,19 +1225,21 @@ The settings are at the top of the panel at the right, above the information abo
 
 ### 16.6 Timeline
 
-The timeline is below the bar for playing, and belongs to the recording that is seen. It has times, a row with the files of the recording, and a row with a curve for each data source. So far the only source is the camera. The part to export follows in 5.38, and dragging a source to match it by eye in phase 8.
+The timeline is below the bar for playing, and belongs to the recording that is seen. It has times, a row with the files of the recording, and a row with a curve for each data source. So far the only source is the camera. Dragging a source to match it by eye follows in phase 8.
 
 - **The curve helps to find a moment.** It shows the speed if it was measured. The user can choose anything else that the camera has measured. Each point of the curve shows the lowest and the highest value of its time, so a short peak is never lost. Where nothing was measured, there is a gap. The height is that of the scale of a gauge, so a mistake of the receiver does not make everything else flat.
 - **Zoom** goes from the whole recording to single pictures, with two fingers, with the buttons, or with ⌘+, ⌘− and ⌘0. The buttons and keys zoom around the present picture, and two fingers around the mouse.
 - A click goes to a picture, and holding the mouse button down lets the video follow.
 - **The present picture stays in sight** while the video is played. If the user scrolls away meanwhile, the timeline stays there.
+- **The part to export is marked with two handles** in the row of the video, or with I and O at the picture that is seen. What is left out is dimmed. While a handle is moved, the video shows the picture at which the part begins or ends. Both of these pictures belong to the part.
+- Each recording has its own part. It is saved in the project, and every mark can be undone. If the start is put after the end, the old end is forgotten, and the other way round. If a file is put before others in a recording, or if the recording is divided, its marks are forgotten, because they would be at other pictures. If recordings are joined, the marks of the first one stay.
 - It can be hidden with ⇧⌘T. It is as wide as the video, because the columns at the sides reach from top to bottom, as in Apple's own apps.
 - **Only what can be seen is drawn.** An hour at the largest zoom would be four million points wide. macOS scrolls an empty space of this width, and the app draws the visible part above it.
 - While a video is played, only the line for the present picture moves, and only when it gets at least one point further. In our trial, this could not be told apart from playing without the timeline (6.5 to 8.8 % of one processor core in both cases).
 
 ### 16.7 Menus and keys
 
-Every command is in the menu bar. The standard keys are used: Space for play, J K L for speed and direction, I and O for the export range, left and right arrow for one frame when no item is selected. [16.14](#1614-playing) describes the keys for playing.
+Every command is in the menu bar. The standard keys are used: Space for play, J K L for speed and direction, I and O for the part to export, ⌥X to forget both marks, left and right arrow for one frame when no item is selected. [16.14](#1614-playing) describes the keys for playing.
 
 ### 16.8 Accessibility and language
 
@@ -1320,6 +1322,7 @@ The bar below the video has buttons, the time, a slider, the length and the spee
 - While the user holds the slider, the video stands still and follows it. Then it goes on as before.
 - **When a recording has ended, its last picture stays.** Nothing else is played by itself, because only the user knows which videos of a project belong together ([D13](#28-decisions)). The command "Play" starts the recording from its beginning.
 - **If the disk of a video has to wake up, nothing gets lost.** The last picture stays, and a wheel turns. All commands work meanwhile. Then the video goes on with the next picture ([14.6](#146-when-a-disk-does-not-deliver)).
+- **"Loop" (⇧⌘L) plays the marked part again and again**, or the whole recording if nothing is marked. It also works backwards. It never starts a video that the user has stopped, and the next recording does not start by itself either. The jump back is noticed after the last picture of the part, so a few pictures behind it can flash by.
 - When the user selects another recording, the one before stops. A key that is pressed while the new one is being opened is not lost: it is played as soon as it is seen.
 - When a window is closed, its sound stops at once.
 - **The display stays awake while a video is played.** macOS does not do this by itself if an app draws the pictures.

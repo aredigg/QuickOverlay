@@ -223,14 +223,24 @@ import Testing
     let speeds = items.filter { $0.action == #selector(ProjectDocument.changeSpeed(_:)) }
     #expect(speeds.count == Playback.speeds.count)
     let play = try #require(items.first)
+    let marks = [
+      #selector(ProjectDocument.markStart(_:)), #selector(ProjectDocument.markEnd(_:)),
+      #selector(ProjectDocument.clearMarks(_:)),
+    ]
     for (command, title, speed) in [(play, "Pause", 2), (play, "Play", 2)]
       + [(speeds[0], "Play", 0), (play, "Pause", 0)]
     {
       let action = try #require(command.action)
       #expect(NSApplication.shared.sendAction(action, to: project, from: command))
-      #expect(items.count { project.validateUserInterfaceItem($0) } == items.count)
+      let dimmed = items.filter { !project.validateUserInterfaceItem($0) }
+      #expect(dimmed.map(\.action) == marks)
       #expect(play.title == title)
       #expect(speeds.map { $0.state == .on } == speeds.indices.map { $0 == speed })
+    }
+    let loop = try #require(items.first { $0.action == #selector(ProjectDocument.switchLoop(_:)) })
+    for state in [NSControl.StateValue.on, .off] {
+      project.switchLoop(loop)
+      #expect(project.validateUserInterfaceItem(loop) && loop.state == state)
     }
     project.close()
     play.target = nil
