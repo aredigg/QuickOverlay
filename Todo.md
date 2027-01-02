@@ -173,7 +173,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.16** Remove, duplicate, lock, hide and order items. (P7)
 - ☑ ☑ ☑ **5.17** Move items in small steps with the arrow keys. (P8)
 - ☑ ☑ ☑ **5.18** Undo and redo every change, with clear names. (P11)
-- ☐ ☐ ☐ **5.19** Build the settings panel, which shows only relevant settings, and the number of cells of the grid. (H5)
+- ☑ ☑ ☑ **5.19** Build the settings panel, which shows only relevant settings, and the number of cells of the grid. (H5)
 - ☐ ☐ ☐ **5.20** Choose fonts from a list that shows each in its own look. (L4)
 - ☐ ☐ ☐ **5.21** Build the timeline with clips, sources, zoom and export range. (V7)
 - ☐ ☐ ☐ **5.22** Play in full screen and in a second window. (V4, V5)

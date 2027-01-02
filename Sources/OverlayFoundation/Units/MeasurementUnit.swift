@@ -11,7 +11,7 @@ import Darwin
 /// All values are stored in standard units, and this type is the only place that converts them.
 /// Apple's units are not used for this, because their factors are rounded: 100 km/h comes back as
 /// 99.99992 km/h, and gravity is wrong by 0.03 percent.
-public enum MeasurementUnit: Sendable, CaseIterable {
+public enum MeasurementUnit: String, Codable, Sendable, CaseIterable {
   /// `metersPerSecond` is the standard unit of speed.
   case metersPerSecond
 

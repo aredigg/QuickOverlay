@@ -65,22 +65,26 @@ public struct GaugeOverlay: Overlay {
     gauge = style.init(of: subject, look: look, size: size, typesetter: Typesetter())
   }
 
-  /// `init(of:in:size:at:locale:)` shows an item of the library.
+  /// `init(of:in:settings:size:at:locale:)` shows an item of the library.
   ///
   /// - Parameters:
   ///   - template: `ItemTemplate`. What is shown, and how.
   ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording.
+  ///   - settings: `ItemSettings`. What the user has decided.
   ///   - size: `SIMD2<Double>`. The width and height that the gauge may use.
   ///   - place: `SIMD2<Double>`. Where its middle is, from the top left corner of the picture.
   ///   - locale: `Locale`. Decides about units, and how numbers are written.
   public init(
     of template: ItemTemplate, in measured: [MeasurementKind: MeasurementValues],
-    size: SIMD2<Double>, at place: SIMD2<Double>, locale: Locale
+    settings: ItemSettings = ItemSettings(), size: SIMD2<Double>, at place: SIMD2<Double>,
+    locale: Locale
   ) {
     let values = template.measure.values(in: measured)
     self.init(
-      of: template.measure.subject(for: values, in: measured, locale: locale), values: values,
-      changesPerSecond: template.measure.changesPerSecond, style: template.style.gauge, size: size,
+      of: template.measure.subject(for: values, in: measured, settings: settings, locale: locale),
+      values: values,
+      changesPerSecond: settings.changesPerSecond ?? template.measure.changesPerSecond,
+      style: template.style.gauge, size: size,
       at: place)
   }
 

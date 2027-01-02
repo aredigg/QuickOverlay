@@ -218,6 +218,29 @@ import Testing
     #expect(dial() == [219, 863])
   }
 
+  /// `theSettingsFollowTheSelection()` fails if the settings of a selected item are not in the
+  /// panel, if they stay when nothing is selected, or if a switch there changes nothing.
+  @Test func theSettingsFollowTheSelection() async throws {
+    let stored = StoredChoices(named: ["isInformationShown", "isItemFieldOpen"])
+    defer { stored.restore() }
+    UserDefaults.standard.set(true, forKey: "isItemFieldOpen")
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let (editor, content) = (project.workspace.editor, project.workspace.project)
+    project.workspace.isInformationShown = true
+    func switches(in view: NSView) -> [NSSwitch] {
+      ((view as? NSSwitch).map { [$0] } ?? []) + view.subviews.flatMap(switches)
+    }
+    func all() -> [NSSwitch] { window.contentView.map(switches) ?? [] }
+    try await projects.wait(in: window) { all().isEmpty }
+    editor.selection = Set(content.items.map(\.id))
+    try await projects.wait(in: window) { all().count == 2 }
+    try #require(all().first).performClick(nil)
+    try await projects.wait(in: window) { content.snapshot.items.first?.settings.title == "" }
+    editor.selection = []
+    try await projects.wait(in: window) { all().isEmpty }
+  }
+
   /// `aDroppedItemIsUnderTheMouse()` fails if nothing happens when the user drops an item of the
   /// library on the video, if it is somewhere else than the mouse, or if the change has no name
   /// that helps the user to undo it.

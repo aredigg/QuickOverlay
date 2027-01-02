@@ -20,7 +20,7 @@ import OverlayModel
   /// `workspace` holds the project.
   ///
   /// `ProjectWorkspace`. The commands change its project.
-  private let workspace: ProjectWorkspace
+  let workspace: ProjectWorkspace
 
   /// `init(_:in:)` prepares the commands.
   ///
@@ -35,12 +35,12 @@ import OverlayModel
   /// `ids` stand for the items.
   ///
   /// `Set<OverlayItem.ID>`. Empty if nothing is selected.
-  private var ids: Set<OverlayItem.ID> { Set(items.map(\.id)) }
+  var ids: Set<OverlayItem.ID> { Set(items.map(\.id)) }
 
   /// `layout` is where all items are.
   ///
   /// `ItemLayout`. On the picture that is seen now.
-  private var layout: ItemLayout { workspace.project.layout(in: workspace.space) }
+  var layout: ItemLayout { workspace.project.layout(in: workspace.space) }
 
   /// `ordered(_:)` tries out another order.
   ///
@@ -132,8 +132,21 @@ import OverlayModel
   private func change(
     _ changed: [OverlayItem], by command: ItemCommand, _ body: (inout OverlayItem) -> Void
   ) {
+    change(changed, name(of: command, for: changed), body)
+  }
+
+  /// `change(_:_:_:)` changes some items, and nothing else.
+  ///
+  /// - Parameters:
+  ///   - changed: `[OverlayItem]`. The items.
+  ///   - name: `LocalizedStringResource`. What the user reads after "Undo".
+  ///   - body: `(inout OverlayItem) -> Void`. Changes one of them.
+  func change(
+    _ changed: [OverlayItem], _ name: LocalizedStringResource,
+    _ body: (inout OverlayItem) -> Void
+  ) {
     let ids = Set(changed.map(\.id))
-    workspace.project.change(name(of: command, for: changed)) { project in
+    workspace.project.change(name) { project in
       for index in project.items.indices where ids.contains(project.items[index].id) {
         body(&project.items[index])
       }

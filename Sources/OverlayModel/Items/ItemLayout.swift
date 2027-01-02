@@ -61,7 +61,7 @@ public struct ItemLayout: Sendable {
   ///
   /// - Parameter items: `[OverlayItem]`. The items.
   /// - Returns: `ItemLayout`. With the same grid.
-  func with(_ items: [OverlayItem]) -> ItemLayout {
+  public func with(_ items: [OverlayItem]) -> ItemLayout {
     ItemLayout(items, in: space, cells: Int(grid.counts.min()))
   }
 

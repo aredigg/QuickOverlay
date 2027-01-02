@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import OverlayFoundation
 
 /// `GaugeScale` is the range that a gauge can show, and where its marks are.
 ///
@@ -117,6 +118,19 @@ public struct GaugeScale: Sendable, Hashable {
     lowest = (low / step + Self.tolerance).rounded(.down) * step
     highest = (high / step - Self.tolerance).rounded(.up) * step
     self.parts = parts
+  }
+
+  /// `init(between:in:)` makes a scale with the ends that the user wants.
+  ///
+  /// They are rounded, so that there is a number at both ends.
+  ///
+  /// - Parameters:
+  ///   - limits: `ItemSettings.Limits`. The ends.
+  ///   - unit: `MeasurementUnit`. The unit on the scale.
+  init(between limits: ItemSettings.Limits, in unit: MeasurementUnit) {
+    let ends = [limits.lowest, limits.highest].map(unit.value(fromStandard:))
+    let (low, high) = (min(ends[0], ends[1]), max(ends[0], ends[1]))
+    self.init(covering: low...high, atLeast: high - low)
   }
 
   /// `marks` lists all lines on the scale.

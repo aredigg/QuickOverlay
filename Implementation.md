@@ -1214,6 +1214,14 @@ Select, move, resize, turn, align, distribute, group, lock, hide, order, copy an
 
 Only settings that affect the selected item are shown. The most used are first, and the rest are in groups that can be opened. With several items selected, shared settings are changed together.
 
+The settings are at the top of the panel at the right, above the information about the recording. So far these are: style, size, unit, name, scale, decimals, and how often the number changes. Colours and fonts follow.
+
+- **Everything has an automatic choice,** which depends on the recording and on the region. The panel tells what it is, such as "Automatic (km/h)". Only what the user has changed is stored.
+- **A scale keeps its meaning.** If it reaches to 60 km/h and the user chooses miles, it reaches to 40 mph. Its ends are rounded, so that there is a number at both.
+- If the selected items differ in something, the panel says "Mixed". Settings that mean something else for each of them are left out.
+- A slider shows its effect at once, and is one change, however long it is moved. A text is one change too.
+- **The grid** has its number of cells at the top of the panel, while items are placed on it. It belongs to the project.
+
 ### 16.6 Timeline
 
 Clips and each source have their own row with a curve. Drag a source to match it by eye. Mark the part to export. Zoom from the whole recording to single frames.

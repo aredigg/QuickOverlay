@@ -29,6 +29,11 @@ public struct ItemOverlay: Overlay {
     ///
     /// `SIMD2<Double>`. In units of the overlay.
     let size: SIMD2<Double>
+
+    /// `settings` is what the user has decided.
+    ///
+    /// `ItemSettings`. Not about the place.
+    let settings: ItemSettings
   }
 
   /// `gauges` are the items without their places.
@@ -57,11 +62,13 @@ public struct ItemOverlay: Overlay {
     var gauges: [Shape: GaugeOverlay] = [:]
     placed = items.filter { !$0.isHidden }.map { item in
       let frame = layout.frame(of: item)
-      let shape = Shape(template: item.template, size: frame.size)
+      let shape = Shape(
+        template: item.template, size: frame.size, settings: item.settings)
       let gauge =
         gauges[shape] ?? earlier?.gauges[shape]
         ?? GaugeOverlay(
-          of: shape.template, in: measured, size: shape.size, at: .zero, locale: locale)
+          of: shape.template, in: measured, settings: shape.settings, size: shape.size, at: .zero,
+          locale: locale)
       gauges[shape] = gauge
       return gauge.moved(to: frame.middle)
     }

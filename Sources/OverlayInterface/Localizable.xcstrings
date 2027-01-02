@@ -49,6 +49,42 @@
         }
       }
     },
+    "automatic" : {
+      "comment" : "Choice in the settings of an item: the app decides.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "automaticChoice" : {
+      "comment" : "Choice in the settings of an item: the app decides. The value is what it has chosen, such as “km/h”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic (%(choice)@)"
+          }
+        }
+      }
+    },
+    "automaticScale" : {
+      "comment" : "Switch in the settings of an item. If it is on, the scale suits the recording.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic Scale"
+          }
+        }
+      }
+    },
     "averageSpeed" : {
       "comment" : "Name of a line about GPS. The value is the distance divided by the time.",
       "extractionState" : "manual",
@@ -117,6 +153,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "cellCounts" : {
+      "comment" : "How many columns and rows the grid has.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$(columns)lld × %2$(rows)lld"
+          }
+        }
+      }
+    },
+    "changeDecimals" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Decimals"
+          }
+        }
+      }
+    },
+    "changeGrid" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Grid"
+          }
+        }
+      }
+    },
+    "changePace" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Pace"
+          }
+        }
+      }
+    },
+    "changeScale" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Scale"
+          }
+        }
+      }
+    },
+    "changeSize" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Size"
+          }
+        }
+      }
+    },
+    "changeStyle" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Style"
+          }
+        }
+      }
+    },
+    "changeTitle" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Name"
+          }
+        }
+      }
+    },
+    "changeUnit" : {
+      "comment" : "What the user did in the settings of an item. The menu shows it after “Undo”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Unit"
           }
         }
       }
@@ -261,6 +405,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Date"
+          }
+        }
+      }
+    },
+    "decimals" : {
+      "comment" : "Setting of an item: how many places the number has after the decimal point.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decimals"
           }
         }
       }
@@ -565,6 +721,18 @@
         }
       }
     },
+    "grid" : {
+      "comment" : "Title of the setting for the grid on which items are placed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid"
+          }
+        }
+      }
+    },
     "heightOfRecordings" : {
       "comment" : "VoiceOver says this for the line between the recordings and the library, which can be moved up and down",
       "extractionState" : "manual",
@@ -657,6 +825,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Information"
+          }
+        }
+      }
+    },
+    "itemCount" : {
+      "comment" : "Title of the settings, if several items on the video are selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$(count)lld Item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$(count)lld Items"
+                }
+              }
+            }
           }
         }
       }
@@ -1165,6 +1357,18 @@
         }
       }
     },
+    "mixed" : {
+      "comment" : "Shown in the settings if the selected items differ.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed"
+          }
+        }
+      }
+    },
     "moveItem" : {
       "comment" : "What the user did. The menu shows it after “Undo”. The value is the name of an item, such as “Speed Dial”",
       "extractionState" : "manual",
@@ -1353,6 +1557,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opening videos: %1$(opened)lld of %2$(total)lld"
+          }
+        }
+      }
+    },
+    "pace" : {
+      "comment" : "Setting of an item: how often its number changes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes per Second"
           }
         }
       }
@@ -1593,6 +1809,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GPS"
+          }
+        }
+      }
+    },
+    "scaleEnd" : {
+      "comment" : "Setting of an item: the highest number on the scale.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To"
+          }
+        }
+      }
+    },
+    "scaleStart" : {
+      "comment" : "Setting of an item: the lowest number on the scale.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
           }
         }
       }
@@ -1885,6 +2125,30 @@
         }
       }
     },
+    "showName" : {
+      "comment" : "Switch in the settings of an item. Shows what is measured, such as “Speed”, on the item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Name"
+          }
+        }
+      }
+    },
+    "size" : {
+      "comment" : "Setting of an item. The value beside it is in percent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        }
+      }
+    },
     "speed" : {
       "comment" : "Title of the choice between speeds such as “0.5×” and “2×”.",
       "extractionState" : "manual",
@@ -1921,6 +2185,18 @@
         }
       }
     },
+    "style" : {
+      "comment" : "Setting of an item: as digits, dial or bar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style"
+          }
+        }
+      }
+    },
     "telemetryMissing" : {
       "comment" : "Heading above an explanation, and help for a warning sign next to the time of the video. The video can be played, but what the camera has measured is missing.",
       "extractionState" : "manual",
@@ -1953,6 +2229,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$(rate)@ per second"
+          }
+        }
+      }
+    },
+    "title" : {
+      "comment" : "Setting of an item: the text that stands on it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "unit" : {
+      "comment" : "Setting of an item, such as km/h.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unit"
           }
         }
       }

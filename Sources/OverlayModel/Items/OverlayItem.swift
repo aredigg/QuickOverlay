@@ -29,7 +29,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `style` is how it shows it.
   ///
   /// `GaugeStyle`. Such as a dial.
-  public let style: GaugeStyle
+  public private(set) var style: GaugeStyle
 
   /// `width` is how wide it is.
   ///
@@ -50,6 +50,11 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   ///
   /// `PlacementMode`. Decides where it belongs on a picture of another shape.
   public private(set) var mode: PlacementMode
+
+  /// `settings` is what the user has decided about its contents.
+  ///
+  /// `ItemSettings`. Everything else is up to the app.
+  public var settings = ItemSettings()
 
   /// `row` is its place in the stack, if others are at the same set position.
   ///
@@ -175,6 +180,40 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
     return item
   }
 
+  /// `zoom` is how large it is.
+  ///
+  /// `Double`. 1 if it is as large as in the library. If its proportions are others, it is the
+  /// largest one of that kind that fits into its space.
+  public var zoom: Double { (size / style.size).min() }
+
+  /// `resized(to:in:)` makes the item larger or smaller, around its middle.
+  ///
+  /// - Parameters:
+  ///   - size: `SIMD2<Double>`. The new width and height. On the grid, it gets whole cells.
+  ///   - layout: `ItemLayout`. Where the item is now.
+  /// - Returns: `OverlayItem`. The same one. ``ItemLayout`` keeps it on the picture.
+  public func resized(to size: SIMD2<Double>, in layout: ItemLayout) -> OverlayItem {
+    guard mode != .position else {
+      var item = self
+      (item.width, item.height) = (size.x, size.y)
+      return item
+    }
+    let frame = ItemFrame(around: layout.frame(of: self).middle, size: size)
+    return placed(at: frame, in: layout, as: mode)
+  }
+
+  /// `styled(as:in:)` shows the same value in another way.
+  ///
+  /// - Parameters:
+  ///   - style: `GaugeStyle`. How it is shown.
+  ///   - layout: `ItemLayout`. Where the item is now.
+  /// - Returns: `OverlayItem`. At the same place, and as large in comparison to the library.
+  public func styled(as style: GaugeStyle, in layout: ItemLayout) -> OverlayItem {
+    var item = self
+    item.style = style
+    return item.resized(to: style.size * zoom, in: layout)
+  }
+
   /// `copy(in:)` is another item that shows the same.
   ///
   /// It is a little closer to the middle of the picture, so that both can be seen. On the grid,
@@ -234,6 +273,7 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   ///
   /// `Bool`. `false` if a file was damaged.
   var isPossible: Bool {
-    place.isPossible && min(width, height) >= 1 && max(width, height) <= 100_000
+    place.isPossible && settings.isPossible && min(width, height) >= 1
+      && max(width, height) <= 100_000
   }
 }

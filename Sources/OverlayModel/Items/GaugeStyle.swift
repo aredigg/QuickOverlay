@@ -30,6 +30,11 @@ public enum GaugeStyle: String, Codable, Sendable, CaseIterable {
     }
   }
 
+  /// `hasScale` tells if it shows more than a number.
+  ///
+  /// `Bool`. Then the ends of the scale matter.
+  public var hasScale: Bool { self != .digits }
+
   /// `gauge` is the type that draws it.
   ///
   /// `any Gauge.Type`. One for each style.

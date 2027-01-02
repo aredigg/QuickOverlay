@@ -84,6 +84,16 @@ import Testing
                 "y" : -216
               },
               "row" : 3,
+              "settings" : {
+                "changesPerSecond" : 10,
+                "decimals" : 1,
+                "limits" : {
+                  "highest" : 500,
+                  "lowest" : -20
+                },
+                "title" : "Top",
+                "unit" : "feet"
+              },
               "style" : "dial",
               "width" : 300
             }
@@ -138,7 +148,7 @@ import Testing
       let parts = numbers.split(separator: ", ")
       return """
         { "id" : "00000000-0000-0000-0000-00000000000\(id)", "measure" : "speed", "mode" : "free", "row" : 0,
-          "isHidden" : false, "isLocked" : true,
+          "isHidden" : false, "isLocked" : true, "settings" : {},
           "style" : "bar", "height" : 100, \(parts[0]),
           "place" : { "horizontal" : "start", "vertical" : "end", \(parts[1]), "y" : 1 } }
         """

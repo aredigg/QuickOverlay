@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import Foundation
+public import Foundation
 
 extension MeasurementUnit {
   /// `appleUnit` is the same unit in Apple's frameworks.
@@ -23,7 +23,7 @@ extension MeasurementUnit {
   /// - Parameter locale: `Locale`. Decides the language of the names that come from Apple. Our own
   ///   names use the language of the app.
   /// - Returns: `String`. Empty for a plain number.
-  func symbol(for locale: Locale) -> String {
+  public func symbol(for locale: Locale) -> String {
     switch name {
     case .own(let text): return text
     case .apple(let unit):

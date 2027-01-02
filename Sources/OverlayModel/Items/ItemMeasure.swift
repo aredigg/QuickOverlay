@@ -180,7 +180,28 @@ public enum ItemMeasure: String, Codable, Sendable, CaseIterable {
     }
   }
 
-  /// `subject(for:in:locale:)` tells a gauge what to write, and how far its scale reaches.
+  /// `quantity` is what kind of value it is.
+  ///
+  /// `Quantity`. Decides which units are possible.
+  private var quantity: Quantity { sources[0].quantity ?? .number }
+
+  /// `units` are all units that it can be shown in.
+  ///
+  /// `[MeasurementUnit]`. The metric ones come first. Never empty.
+  public var units: [MeasurementUnit] { quantity.units }
+
+  /// `unit(for:in:)` is what the value is shown in.
+  ///
+  /// - Parameters:
+  ///   - settings: `ItemSettings`. What the user has decided. A unit that cannot show this value
+  ///     does not count.
+  ///   - locale: `Locale`. Decides if the user has not.
+  /// - Returns: `MeasurementUnit`. One of ``units``.
+  public func unit(for settings: ItemSettings, in locale: Locale) -> MeasurementUnit {
+    settings.unit.flatMap { units.contains($0) ? $0 : nil } ?? quantity.preferredUnit(for: locale)
+  }
+
+  /// `subject(for:in:settings:locale:)` tells a gauge what to write, and how far its scale reaches.
   ///
   /// The scale suits the whole recording, so it never changes while a video is played.
   ///
@@ -188,20 +209,24 @@ public enum ItemMeasure: String, Codable, Sendable, CaseIterable {
   ///   - values: `SampleSeries<Double>?`. The result of ``values(in:)``.
   ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured. With
   ///     ``MeasurementKind/dilution``, mistakes in a speed are found better.
+  ///   - settings: `ItemSettings`. What the user has decided.
   ///   - locale: `Locale`. Decides about units, and how numbers are written.
   /// - Returns: `GaugeSubject`. With a scale that fits nothing special if there are no values.
   func subject(
     for values: SampleSeries<Double>?, in measured: [MeasurementKind: MeasurementValues],
-    locale: Locale
+    settings: ItemSettings = ItemSettings(), locale: Locale
   ) -> GaugeSubject {
     var name = name
     name.locale = locale
-    let unit = (sources[0].quantity ?? .number).preferredUnit(for: locale)
+    let unit = unit(for: settings, in: locale)
     var dilution: SampleSeries<Double>?
     if case .numbers(let series)? = measured[.dilution] { dilution = series }
-    let scale = scale(for: values, dilution: dilution, in: unit)
+    let scale =
+      settings.limits.map { GaugeScale(between: $0, in: unit) }
+      ?? scale(for: values, dilution: dilution, in: unit)
     return GaugeSubject(
-      String(localized: name), unit: unit, decimals: decimals, scale: scale, locale: locale)
+      settings.title ?? String(localized: name), unit: unit,
+      decimals: settings.decimals ?? decimals, scale: scale, locale: locale)
   }
 
   /// `scale(for:dilution:in:)` finds a scale for everything that was measured.
@@ -231,5 +256,23 @@ public enum ItemMeasure: String, Codable, Sendable, CaseIterable {
       GaugeScale(covering: lowest...highest, atLeast: 10)
     default: GaugeScale(covering: min(lowest, 0)...max(highest, 0), atLeast: 2)
     }
+  }
+
+  /// `limits(in:settings:locale:)` are the ends of the scale.
+  ///
+  /// - Parameters:
+  ///   - measured: `[MeasurementKind: MeasurementValues]`. What was measured in the recording.
+  ///   - settings: `ItemSettings`. What the user has decided.
+  ///   - locale: `Locale`. Decides about the unit if the user has not.
+  /// - Returns: `ItemSettings.Limits?`. Those that are seen, rounded as on the item. `nil` if the
+  ///   scale is too short.
+  public func limits(
+    in measured: [MeasurementKind: MeasurementValues], settings: ItemSettings, locale: Locale
+  ) -> ItemSettings.Limits? {
+    let scale = subject(
+      for: values(in: measured), in: measured, settings: settings, locale: locale
+    ).scale
+    return ItemSettings.Limits(
+      scale.lowest, scale.highest, in: unit(for: settings, in: locale))
   }
 }
