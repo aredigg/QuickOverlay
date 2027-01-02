@@ -5,6 +5,7 @@
 public import Foundation
 public import OverlayFoundation
 public import Telemetry
+import TelemetryAnalysis
 
 /// `GaugeOverlay` shows on a video what was measured while it was recorded.
 ///

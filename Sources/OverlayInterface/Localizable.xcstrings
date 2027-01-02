@@ -25,6 +25,18 @@
         }
       }
     },
+    "averageSpeed" : {
+      "comment" : "Name of a line about GPS. The value is the distance divided by the time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average speed"
+          }
+        }
+      }
+    },
     "camera" : {
       "comment" : "Name of a line about a video. The value is the model of the camera.",
       "extractionState" : "manual",
@@ -81,6 +93,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Date"
+          }
+        }
+      }
+    },
+    "dilutionValue" : {
+      "comment" : "Short note. Dilution of precision tells how badly the satellites are spread over the sky. 1 is best. DOP is the usual short form.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DOP %1$(value)@"
+          }
+        }
+      }
+    },
+    "distance" : {
+      "comment" : "Name of a line about GPS. The value is how far the camera has moved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance"
+          }
+        }
+      }
+    },
+    "end" : {
+      "comment" : "Name of a line about GPS. The value is the date and time when the recording ended.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
           }
         }
       }
@@ -225,6 +273,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$(rate)@ fps"
+          }
+        }
+      }
+    },
+    "gradeExcellent" : {
+      "comment" : "Grade for how exact the positions are. The best of four.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excellent"
+          }
+        }
+      }
+    },
+    "gradeGood" : {
+      "comment" : "Grade for how exact the positions are. The second of four.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good"
+          }
+        }
+      }
+    },
+    "gradePoor" : {
+      "comment" : "Grade for how exact the positions are. The worst of four.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poor"
+          }
+        }
+      }
+    },
+    "gradeUsable" : {
+      "comment" : "Grade for how exact the positions are. The third of four.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usable"
+          }
+        }
+      }
+    },
+    "highestSpeed" : {
+      "comment" : "Name of a line about GPS.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest speed"
           }
         }
       }
@@ -709,6 +817,18 @@
         }
       }
     },
+    "noPositions" : {
+      "comment" : "Stands in the field about GPS if a video has no positions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None found"
+          }
+        }
+      }
+    },
     "noSensors" : {
       "comment" : "Stands below the title \"Sensors\" if a video has no measurements.",
       "extractionState" : "manual",
@@ -853,6 +973,18 @@
         }
       }
     },
+    "positionKnown" : {
+      "comment" : "Short note. How often the receiver for satellites knew where it was, in percent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "position known %1$(share)@ of the time"
+          }
+        }
+      }
+    },
     "previousFrame" : {
       "comment" : "Button that shows the picture before this one.",
       "extractionState" : "manual",
@@ -861,6 +993,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous Frame"
+          }
+        }
+      }
+    },
+    "quality" : {
+      "comment" : "Name of a line about GPS. The value is a grade, such as Good.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quality"
           }
         }
       }
@@ -1153,6 +1297,18 @@
         }
       }
     },
+    "start" : {
+      "comment" : "Name of a line about GPS. The value is the date and time when the recording began.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
     "telemetryMissing" : {
       "comment" : "Heading above an explanation, and help for a warning sign next to the time of the video. The video can be played, but what the camera has measured is missing.",
       "extractionState" : "manual",
@@ -1161,6 +1317,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The telemetry could not be read."
+          }
+        }
+      }
+    },
+    "timeOnThisMac" : {
+      "comment" : "Small note below a date and time. The recording can have been made in another time zone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the time zone of this Mac"
           }
         }
       }
@@ -1209,6 +1377,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
+          }
+        }
+      }
+    },
+    "withAllStops" : {
+      "comment" : "Small note below the average speed. The time without movement counts too.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Including stops"
           }
         }
       }

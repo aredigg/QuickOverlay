@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import OverlayFoundation
+public import OverlayFoundation
 
 /// `CrediblePeak` is the highest speed that a satellite receiver has probably really reached.
 ///
@@ -11,8 +11,8 @@ import OverlayFoundation
 /// A receiver without a good view of the sky makes mistakes. It can claim more than 1,000 km/h for
 /// a moment. A scale that reached so far would be useless for the rest of the recording.
 ///
-/// The readings themselves stay as they are. This only decides how far a scale reaches.
-struct CrediblePeak: Hashable, Sendable {
+/// The readings themselves stay as they are.
+public struct CrediblePeak: Hashable, Sendable {
   /// `largestDilution` is the limit for a good view of the sky.
   ///
   /// `Double`. Above it, a place is usually called moderate or worse.
@@ -28,10 +28,15 @@ struct CrediblePeak: Hashable, Sendable {
   /// `Double`. A factor.
   private static let reserve = 1.5
 
-  /// `value` is the speed.
+  /// `value` is how far a scale has to reach.
   ///
-  /// `Double`. In the same unit as the readings.
-  let value: Double
+  /// `Double`. In the same unit as the readings. It can lie between two of them.
+  public let value: Double
+
+  /// `highest` is the highest speed that was measured and can be true.
+  ///
+  /// `Double`. One of the readings. 0 if there is none.
+  public let highest: Double
 
   /// `init(of:dilution:)` looks at all readings of a recording.
   ///
@@ -40,7 +45,7 @@ struct CrediblePeak: Hashable, Sendable {
   ///   - dilution: `SampleSeries<Double>?`. How badly the satellites were placed at each moment. 1
   ///     is perfect. `nil` if nobody knows. If it is missing for a part of the recording, this part
   ///     does not count, unless there is no other one.
-  init(of speeds: SampleSeries<Double>, dilution: SampleSeries<Double>?) {
+  public init(of speeds: SampleSeries<Double>, dilution: SampleSeries<Double>?) {
     let trusted = zip(speeds.times.moments, speeds.values).filter { moment, _ in
       guard let dilution else { return true }
       guard let last = dilution.reading(at: moment), dilution.value(at: moment) != nil else {
@@ -48,8 +53,11 @@ struct CrediblePeak: Hashable, Sendable {
       }
       return last <= Self.largestDilution
     }
-    let highest = trusted.map(\.1).max() ?? speeds.values.max() ?? 0
-    value = min(highest, Self.held(in: speeds).map { $0 * Self.reserve } ?? highest)
+    let values = trusted.isEmpty ? speeds.values : trusted.map(\.1)
+    let top = values.max() ?? 0
+    let value = min(top, Self.held(in: speeds).map { $0 * Self.reserve } ?? top)
+    self.value = value
+    highest = values.filter { $0 <= value }.max() ?? 0
   }
 
   /// `held(in:)` finds the highest speed that was not left for the whole ``holdingTime``.

@@ -71,10 +71,16 @@ public struct TestStream {
     TestStream(rate: 18) { times in
       let isWrong = times.first.map { $0 < seconds } == true
       let speed = (isWrong ? mistake : 10) * 1000
-      return .gpmf("GPSF", "L", [UInt32(3)]) + .gpmf("GPSP", "S", [UInt16(isWrong ? 2000 : 150)])
-        + .gpmf("SCAL", "l", [Int32(10_000_000), 10_000_000, 1000, 1000, 100])
-        + .gpmf(
-          "GPS5", "l", axes: 5, times.flatMap { _ in [Int32(10_000_000), 0, 0, speed, 1000] })
+      let second = Int(times.first ?? 0)
+      let date = "\(240_512_103_000 + second / 60 * 100 + second % 60).000"
+      let place: [Int32] = [10_000_000, 0, 0, speed, 1000]
+      let entries: [[UInt8]] = [
+        .gpmf("GPSU", "U", size: 16, Array(date.utf8)), .gpmf("GPSF", "L", [UInt32(3)]),
+        .gpmf("GPSP", "S", [UInt16(isWrong ? 2000 : 150)]),
+        .gpmf("SCAL", "l", [Int32(10_000_000), 10_000_000, 1000, 1000, 100]),
+        .gpmf("GPS5", "l", axes: 5, times.flatMap { _ in place }),
+      ]
+      return entries.flatMap(\.self)
     }
   }
 

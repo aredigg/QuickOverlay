@@ -6,7 +6,7 @@ import OverlayFoundation
 import TestSupport
 import Testing
 
-@testable import OverlayModel
+@testable import TelemetryAnalysis
 
 /// `CrediblePeakTests` guards that a mistake of a satellite receiver does not spoil a scale.
 @Suite struct CrediblePeakTests {

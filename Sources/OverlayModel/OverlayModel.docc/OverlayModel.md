@@ -18,4 +18,4 @@ This module decides what the overlay shows and where. An item returns a list of 
 | Styles of gauges | ``DigitGauge``, ``DialGauge``, ``BarGauge`` |
 | Gauges on a video | ``GaugeOverlay`` |
 
-**May import:** OverlayFoundation, MovieContainer and Telemetry.
+**May import:** OverlayFoundation, MovieContainer, Telemetry and TelemetryAnalysis.

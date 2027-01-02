@@ -178,6 +178,7 @@ import Testing
     let late = screen.overlay?.list(at: start, with: typesetter)
     #expect((late == early) == (error != nil) && telemetry?.problem == error)
     #expect(telemetry?.sensors?.count == (error == nil ? 2 : nil))
+    #expect((telemetry?.route == nil) == (error != nil))
     work.cancel()
   }
 

@@ -60,14 +60,15 @@ let package = Package(
     ),
     .target(
       name: "OverlayModel",
-      dependencies: ["OverlayFoundation", "MovieContainer", "Telemetry"],
+      dependencies: ["OverlayFoundation", "MovieContainer", "Telemetry", "TelemetryAnalysis"],
       resources: [.process("Localizable.xcstrings")],
       swiftSettings: strict
     ),
     .target(
       name: "OverlayRendering",
       dependencies: [
-        "OverlayFoundation", "MovieContainer", "Telemetry", "Cartography", "OverlayModel",
+        "OverlayFoundation", "MovieContainer", "Telemetry", "TelemetryAnalysis", "Cartography",
+        "OverlayModel",
       ],
       resources: [.process("Localizable.xcstrings")],
       swiftSettings: strict
@@ -112,6 +113,11 @@ let package = Package(
       name: "TelemetryTests",
       dependencies: ["OverlayFoundation", "MovieContainer", "Telemetry", "TestSupport"],
       resources: [.copy("Data")],
+      swiftSettings: strict
+    ),
+    .testTarget(
+      name: "TelemetryAnalysisTests",
+      dependencies: ["OverlayFoundation", "Telemetry", "TelemetryAnalysis", "TestSupport"],
       swiftSettings: strict
     ),
     .testTarget(

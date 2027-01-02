@@ -36,9 +36,9 @@ import Testing
 
   /// `lines(_:)` writes facts so that they can be compared.
   ///
-  /// - Parameter facts: `[VideoFacts.Fact]`. Some facts.
+  /// - Parameter facts: `[Fact]`. Some facts.
   /// - Returns: `[String]`. One line for each, with ordinary spaces only.
-  private func lines(_ facts: [VideoFacts.Fact]) -> [String] {
+  private func lines(_ facts: [Fact]) -> [String] {
     facts.map { fact in
       ["\(fact.name): \(fact.value)", fact.note].compactMap(\.self).joined(separator: " | ")
         .replacing(/\s/, with: " ")
@@ -98,6 +98,12 @@ import Testing
         "Exposure time: 10 per second",
         "Magic: 0.5 per second",
       ])
+  }
+
+  /// `aShareIsNeverPraised()` fails if a receiver that lost its position for a moment gets 100 %.
+  @Test func aShareIsNeverPraised() {
+    #expect(FactWriter(locale: american).share(0.9999) == "99%")
+    #expect(FactWriter(locale: american).share(1) == "100%")
   }
 
   /// `everyNameIsDifferent()` fails if the user cannot tell two measurements or settings apart.

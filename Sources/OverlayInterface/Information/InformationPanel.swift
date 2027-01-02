@@ -29,6 +29,7 @@ struct InformationPanel: View {
   var body: some View {
     Form {
       VideoField(workspace)
+      RouteField(workspace)
     }
     .formStyle(.grouped)
   }

@@ -12,13 +12,13 @@ import SwiftUI
 struct FactList: View {
   /// `facts` are the lines.
   ///
-  /// `[VideoFacts.Fact]`. From top to bottom.
-  private let facts: [VideoFacts.Fact]
+  /// `[Fact]`. From top to bottom.
+  private let facts: [Fact]
 
   /// `init(_:)` creates the list.
   ///
-  /// - Parameter facts: `[VideoFacts.Fact]`. From top to bottom.
-  init(_ facts: [VideoFacts.Fact]) {
+  /// - Parameter facts: `[Fact]`. From top to bottom.
+  init(_ facts: [Fact]) {
     self.facts = facts
   }
 

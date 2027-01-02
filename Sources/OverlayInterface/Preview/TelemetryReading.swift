@@ -9,6 +9,7 @@ import OverlayFoundation
 import OverlayModel
 import OverlayRendering
 import Telemetry
+import TelemetryAnalysis
 
 /// `TelemetryReading` puts on a video what the camera has measured, as soon as it is known.
 ///
@@ -17,6 +18,28 @@ import Telemetry
 /// From a slow disk, the telemetry of a long recording takes many seconds. The video can be
 /// watched meanwhile. The gauges are there from the start, and show 0 as long as nothing is known.
 @Observable @MainActor final class TelemetryReading {
+  /// `Findings` is the result of reading.
+  ///
+  /// ## Purpose
+  ///
+  /// Holds together everything that appears at the same moment.
+  private struct Findings {
+    /// `overlay` is what is shown on the video.
+    ///
+    /// `GaugeOverlay?`. `nil` only if the recording has no pictures.
+    let overlay: GaugeOverlay?
+
+    /// `sensors` is what the camera has measured.
+    ///
+    /// `[FoundSensor]`. Empty if it has measured nothing.
+    let sensors: [FoundSensor]
+
+    /// `route` is what the satellites tell.
+    ///
+    /// `RouteSummary?`. `nil` if the camera has no receiver.
+    let route: RouteSummary?
+  }
+
   /// `progress` tells how much is read.
   ///
   /// `ProgressManager`. From 0 to 1.
@@ -31,6 +54,11 @@ import Telemetry
   ///
   /// `[FoundSensor]?`. `nil` until it is read, and if this did not work.
   private(set) var sensors: [FoundSensor]?
+
+  /// `route` is what the satellites tell about the whole recording.
+  ///
+  /// `RouteSummary?`. `nil` until it is read, and if the camera has no receiver.
+  private(set) var route: RouteSummary?
 
   /// `problem` tells why the gauges stay at 0.
   ///
@@ -63,12 +91,13 @@ import Telemetry
     work = Task { [weak self, progress] in
       let result = await Result { () async throws(FileError) in
         let values = try await recording.measurements(
-          of: [.groundSpeed, .spaceSpeed, .dilution],
+          of: RouteSummary.kinds,
           progress: progress.subprogress(assigningCount: 1),
           courtesy: courtesy
         ).values
         let sensors = try await recording.sensors(courtesy: courtesy)
-        return (await Self.prepared(with: values, on: size), sensors)
+        let (overlay, route) = await Self.prepared(with: values, of: recording, on: size)
+        return Findings(overlay: overlay, sensors: sensors, route: route)
       }
       self?.finish(result)
     }
@@ -87,18 +116,21 @@ import Telemetry
     screen.show(overlay)
   }
 
-  /// `prepared(with:on:)` prepares what is shown, on another thread than that of the interface.
+  /// `prepared(with:of:on:)` prepares what is shown, on another thread than that of the interface.
   ///
   /// A recording of some hours has hundreds of thousands of readings.
   ///
   /// - Parameters:
   ///   - values: `[MeasurementKind: MeasurementValues]`. What was measured.
+  ///   - recording: `JoinedVideo`. The recording.
   ///   - size: `PictureSize?`. How large the pictures are.
-  /// - Returns: `GaugeOverlay?`. `nil` if there are no pictures.
+  /// - Returns: `(GaugeOverlay?, RouteSummary?)`. Nothing to show if there are no pictures, and no
+  ///   summary if there is no receiver.
   @concurrent private static func prepared(
-    with values: [MeasurementKind: MeasurementValues], on size: PictureSize?
-  ) async -> GaugeOverlay? {
-    overlay(with: values, on: size)
+    with values: [MeasurementKind: MeasurementValues], of recording: JoinedVideo,
+    on size: PictureSize?
+  ) async -> (GaugeOverlay?, RouteSummary?) {
+    (overlay(with: values, on: size), RouteSummary(of: values, lasting: recording.length))
   }
 
   /// `overlay(with:on:)` puts the gauges where they belong.
@@ -115,12 +147,11 @@ import Telemetry
 
   /// `finish(_:)` shows what was measured, or remembers why this is not possible.
   ///
-  /// - Parameter result: `Result<(GaugeOverlay?, [FoundSensor]), FileError>`. What is shown and
-  ///   what was found, or what went wrong.
-  private func finish(_ result: Result<(GaugeOverlay?, [FoundSensor]), FileError>) {
+  /// - Parameter result: `Result<Findings, FileError>`. What was found, or what went wrong.
+  private func finish(_ result: Result<Findings, FileError>) {
     switch result {
-    case .success((let overlay, let sensors)):
-      (self.overlay, self.sensors) = (overlay, sensors)
+    case .success(let found):
+      (overlay, sensors, route) = (found.overlay, found.sensors, found.route)
       screen?.show(overlay)
     case .failure(let error): problem = error
     }

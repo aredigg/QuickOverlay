@@ -138,7 +138,7 @@ QuickOverlay/
 | `Telemetry` | Telemetry model, readers and writers for every format | The two above |
 | `TelemetryAnalysis` | Cleaning, calculated values, matching in time, laps, merging | `Telemetry` and below |
 | `Cartography` | Map data, projections, terrain | `OverlayFoundation` |
-| `OverlayModel` | Project, items, placement, templates, and what each item wants drawn | `Telemetry` and below |
+| `OverlayModel` | Project, items, placement, templates, and what each item wants drawn | `TelemetryAnalysis` and below |
 | `OverlayRendering` | Turns that into pixels with Metal | `OverlayModel`, `Cartography` and below |
 | `MediaPipeline` | Playback and export | All above |
 | `OverlayInterface` | SwiftUI views shared by Mac, iPhone and iPad | All above |
@@ -217,6 +217,7 @@ Dependencies only point downwards. The checks in section 22.3 stop the build if 
 | `ClockMapping` | Value | Converts between a source's time and the video's time |
 | `OverlayItem` | Protocol | One gauge, map or text: what it needs, its settings, and what it wants drawn |
 | `ItemCatalog` | Value | All item classes and items; fills the library |
+| `RouteSummary` | Value | What the satellites tell about a whole recording in a few numbers: quality, times, distance and speeds |
 | `CrediblePeak` | Value | The highest speed that a receiver has probably really reached. Decides how far the scale of a dial reaches |
 | `Gauge` | Protocol | One style. It fills the space that it gets, and can show any measurement. |
 | `GaugeOverlay` | Value | A gauge on a video, with its place and everything that was measured |
@@ -511,7 +512,7 @@ The summary shows the share of points with a fix, DOP and expected error, and a 
 
 | Value | Method |
 |---|---|
-| Distance | Sum of the steps between accepted points on the WGS 84 ellipsoid. Jitter while standing still is not counted. |
+| Distance | Sum of the steps between accepted points on the WGS 84 ellipsoid. A step counts if it is at least 3 m long, so standing still adds nothing. If the measured speed cannot explain it, the receiver has made a mistake, and the speed counts instead. |
 | Speed | Measured speed if there is one, otherwise from positions over a short time |
 | Course | Direction of movement. Held when almost standing still. |
 | Slope | Height difference over at least 20 metres of distance |
@@ -520,6 +521,19 @@ The summary shows the share of points with a fix, DOP and expected error, and a 
 | Lean angle on two wheels | From speed and rate of turn, assuming a balanced turn. Shown as "calculated". |
 | Averages, highest, moving time | From cleaned values |
 | Zones | From the user's own limits |
+
+**Distance, speed and height were compared with the truth.** Nine recordings of a HERO9 belong to rides of an eBike that has a sensor at its wheel. Both know the time of the satellites.
+
+| Method | Compared with the wheel |
+|---|---|
+| All steps between two positions | 3 % too short to 35 % too long |
+| The measured speed, added up | 5 to 15 % too short |
+| **Steps of 3 m that the speed can explain** | **2.1 % wrong on average, 4.1 % at worst** |
+| Height gain, without smoothing | 2 to 11 times too large |
+| Height gain, smoothed over two minutes | Right to 3 times too large |
+
+- **The height gain is not shown yet.** A wrong number would be worse than none. Phase 9 needs a better method, or another source for the height.
+- **The speed of a HERO9 seems to be about 5 % too low.** The positions agree with the wheel, but the speed does not. Phase 9 has to find out why, and whether it can be corrected.
 
 ### 9.4 Laps
 
@@ -1142,7 +1156,7 @@ Each field can be closed on its own.
 | Field | Content |
 |---|---|
 | **Video** | Camera, date, length, number of files, picture size, frame rate, format, highlights, the settings of the camera, and every sensor with its rate. Timecode follows in phase 8. |
-| **GPS** | Quality grade, share with fix, DOP, distance, time, highest and average speed, height gain, start and end, and a small map |
+| **GPS** | Quality grade, DOP, share with fix, start and end, distance, highest and average speed, and a small map. Height gain follows in phase 9. |
 | **Now** | All values for the shown frame, updated during playback. Click a value to add it as an item. |
 
 **What a file does not tell is left out.** In 71 real recordings whose chapters had been joined by another program, the date was missing in all of them. So the field about GPS shows the date that the satellites told. If a file has a date without a time zone, the field says so.
