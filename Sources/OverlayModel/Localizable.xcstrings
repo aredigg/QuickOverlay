@@ -793,6 +793,18 @@
         }
       }
     },
+    "placementPosition" : {
+      "comment" : "A way to place items on a video: in a corner, at an edge or in the centre, one above the other.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positions"
+          }
+        }
+      }
+    },
     "replaceVideo" : {
       "comment" : "What the user did. The menu shows it after “Undo”.",
       "extractionState" : "manual",

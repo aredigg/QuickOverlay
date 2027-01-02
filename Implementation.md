@@ -647,6 +647,9 @@ Sizes are given in units of 1/1080 of the picture's shorter side. The same layou
 
 - Changing mode does not move the item. The mode is chosen in the toolbar and decides about the next item that is added or moved. Each item remembers how it was placed.
 - **Places are measured from the nearest edge or from the middle,** in each direction. So an item in a corner stays in its corner on a video of another shape.
+- **A stack begins at its edge,** so the first items stay where they are when another one is added. In the middle, the items are around it. When a column is full, the next one begins beside it. The distance between two items is 24 units.
+- The mouse chooses one of the nine positions, each a ninth of the picture, and the place in the stack. This does not change which items are in front elsewhere.
+- Two positions at the same edge can touch each other if they have a lot of items. The user sees this and can move some.
 - An item is put where the mouse lets it go. It is only moved if it would be cut off at the edge.
 - **An item that comes close to a line is pulled to it:** the middle, the thirds, the edges and the margin of the picture, and the edges and the middle of other items. 7 points are close, in a small window as in a large one. Lines show what it was pulled to. It never leaves the picture.
 - The command "Show Guides" always shows the thirds and the safe margin. The finished video never has these lines.

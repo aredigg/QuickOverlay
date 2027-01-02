@@ -28,12 +28,12 @@ public struct ItemPlace: Codable, Hashable, Sendable {
   /// `horizontal` is what the place is measured from, from left to right.
   ///
   /// `Anchor`. The one that was nearest when the item was placed.
-  private let horizontal: Anchor
+  let horizontal: Anchor
 
   /// `vertical` is what the place is measured from, from top to bottom.
   ///
   /// `Anchor`. The one that was nearest when the item was placed.
-  private let vertical: Anchor
+  let vertical: Anchor
 
   /// `x` is how far the middle of the item is from `horizontal`.
   ///
@@ -53,6 +53,13 @@ public struct ItemPlace: Codable, Hashable, Sendable {
   public init(_ point: SIMD2<Double>, in space: SIMD2<Double>) {
     (horizontal, x) = Self.nearest(to: point.x, in: space.x)
     (vertical, y) = Self.nearest(to: point.y, in: space.y)
+  }
+
+  /// `init(_:)` is exactly at an edge, in a corner or in the middle.
+  ///
+  /// - Parameter zone: `PlacementZone`. Which of them.
+  init(_ zone: PlacementZone) {
+    (horizontal, vertical, x, y) = (zone.horizontal, zone.vertical, 0, 0)
   }
 
   /// `nearest(to:in:)` finds out what to measure a place from.

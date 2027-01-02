@@ -30,6 +30,11 @@ import OverlayModel
     /// `ItemLayout`. On the picture that the user sees.
     let layout: ItemLayout
 
+    /// `start` is where the mouse was pressed.
+    ///
+    /// `SIMD2<Double>`. From the top left corner of the picture.
+    let start: SIMD2<Double>
+
     /// `frame` is the space that the selected items took.
     ///
     /// `ItemFrame`. Of all of them together.
@@ -45,13 +50,18 @@ import OverlayModel
   ///
   /// `PlacementMode`. Changing it does not move anything. The app remembers it.
   var mode: PlacementMode {
-    didSet { UserDefaults.standard.set(mode.rawValue, forKey: Self.key) }
+    didSet { settings.set(mode.rawValue, forKey: Self.key) }
   }
 
   /// `key` is the name under which the mode is stored.
   ///
   /// `String`. In the settings of the app.
   private static let key = "placementMode"
+
+  /// `settings` is where the mode is stored.
+  ///
+  /// `UserDefaults`. Those of the app, or others in a test.
+  private let settings: UserDefaults
 
   /// `guides` are the lines that the moved items were pulled to.
   ///
@@ -68,6 +78,11 @@ import OverlayModel
   /// `Move?`. `nil` if nothing is being moved.
   @ObservationIgnored private var move: Move?
 
+  /// `pressed` is where the mouse was pressed last.
+  ///
+  /// `SIMD2<Double>`. From the top left corner of the picture.
+  @ObservationIgnored private var pressed = SIMD2<Double>.zero
+
   /// `leaving` is the item that will not be selected any more when the mouse is released.
   ///
   /// `OverlayItem.ID?`. `nil` if there is none, or if the items are moved instead. Command takes an
@@ -79,12 +94,14 @@ import OverlayModel
   /// `Bool`. `false` while the mouse is only pressed.
   var isMoving: Bool { move != nil }
 
-  /// `init(of:)` begins with nothing selected.
+  /// `init(of:remembering:)` begins with nothing selected.
   ///
-  /// - Parameter project: `OverlayProject`. Has the items.
-  init(of project: OverlayProject) {
-    self.project = project
-    let stored = UserDefaults.standard.string(forKey: Self.key)
+  /// - Parameters:
+  ///   - project: `OverlayProject`. Has the items.
+  ///   - settings: `UserDefaults`. Where the app remembers how items are placed.
+  init(of project: OverlayProject, remembering settings: UserDefaults = .standard) {
+    (self.project, self.settings) = (project, settings)
+    let stored = settings.string(forKey: Self.key)
     mode = stored.flatMap(PlacementMode.init) ?? .free
   }
 
@@ -115,6 +132,7 @@ import OverlayModel
   ///   - isAdding: `Bool`. If `true`, the item is added to those that are selected. If it is one of
   ///     them already, it is taken away when the mouse is released, unless it was moved.
   func press(at point: SIMD2<Double>, in space: SIMD2<Double>, isAdding: Bool) {
+    pressed = point
     let item = item(at: point, in: space)?.id
     if isAdding {
       leaving = item.flatMap { selection.contains($0) ? $0 : nil }
@@ -126,6 +144,7 @@ import OverlayModel
 
   /// `drag(by:in:reach:)` moves the selected items.
   ///
+  /// At a set position, they jump to where the mouse is. Otherwise, they move as far as the mouse.
   /// If the project changes meanwhile, because the user has pressed ⌘Z for example, the move is
   /// given up.
   ///
@@ -137,10 +156,14 @@ import OverlayModel
   func drag(by way: SIMD2<Double>, in space: SIMD2<Double>, reach: Double) {
     let layout = move?.layout ?? project.layout(in: space)
     if move == nil, let frame = ItemFrame(selected.map(layout.frame)) {
-      move = Move(items: project.items, layout: layout, frame: frame)
+      move = Move(items: project.items, layout: layout, start: pressed, frame: frame)
       (project.draft, leaving) = (project.items, nil)
     }
     guard let move, project.draft != nil else { return }
+    guard mode != .position else {
+      project.draft = move.items.stacking(selection, at: move.start + way, in: space)
+      return
+    }
     let others = move.items.filter { !selection.contains($0.id) }.map(layout.frame)
     let snapped = SnappedMove(
       of: move.frame, by: way, among: others, in: space, reach: mode == .free ? reach : 0)

@@ -38,14 +38,23 @@ public struct ItemLayout: Sendable {
   ) {
     let grid = PlacementGrid(dividing: space, into: count)
     (self.space, self.grid) = (space, grid)
-    let frames = items.map { item in
+    let single = items.filter { $0.mode != .position }.map { item in
       let frame = ItemFrame(around: item.place.point(in: space), size: item.size)
-      return switch item.mode {
-      case .free: (item.id, frame)
-      case .grid: (item.id, grid.cells(nearestTo: frame))
-      }
+      return (item.id, item.mode == .grid ? grid.cells(nearestTo: frame) : frame)
     }
-    self.frames = Dictionary(frames) { first, _ in first }
+    let zones = Dictionary(grouping: items.filter { $0.zone != nil }, by: \.zone)
+    let stacked = zones.flatMap { zone, items in
+      zone.map { ItemStack(items, at: $0, in: space).columns.flatMap(\.self) } ?? []
+    }
+    frames = Dictionary(single + stacked.map { ($0.id, $0.frame) }) { first, _ in first }
+  }
+
+  /// `with(_:)` places other items on the same picture.
+  ///
+  /// - Parameter items: `[OverlayItem]`. The items.
+  /// - Returns: `ItemLayout`. With the same grid.
+  func with(_ items: [OverlayItem]) -> ItemLayout {
+    ItemLayout(items, in: space, cells: Int(grid.counts.min()))
   }
 
   /// `frame(of:)` tells where an item is.

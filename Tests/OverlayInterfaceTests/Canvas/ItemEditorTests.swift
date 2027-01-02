@@ -10,6 +10,11 @@ import Testing
 
 /// `ItemEditorTests` guards what the mouse does with the items on the video.
 @Suite @MainActor struct ItemEditorTests {
+  /// `settings` is where the editors of a test store what they remember.
+  ///
+  /// `TestSettings`. Empty at the beginning.
+  private let settings = TestSettings()
+
   /// `space` is the size of the picture.
   ///
   /// `SIMD2<Double>`. That of a normal video.
@@ -40,7 +45,7 @@ import Testing
   /// user cannot select several or none, or if several that are selected cannot be taken together.
   @Test func aClickSelectsWhatIsSeen() {
     let project = project()
-    let (editor, ids) = (ItemEditor(of: project), project.items.map(\.id))
+    let (editor, ids) = (ItemEditor(of: project, remembering: settings), project.items.map(\.id))
     let clicks: [(SIMD2<Double>, Bool, [Int])] = [
       ([600, 300], false, [1]), ([400, 300], false, [0]), ([1400, 800], true, [0, 2]),
       ([400, 300], false, [0, 2]), ([1400, 800], true, [0]), ([20, 20], true, [0]),
@@ -58,7 +63,7 @@ import Testing
   /// began can be undone.
   @Test func aMoveIsOneChange() {
     let project = project()
-    let editor = ItemEditor(of: project)
+    let editor = ItemEditor(of: project, remembering: settings)
     let before = places(in: project.items)
     editor.selection = Set(project.items.prefix(2).map(\.id))
     for way in [[40, 10], [90, 50], [200, 130]] as [SIMD2<Double>] {
@@ -81,7 +86,7 @@ import Testing
   /// held, because this also takes items away from the selection.
   @Test func commandDoesNotStopAMove() {
     let project = project()
-    let (editor, item) = (ItemEditor(of: project), project.items[2])
+    let (editor, item) = (ItemEditor(of: project, remembering: settings), project.items[2])
     editor.selection = [item.id]
     editor.press(at: [1400, 800], in: space, isAdding: true)
     editor.drag(by: [0, -50], in: space, reach: 0)
@@ -93,7 +98,7 @@ import Testing
   /// stay afterwards, or if an item that was pulled to a line cannot leave it.
   @Test func itemsGetAwayFromALine() {
     let project = project()
-    let editor = ItemEditor(of: project)
+    let editor = ItemEditor(of: project, remembering: settings)
     editor.selection = [project.items[2].id]
     for (way, place) in [(-437.0, 960.0), (-444, 960), (-470, 930)] {
       editor.drag(by: [way, 30], in: space, reach: 10)
@@ -108,7 +113,7 @@ import Testing
   /// undone.
   @Test func undoingWins() {
     let project = project()
-    let editor = ItemEditor(of: project)
+    let editor = ItemEditor(of: project, remembering: settings)
     editor.selection = [project.items[0].id]
     editor.drag(by: [50, 50], in: space, reach: 0)
     project.undoManager.undo()
@@ -121,12 +126,10 @@ import Testing
   /// pulled to lines as well, if several lose their places beside each other, if changing the way
   /// of placing moves something by itself, or if the app forgets the choice.
   @Test func itemsJumpFromCellToCell() {
-    let stored = UserDefaults.standard.string(forKey: "placementMode")
-    defer { UserDefaults.standard.set(stored, forKey: "placementMode") }
     let project = project()
-    let (editor, before) = (ItemEditor(of: project), project.items)
+    let (editor, before) = (ItemEditor(of: project, remembering: settings), project.items)
     editor.mode = .grid
-    #expect(project.items == before && ItemEditor(of: project).mode == .grid)
+    #expect(project.items == before && ItemEditor(of: project, remembering: settings).mode == .grid)
     editor.selection = [before[0].id, before[2].id]
     let first = [(20.0, 540.0, 1380.0), (60, 540, 1500), (20, 540, 1380)]
     let second = [(59.0, 540.0, 1380.0), (61, 660, 1500), (-1000, 180, 1020)]
@@ -144,5 +147,28 @@ import Testing
     editor.drag(by: [7, 9], in: space, reach: 0)
     editor.release()
     #expect(places(in: project.items)[0] == [187, 309] && project.items[0].mode == .free)
+  }
+
+  /// `itemsJumpToTheMouse()` fails if an item does not get to the position where the mouse is, if
+  /// several do not get there together, or if an item that is added is stacked in the wrong order.
+  @Test func itemsJumpToTheMouse() {
+    let project = project()
+    let (editor, ids) = (ItemEditor(of: project, remembering: settings), project.items.map(\.id))
+    editor.mode = .position
+    func middles() -> [SIMD2<Double>] {
+      let layout = project.layout(in: space)
+      return project.items.map { layout.frame(of: $0).middle }
+    }
+    editor.press(at: [360, 300], in: space, isAdding: false)
+    editor.drag(by: [270, 0], in: space, reach: 10)
+    #expect(middles() == [[216, 126], [662, 300], [1400, 800]])
+    editor.drag(by: [290, 0], in: space, reach: 10)
+    #expect(middles() == [[960, 126], [662, 300], [1400, 800]])
+    editor.release()
+    editor.press(at: [1400, 800], in: space, isAdding: true)
+    editor.drag(by: [500, 200], in: space, reach: 10)
+    editor.release()
+    #expect(Set(middles()) == [[1704, 954], [1704, 786], [662, 300]])
+    #expect(Set(project.items.map(\.id)) == Set(ids) && project.items[1].id == ids[1])
   }
 }

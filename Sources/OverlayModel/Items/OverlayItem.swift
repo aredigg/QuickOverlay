@@ -96,7 +96,8 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// `init(_:beside:in:as:)` puts an item of the library where there is room for it.
   ///
   /// These are the corners, the middle of each edge and the middle of the picture. If something is
-  /// everywhere, it is put where it hides the least.
+  /// everywhere, it is put where it hides the least. A set position that is empty comes before one
+  /// that is taken.
   ///
   /// - Parameters:
   ///   - template: `ItemTemplate`. What it shows, and how.
@@ -109,18 +110,19 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   ) {
     let (id, space) = (UUID(), layout.space)
     let item = OverlayItem(template, at: .zero, in: space, id: id, margin: 0)
-    let places = Self.corners.map { corner in
+    let choices = Self.corners.map { corner in
       let frame = ItemFrame(around: corner * space, size: template.style.size)
       return item.placed(
         at: frame.moved(by: frame.offset(toFitInto: space, margin: Self.margin)), in: layout,
         as: mode)
     }
-    let frames = others.map(layout.frame)
-    let hidden = places.map { place in
-      let own = ItemFrame(around: place.place.point(in: space), size: place.size)
-      return frames.map(own.overlap).reduce(0, +)
+    let costs = choices.map { choice in
+      let after = layout.with(others + [choice])
+      let own = after.frame(of: choice)
+      let hidden = others.map { own.overlap(with: after.frame(of: $0)) }.reduce(0, +)
+      return (hidden, others.count { $0.zone != nil && $0.zone == choice.zone })
     }
-    self = places[hidden.indices.min { hidden[$0] < hidden[$1] } ?? 0]
+    self = choices[costs.indices.min { costs[$0] < costs[$1] } ?? 0]
   }
 
   /// `placed(at:in:as:)` puts the item somewhere else.
@@ -128,17 +130,39 @@ public struct OverlayItem: Codable, Hashable, Identifiable, Sendable {
   /// - Parameters:
   ///   - frame: `ItemFrame`. The space that it takes from now on.
   ///   - layout: `ItemLayout`. The picture that the user sees.
-  ///   - mode: `PlacementMode`. How it is placed there. On a grid, it gets the nearest cells.
+  ///   - mode: `PlacementMode`. How it is placed there. On a grid, it gets the nearest cells. A set
+  ///     position is the one that belongs to the middle of the space.
   /// - Returns: `OverlayItem`. The same one at the new place.
   public func placed(
     at frame: ItemFrame, in layout: ItemLayout, as mode: PlacementMode
   ) -> OverlayItem {
+    guard mode != .position else {
+      return placed(at: PlacementZone(at: frame.middle, in: layout.space))
+    }
     var item = self
     let frame = mode == .grid ? layout.grid.cells(nearestTo: frame) : frame
     item.mode = mode
     (item.width, item.height) = (frame.size.x, frame.size.y)
     item.place = ItemPlace(frame.middle, in: layout.space)
     return item
+  }
+
+  /// `placed(at:)` puts the item at one of the nine set positions.
+  ///
+  /// - Parameter zone: `PlacementZone`. The position.
+  /// - Returns: `OverlayItem`. The same one, and as large as before.
+  func placed(at zone: PlacementZone) -> OverlayItem {
+    var item = self
+    (item.mode, item.place) = (.position, ItemPlace(zone))
+    return item
+  }
+
+  /// `zone` is the set position of the item.
+  ///
+  /// `PlacementZone?`. `nil` if it was placed freely or on the grid.
+  var zone: PlacementZone? {
+    mode == .position
+      ? PlacementZone(horizontal: place.horizontal, vertical: place.vertical) : nil
   }
 
   /// `init(_:at:in:id:margin:)` puts an item on a picture, and keeps it away from the edges.

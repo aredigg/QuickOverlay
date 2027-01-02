@@ -18,6 +18,9 @@ public enum PlacementMode: String, Codable, Sendable, CaseIterable {
   /// `grid` is in rows and columns.
   case grid
 
+  /// `position` is in a corner, at an edge or in the center, stacked with others.
+  case position
+
   /// `name` is what the user reads.
   ///
   /// `LocalizedStringResource`. In the language of the app.
@@ -25,6 +28,7 @@ public enum PlacementMode: String, Codable, Sendable, CaseIterable {
     switch self {
     case .free: .placementFree
     case .grid: .placementGrid
+    case .position: .placementPosition
     }
   }
 }

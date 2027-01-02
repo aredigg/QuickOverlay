@@ -63,7 +63,7 @@ Choose in the toolbar how items are placed:
 
 - **Free:** anywhere you like. An item that comes close to the middle, an edge or another item is pulled there. Hold Command while you drag to switch this off
 - **Grid:** in even rows and columns. An item fills the nearest cells, so its size can change a little
-- **Positions:** corners, edges or centre
+- **Positions:** corners, edges or centre. Several items at the same position are stacked with even spacing, in the order in which you drop them
 
 Select an item to change its size, colours, font and units in the panel on the right.
 

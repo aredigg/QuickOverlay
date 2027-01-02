@@ -44,6 +44,7 @@ struct PlacementPicker: View {
     switch mode {
     case .free: "hand.draw"
     case .grid: "squareshape.split.3x3"
+    case .position: "square.grid.3x3.topleft.filled"
     }
   }
 }

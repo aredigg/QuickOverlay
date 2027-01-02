@@ -78,7 +78,9 @@ struct ItemCanvas: View {
     ZStack(alignment: .topLeading) {
       Color.clear.contentShape(.rect)
       if areGuidesShown { GuideLines(margin: OverlayItem.margin * unit) }
-      if editor.isMoving, editor.mode == .grid { GridLines(layout.grid) }
+      if editor.isMoving, editor.mode != .free {
+        GridLines(editor.mode == .grid ? layout.grid.counts : [3, 3])
+      }
       ForEach(editor.selected) { item in
         let frame = layout.frame(of: item)
         SelectionFrame()

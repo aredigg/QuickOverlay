@@ -219,7 +219,8 @@ public import Telemetry
   func add(_ template: ItemTemplate) {
     let space = preview.visible?.size.space ?? [1920, 1080]
     let layout = project.layout(in: space)
-    add(OverlayItem(template, beside: project.items, in: layout, as: editor.mode))
+    let item = OverlayItem(template, beside: project.items, in: layout, as: editor.mode)
+    add(item, to: project.items + [item])
   }
 
   /// `add(_:at:in:)` puts an item of the library on the videos.
@@ -232,14 +233,18 @@ public import Telemetry
   func add(_ template: ItemTemplate, at point: SIMD2<Double>, in space: SIMD2<Double>) {
     let (item, layout) = (OverlayItem(template, at: point, in: space), project.layout(in: space))
     let frame = ItemFrame(around: item.place.point(in: space), size: item.size)
-    add(item.placed(at: frame, in: layout, as: editor.mode))
+    let items = project.items + [item.placed(at: frame, in: layout, as: editor.mode)]
+    add(
+      item, to: editor.mode == .position ? items.stacking([item.id], at: point, in: space) : items)
   }
 
-  /// `add(_:)` puts an item on the videos, in front of all others, and selects it.
+  /// `add(_:to:)` puts an item on the videos, and selects it.
   ///
-  /// - Parameter item: `OverlayItem`. The new item.
-  private func add(_ item: OverlayItem) {
-    project.change(.addItem(name: String(localized: item.template.name))) { $0.items.append(item) }
+  /// - Parameters:
+  ///   - item: `OverlayItem`. The new item.
+  ///   - items: `[OverlayItem]`. All items together with the new one, from back to front.
+  private func add(_ item: OverlayItem, to items: [OverlayItem]) {
+    project.change(.addItem(name: String(localized: item.template.name))) { $0.items = items }
     editor.selection = [item.id]
   }
 
