@@ -11,7 +11,8 @@ public import Telemetry
 /// ## Purpose
 ///
 /// Joins a gauge with its values and its place. The needle follows every picture, because the value
-/// is calculated for exactly the moment of the picture.
+/// is calculated for exactly the moment of the picture. Where nothing was measured, the gauge shows
+/// 0, so an overlay never has a hole.
 public struct GaugeOverlay: Overlay {
   /// `margin` is how far a gauge stays away from the edges of the picture.
   ///
@@ -30,8 +31,9 @@ public struct GaugeOverlay: Overlay {
 
   /// `values` is what was measured.
   ///
-  /// `SampleSeries<Double>`. In standard units. Its times are those of the video.
-  private let values: SampleSeries<Double>
+  /// `SampleSeries<Double>?`. In standard units. Its times are those of the video. `nil` if nothing
+  /// was measured in the whole recording.
+  private let values: SampleSeries<Double>?
 
   /// `gauge` draws.
   ///
@@ -47,14 +49,14 @@ public struct GaugeOverlay: Overlay {
   ///
   /// - Parameters:
   ///   - subject: `GaugeSubject`. What the gauge shows.
-  ///   - values: `SampleSeries<Double>`. What was measured, in standard units. Its times must be
-  ///     those of the video.
+  ///   - values: `SampleSeries<Double>?`. What was measured, in standard units. Its times must be
+  ///     those of the video. `nil` if there is nothing.
   ///   - style: `any Gauge.Type`. How it is shown.
   ///   - look: `GaugeLook`. The colors.
   ///   - size: `SIMD2<Double>`. The width and height that the gauge may use.
   ///   - place: `SIMD2<Double>`. Where its middle is, from the top left corner of the picture.
   public init(
-    of subject: GaugeSubject, values: SampleSeries<Double>, style: any Gauge.Type,
+    of subject: GaugeSubject, values: SampleSeries<Double>?, style: any Gauge.Type,
     look: GaugeLook = .standard, size: SIMD2<Double>, at place: SIMD2<Double>
   ) {
     self.subject = subject
@@ -65,7 +67,7 @@ public struct GaugeOverlay: Overlay {
 
   /// `init(speedIn:space:locale:)` puts a speed dial at the bottom left of a video.
   ///
-  /// The result is `nil` if no speed was measured. The speed along the ground is shown if the
+  /// The dial stays at 0 if no speed was measured. The speed along the ground is shown if the
   /// camera knows it, because that is what the speedometer of a vehicle shows. The scale reaches to
   /// the fastest moment of the whole recording, so it never changes while the video is played. If a
   /// moment was too fast to be true, the needle stays at the end of the scale.
@@ -76,19 +78,19 @@ public struct GaugeOverlay: Overlay {
   ///   - space: `SIMD2<Double>`. The width and height of the picture, in units of 1/1080 of its
   ///     shorter side.
   ///   - locale: `Locale`. Decides between kilometers and miles, and how numbers are written.
-  public init?(
+  public init(
     speedIn measured: [MeasurementKind: MeasurementValues], space: SIMD2<Double>, locale: Locale
   ) {
     let numbers = { (kind: MeasurementKind) -> SampleSeries<Double>? in
       if case .numbers(let series)? = measured[kind] { series } else { nil }
     }
-    guard let values = numbers(.groundSpeed) ?? numbers(.spaceSpeed) else { return nil }
-    let peak = CrediblePeak(of: values, dilution: numbers(.dilution))
+    let values = numbers(.groundSpeed) ?? numbers(.spaceSpeed)
+    let peak = values.map { CrediblePeak(of: $0, dilution: numbers(.dilution)).value } ?? 0
     let unit: MeasurementUnit =
       locale.measurementSystem == .metric ? .kilometersPerHour : .milesPerHour
     let subject = GaugeSubject(
       String(localized: .speed), unit: unit,
-      scale: GaugeScale(upTo: unit.value(fromStandard: peak.value)), locale: locale)
+      scale: GaugeScale(upTo: unit.value(fromStandard: peak)), locale: locale)
     let distance = Self.margin + Self.side / 2
     self.init(
       of: subject, values: values, style: DialGauge.self, size: [Self.side, Self.side],
@@ -100,11 +102,10 @@ public struct GaugeOverlay: Overlay {
   /// - Parameters:
   ///   - moment: `VideoTime`. When the picture of the video appears.
   ///   - typesetter: `Typesetter`. Arranges the number.
-  /// - Returns: `DisplayList`. The gauge. It has a dash instead of a number if nothing was measured
-  ///   at this moment.
+  /// - Returns: `DisplayList`. The gauge. It shows 0 if nothing was measured at this moment.
   public func list(at moment: VideoTime, with typesetter: Typesetter) -> DisplayList {
-    let reading = subject.reading(of: values.value(at: SourceTime(moment)))
-    let content = gauge.list(for: reading, with: typesetter)
+    let value = values?.value(at: SourceTime(moment)) ?? .nan
+    let content = gauge.list(for: subject.reading(of: value.isNaN ? 0 : value), with: typesetter)
     return DisplayList([
       .group(DisplayGroup(content, transform: DisplayTransform(offset: place)))
     ])

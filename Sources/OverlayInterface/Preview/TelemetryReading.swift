@@ -15,7 +15,7 @@ import Telemetry
 /// ## Purpose
 ///
 /// From a slow disk, the telemetry of a long recording takes many seconds. The video can be
-/// watched meanwhile.
+/// watched meanwhile. The gauges are there from the start, and show 0 as long as nothing is known.
 @Observable @MainActor final class TelemetryReading {
   /// `progress` tells how much is read.
   ///
@@ -27,14 +27,14 @@ import Telemetry
   /// `Bool`. Also `true` if it did not work.
   private(set) var isFinished = false
 
-  /// `problem` tells why nothing is shown on the video.
+  /// `problem` tells why the gauges stay at 0.
   ///
   /// `FileError?`. `nil` if all is well, also if the camera has measured nothing.
   private(set) var problem: FileError?
 
   /// `overlay` is what is shown on the video.
   ///
-  /// `GaugeOverlay?`. `nil` if it is not known yet, or if there is nothing to show.
+  /// `GaugeOverlay?`. `nil` only if the recording has no pictures.
   @ObservationIgnored private var overlay: GaugeOverlay?
 
   /// `screen` shows the video.
@@ -54,6 +54,7 @@ import Telemetry
   ///   - size: `PictureSize?`. How large its pictures are. `nil` if it has none.
   ///   - courtesy: `DiskCourtesy`. Lets the player of the window use the disk first.
   init(of recording: JoinedVideo, on size: PictureSize?, courtesy: DiskCourtesy) {
+    overlay = Self.overlay(with: [:], on: size)
     work = Task { [weak self, progress] in
       let measured = await Result { () async throws(FileError) in
         try await recording.measurements(
@@ -63,7 +64,7 @@ import Telemetry
         ).values
       }
       let overlay = await Result { () async throws(FileError) in
-        await Self.overlay(with: try measured.get(), on: size)
+        await Self.prepared(with: try measured.get(), on: size)
       }
       self?.finish(overlay)
     }
@@ -82,17 +83,29 @@ import Telemetry
     screen.show(overlay)
   }
 
-  /// `overlay(with:on:)` prepares what is shown, on another thread than that of the interface.
+  /// `prepared(with:on:)` prepares what is shown, on another thread than that of the interface.
   ///
   /// A recording of some hours has hundreds of thousands of readings.
   ///
   /// - Parameters:
   ///   - values: `[MeasurementKind: MeasurementValues]`. What was measured.
   ///   - size: `PictureSize?`. How large the pictures are.
-  /// - Returns: `GaugeOverlay?`. `nil` if there is nothing to show.
-  @concurrent private static func overlay(
+  /// - Returns: `GaugeOverlay?`. `nil` if there are no pictures.
+  @concurrent private static func prepared(
     with values: [MeasurementKind: MeasurementValues], on size: PictureSize?
   ) async -> GaugeOverlay? {
+    overlay(with: values, on: size)
+  }
+
+  /// `overlay(with:on:)` puts the gauges where they belong.
+  ///
+  /// - Parameters:
+  ///   - values: `[MeasurementKind: MeasurementValues]`. What was measured.
+  ///   - size: `PictureSize?`. How large the pictures are.
+  /// - Returns: `GaugeOverlay?`. `nil` if there are no pictures.
+  private nonisolated static func overlay(
+    with values: [MeasurementKind: MeasurementValues], on size: PictureSize?
+  ) -> GaugeOverlay? {
     size.flatMap { GaugeOverlay(speedIn: values, space: $0.space, locale: .current) }
   }
 

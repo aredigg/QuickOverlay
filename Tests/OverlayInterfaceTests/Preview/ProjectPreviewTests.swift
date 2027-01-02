@@ -128,8 +128,8 @@ import Testing
   }
 
   /// `aSpeedDialIsOnTheVideo(isMeasured:)` fails if the speed is not on a video of a GoPro, if the
-  /// dial does not fit the shape of the video or reaches to a speed that was a mistake, or if a
-  /// dial is on a video without speed.
+  /// dial does not fit the shape of the video or reaches to a speed that was a mistake, or if it
+  /// is not at 0 on a video without speed.
   ///
   /// - Parameter isMeasured: `Bool`. If `true`, the camera knew how fast it was.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
@@ -146,11 +146,12 @@ import Testing
     let video = JoinedVideo(clip.files.compactMap(workspace.media.video))
     let measured = try await video.measurements(of: [.groundSpeed, .dilution]).values
     let dial = GaugeOverlay(speedIn: measured, space: [1080, 1920], locale: .current)
-    #expect(list == dial?.list(at: start, with: typesetter) && (list != nil) == isMeasured)
+    #expect(list == dial.list(at: start, with: typesetter) && measured.isEmpty != isMeasured)
   }
 
   /// `aVideoDoesNotWaitForItsTelemetry(error:)` fails if nothing is seen before all telemetry was
-  /// read, if the dial does not appear afterwards, or if nobody learns that it cannot be read.
+  /// read, if the dial is not there until then, if it does not show the speed afterwards, or if
+  /// nobody learns that it cannot be read.
   ///
   /// - Parameter error: `FileError?`. What the disk says in the end. `nil` if it delivers.
   /// - Throws: `any Error`. If this Mac cannot write or play the film.
@@ -162,16 +163,20 @@ import Testing
     workspace.add([folder.place.appending(path: "ride.mov")])
     for await isReady in Observations({ workspace.media.progress == nil }) where isReady { break }
     file.fallAsleep()
+    let empty = GaugeOverlay(speedIn: [:], space: [1080, 1920], locale: .current)
     let (preview, clip) = (workspace.preview, workspace.project.snapshot.clips[0])
     let work = Task.immediate { await preview.show(clip) }
     while preview.next == nil || file.waitingCount == 0 {
       try await Task.sleep(for: .milliseconds(1))
     }
     let (screen, telemetry) = (try #require(preview.next?.screen), preview.next?.telemetry)
-    #expect(screen.overlay == nil && telemetry?.isFinished == false)
+    let (start, typesetter) = (VideoTime(nanoseconds: 0), Typesetter())
+    let early = screen.overlay?.list(at: start, with: typesetter)
+    #expect(early == empty.list(at: start, with: typesetter) && telemetry?.isFinished == false)
     file.wakeUp(with: error)
     while telemetry?.isFinished != true { try await Task.sleep(for: .milliseconds(1)) }
-    #expect((screen.overlay == nil) == (error != nil) && telemetry?.problem == error)
+    let late = screen.overlay?.list(at: start, with: typesetter)
+    #expect((late == early) == (error != nil) && telemetry?.problem == error)
     work.cancel()
   }
 

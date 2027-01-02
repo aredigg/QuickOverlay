@@ -185,8 +185,9 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☑ ☑ ☑ **5.28** Stop at the end of each recording, instead of playing the next one by itself. (D13)
 - ☐ ☐ ☐ **5.29** Remember in the project which recording was seen, and where each one stood. (D13)
 - ☐ ☐ ☐ **5.30** Change numbers only as often as people can read them: speed 4 times a second, sports times at least 10 times. (L11, D13)
-- ☐ ☐ ☐ **5.31** Show gauges at 0 where data is missing, also if a recording has none at all. (D13)
+- ☑ ☑ ☑ **5.31** Show gauges at 0 where data is missing, also if a recording has none at all. (D13)
 - ☑ ☑ ☑ **5.32** Keep Xcode from adding entries of its own to the text catalogues when it builds the app.
+- ☐ ☐ ☐ **5.33** Find out why the test that drags the slider once waited forever. It was fine in 80 further trials.
 
 ## Phase 6: Export
 

@@ -25,16 +25,21 @@ import Testing
   /// `theDialFollowsTheVideo()` fails if the needle or the number belongs to another moment than
   /// the picture, if the needle stands still between two readings, or if an old value stays after
   /// the last reading.
+  ///
+  /// The user wants to see 0 where nothing was measured, and not a gauge without a needle.
   @Test func theDialFollowsTheVideo() throws {
     let typesetter = Typesetter()
     let subject = GaugeSubject(
       "Speed", unit: .kilometersPerHour, scale: GaugeScale(upTo: 40),
       locale: Locale(identifier: "en_US"))
     let overlay = GaugeOverlay(
-      of: subject, values: try series([5, 10, 0]), style: DialGauge.self, size: [300, 200],
+      of: subject, values: try series([5, 10, 20, .nan]), style: DialGauge.self, size: [300, 200],
       at: [400, 700])
     let dial = DialGauge(of: subject, size: [300, 200], typesetter: typesetter)
-    let expected: [(Double, Double?)] = [(0, 5), (0.5, 7.5), (1, 10), (1.9, 1), (2, 0), (2.1, nil)]
+    let expected =
+      [
+        (0, 5), (0.5, 7.5), (1, 10), (1.5, 15), (2, 20), (2.5, 0), (3, 0), (3.5, 0),
+      ] as [(Double, Double)]
     for (moment, value) in expected {
       let content = dial.list(for: subject.reading(of: value), with: typesetter)
       let group = DisplayGroup(content, transform: DisplayTransform(offset: [400, 700]))
@@ -75,31 +80,38 @@ import Testing
     _ region: String, number: String, unit: String, end: String
   ) throws {
     let (typesetter, speed) = (Typesetter(), try series([10, 10]))
-    let dial = try #require(
-      GaugeOverlay(
-        speedIn: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
-        locale: Locale(identifier: region)))
+    let dial = GaugeOverlay(
+      speedIn: [.groundSpeed: .numbers(speed)], space: [1920, 1080],
+      locale: Locale(identifier: region))
     let texts = text(in: dial.list(at: VideoTime(nanoseconds: 0), with: typesetter))
     #expect(texts.contains(number) && texts.contains(unit))
     #expect(texts.compactMap(Int.init).max() == Int(end))
   }
 
   /// `theSpeedAlongTheGroundComesFirst()` fails if a dial shows something else than a speedometer
-  /// would, although the camera has measured it, or if there is a dial for a video without speed.
+  /// would, although the camera has measured it, or if there is none for a video without speed.
   @Test func theSpeedAlongTheGroundComesFirst() throws {
     let typesetter = Typesetter()
     let (ground, space) = (try series([10, 10]), try series([20, 20]))
     func number(_ measured: [MeasurementKind: MeasurementValues]) -> String? {
-      GaugeOverlay(speedIn: measured, space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
-        .flatMap {
-          text(in: $0.list(at: VideoTime(nanoseconds: 0), with: typesetter)).first {
-            ["36", "72"].contains($0)
-          }
-        }
+      let dial = GaugeOverlay(
+        speedIn: measured, space: [1920, 1080], locale: Locale(identifier: "nb_NO")
+      )
+      .list(at: VideoTime(nanoseconds: 0), with: typesetter)
+      return text(in: dial).last
     }
     #expect(number([.groundSpeed: .numbers(ground), .spaceSpeed: .numbers(space)]) == "36")
     #expect(number([.spaceSpeed: .numbers(space)]) == "72")
-    #expect(number([.height: .numbers(space)]) == nil && number([:]) == nil)
+    #expect(number([.height: .numbers(space)]) == "0" && number([:]) == "0")
+  }
+
+  /// `aDialWithoutSpeedIsReadable()` fails if the scale of a dial that only shows 0 reaches to a
+  /// speed that nothing explains.
+  @Test func aDialWithoutSpeedIsReadable() {
+    let dial = GaugeOverlay(
+      speedIn: [:], space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
+    let texts = text(in: dial.list(at: VideoTime(nanoseconds: 0), with: Typesetter()))
+    #expect(texts.compactMap(Int.init).max() == 10 && texts.contains("km/t"))
   }
 
   /// `aMistakeDoesNotSpoilTheScale()` fails if the needle can hardly be seen to move, because the
@@ -110,10 +122,9 @@ import Testing
   /// - Throws: `any Error`. If the readings are refused.
   @Test func aMistakeDoesNotSpoilTheScale() throws {
     let (speed, dilution) = (try series([10, 500, 10]), try series([1, 20, 1]))
-    let dial = try #require(
-      GaugeOverlay(
-        speedIn: [.groundSpeed: .numbers(speed), .dilution: .numbers(dilution)],
-        space: [1920, 1080], locale: Locale(identifier: "nb_NO")))
+    let dial = GaugeOverlay(
+      speedIn: [.groundSpeed: .numbers(speed), .dilution: .numbers(dilution)],
+      space: [1920, 1080], locale: Locale(identifier: "nb_NO"))
     let list = dial.list(at: VideoTime(nanoseconds: 1_000_000_000), with: Typesetter())
     let numbers = text(in: list).compactMap { Int($0.filter(\.isNumber)) }
     #expect(numbers.contains(1800) && numbers.filter { $0 != 1800 }.max() == 40)
@@ -129,10 +140,9 @@ import Testing
   @Test(arguments: [(1920, 1080), (1080, 1920), (1080, 1080), (3840, 1080)] as [(Double, Double)])
   func theDialStaysInsideThePicture(width: Double, height: Double) throws {
     let speed = try series([10, 10])
-    let dial = try #require(
-      GaugeOverlay(
-        speedIn: [.groundSpeed: .numbers(speed)], space: [width, height],
-        locale: Locale(identifier: "nb_NO")))
+    let dial = GaugeOverlay(
+      speedIn: [.groundSpeed: .numbers(speed)], space: [width, height],
+      locale: Locale(identifier: "nb_NO"))
     let list = dial.list(at: VideoTime(nanoseconds: 0), with: Typesetter())
     guard case .group(let group)? = list.elements.first,
       case .group(let back)? = group.content.elements.first,
