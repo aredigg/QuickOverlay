@@ -59,11 +59,6 @@ struct ItemCanvas: View {
   /// `Bool`. `true` while Command is held.
   @State private var isFollowing = false
 
-  /// `isAdding` tells if a click adds to the selection.
-  ///
-  /// `Bool`. `true` while Shift or Command is held.
-  @State private var isAdding = false
-
   /// `isFocused` tells if the keys are for the items.
   ///
   /// `Bool`. `true` after a click on the video.
@@ -126,14 +121,7 @@ struct ItemCanvas: View {
             y: guide.isVertical ? 0 : guide.position * unit - 0.5)
       }
     }
-    .gesture(
-      DragGesture(minimumDistance: 0)
-        .onChanged(follow)
-        .onEnded { _ in
-          isPressed = false
-          editor.release()
-        }
-    )
+    .gesture(press)
     .allowsWindowActivationEvents()
     .focusable(interactions: .edit)
     .focused($isFocused)
@@ -149,10 +137,43 @@ struct ItemCanvas: View {
       .onCommand(#selector((any StandardCommands).selectAll(_:))) {
         editor.selection = Set(project.items.map(\.id))
       }
-      .onModifierKeysChanged(mask: [.command, .shift]) { _, keys in
-        (isFollowing, isAdding) = (keys.contains(.command), !keys.isEmpty)
+      .onModifierKeysChanged(mask: .command) { _, keys in
+        isFollowing = keys.contains(.command)
       }
     #endif
+  }
+
+  /// `press` lets the user select and move items.
+  ///
+  /// `some Gesture`. Begins as soon as the mouse is pressed. With Shift or Command, a click adds to
+  /// the selection. The keys that count are those of the click itself. iPadOS does not tell them.
+  private var press: some Gesture {
+    #if os(macOS)
+      following(DragGesture(minimumDistance: 0).modifiers(.command), isAdding: true)
+        .exclusively(
+          before: following(DragGesture(minimumDistance: 0).modifiers(.shift), isAdding: true)
+        )
+        .exclusively(before: following(DragGesture(minimumDistance: 0), isAdding: false))
+    #else
+      following(DragGesture(minimumDistance: 0), isAdding: false)
+    #endif
+  }
+
+  /// `following(_:isAdding:)` lets a gesture select and move items.
+  ///
+  /// - Parameters:
+  ///   - gesture: `some Gesture<DragGesture.Value>`. Tells where the mouse is.
+  ///   - isAdding: `Bool`. Whether a click adds to the selection.
+  /// - Returns: `some Gesture`. The same gesture, with what it does.
+  private func following(
+    _ gesture: some Gesture<DragGesture.Value>, isAdding: Bool
+  ) -> some Gesture {
+    gesture
+      .onChanged { follow($0, isAdding: isAdding) }
+      .onEnded { _ in
+        isPressed = false
+        editor.release()
+      }
   }
 
   /// `removal` takes the selected items off the video.
@@ -179,12 +200,14 @@ struct ItemCanvas: View {
     return .handled
   }
 
-  /// `follow(_:)` does what the user wants with the mouse.
+  /// `follow(_:isAdding:)` does what the user wants with the mouse.
   ///
   /// A hand is never quite still, so the first few points do not move anything.
   ///
-  /// - Parameter drag: `DragGesture.Value`. Where the mouse was pressed, and where it is now.
-  private func follow(_ drag: DragGesture.Value) {
+  /// - Parameters:
+  ///   - drag: `DragGesture.Value`. Where the mouse was pressed, and where it is now.
+  ///   - isAdding: `Bool`. Whether a click adds to the selection.
+  private func follow(_ drag: DragGesture.Value, isAdding: Bool) {
     if !isPressed {
       let start = SIMD2(drag.startLocation.x, drag.startLocation.y) / unit
       editor.press(at: start, in: space, isAdding: isAdding)

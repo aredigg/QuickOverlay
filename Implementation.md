@@ -1207,7 +1207,7 @@ Select, move, resize, turn, align, distribute, group, lock, hide, order, copy an
 - **A locked item** cannot be moved or removed. It can be selected, and then shows a lock. A copy of it is not locked.
 - **A hidden item** is not on the video, and a stack closes the gap. As there is nothing left to click, "Show All Items" brings back all of them, and selects them.
 - A copy is a little closer to the middle, so that both can be seen. On the grid, this is one cell. In a stack, it is the next one.
-- A click selects the item that is seen there. Shift or Command adds more. Command also switches snapping off, so an item is only taken away from the selection if it is not moved.
+- A click selects the item that is seen there. Shift or Command adds more. Only the keys of the click itself count, and not what the keyboard does otherwise. Command also switches snapping off, so an item is only taken away from the selection if it is not moved.
 
 
 ### 16.5 Settings

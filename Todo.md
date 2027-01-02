@@ -193,6 +193,7 @@ Change ☐ to ☑ as the work moves on. When each mark is set is described in [I
 - ☐ ☐ ☐ **5.36** Resize and rotate items with the mouse. (P7)
 - ☐ ☐ ☐ **5.37** Group, align and distribute items. (P7)
 - ☑ ☑ ☑ **5.38** Mark the part to export on the timeline and with the keys I and O, and play it again and again. (V7)
+- ☑ ☑ ☑ **5.39** Let a click on the video only count its own keys. Until now, the app asked the keyboard, so a test waited forever if somebody held Shift at that moment.
 
 ## Phase 6: Export
 

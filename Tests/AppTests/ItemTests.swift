@@ -142,6 +142,28 @@ import Testing
     }
   }
 
+  /// `heldKeysAddToTheSelection()` fails if a click with Shift or Command selects nothing more, or
+  /// if one without them leaves something else selected.
+  ///
+  /// - Throws: `any Error`. If the video does not appear.
+  @Test func heldKeysAddToTheSelection() async throws {
+    let project = try await projects.make(with: ["a.mp4"])
+    let window = try await projects.watch(project)
+    let editor = project.workspace.editor
+    let screen = try #require(project.workspace.preview.visible?.screen)
+    let frame = try #require(picture(of: screen.layer, in: window.contentView))
+    let (unit, mouse) = (frame.width / 1920, TestClick(in: window))
+    let dial = CGPoint(x: frame.minX + 216 * unit, y: frame.maxY - 864 * unit)
+    for keys in [NSEvent.ModifierFlags.shift, .command] {
+      project.workspace.add(ItemTemplate(.height, as: .digits))
+      try mouse.click(dial)
+      try await projects.wait(in: window) { editor.selected.map(\.style) == [.dial] }
+      project.workspace.add(ItemTemplate(.height, as: .digits))
+      try mouse.click(dial, holding: keys)
+      try await projects.wait(in: window) { editor.selected.map(\.style) == [.dial, .digits] }
+    }
+  }
+
   /// `theKeysAreForTheItems()` fails if the keys and the commands in the Edit menu do not work with
   /// the items after a click on the video, or if they remove the recording instead.
   @Test func theKeysAreForTheItems() async throws {
